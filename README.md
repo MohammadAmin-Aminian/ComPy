@@ -56,6 +56,10 @@ runs unattended on any broadband OBS network stored as an SDS archive.
   0.02 to 1260 s, screens failing instruments and builds station-balanced noise
   models by depth, distance to the coast and to the shelf break, sensor and season
   ([docs/PRESSURE_ATLAS.md](docs/PRESSURE_ATLAS.md)).
+- **Gauge analysis tools.** Swell-bump detection with the fall of wave pressure with
+  depth, spectrum groups of gauges (two level-difference features, k-means, checks with
+  a second method and a location study) and wave climate from a wave hindcast
+  ([docs/PRESSURE_ATLAS.md](docs/PRESSURE_ATLAS.md#swell-bump-spectrum-groups-and-wave-climate-since-1340)).
 - **Tested.** CI on Python 3.10–3.13 with lint, format, wheel build and an
   offline multi-chain benchmark.
 
@@ -102,14 +106,14 @@ that names the new location. Dependencies: NumPy, SciPy, Matplotlib, ObsPy,
 TiSKitPy 2.3 or 2.4 and disba. Numba comes with disba and compiles the forward
 model, which is then about 75 times faster for the default model (the code
 also runs without it). Eight of the ten commands (`compy-pressure ...`) need the
-`pressure` extra, and the maps need `maps`; a command started without its extra
-says which one to install.
+`pressure` extra, the maps need `maps` and the spectrum groups `groups`; a command
+started without its extra says which one to install.
 
 To install a release without cloning, take the wheel of the
 [release page](https://github.com/MohammadAmin-Aminian/ComPy/releases):
 
 ```bash
-python -m pip install "seafloor-compy[pressure] @ https://github.com/MohammadAmin-Aminian/ComPy/releases/download/v1.3.2.0/seafloor_compy-1.3.2.0-py3-none-any.whl"
+python -m pip install "seafloor-compy[pressure,groups] @ https://github.com/MohammadAmin-Aminian/ComPy/releases/download/v1.3.4.0/seafloor_compy-1.3.4.0-py3-none-any.whl"
 ```
 
 The wheel holds the packages and the commands. The network pipeline

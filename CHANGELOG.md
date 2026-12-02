@@ -1,5 +1,39 @@
 # Changelog
 
+## 1.3.4.0 — 2026-12-02
+
+### Pressure atlas: swell bump, spectrum groups and wave climate
+
+Three new modules in `compy_pressure.atlas`, ported from the analysis of the pressure-noise project (November and
+December 2026). Additions only: no existing function, default or result changes.
+
+- `swell`: `find_swell_peak`, `swell_bump_table`, `bump_counts_by_depth` detect the swell bump of a median spectrum (the
+  most prominent local maximum between 8 and 30 s; a bump has a prominence of at least 3 dB and a level of at least 20 dB).
+  `bottom_pressure_loss_db` gives the fall of the pressure of a linear surface gravity wave with depth,
+  `20 log10(cosh(k h))` with `omega**2 = g k tanh(k h)`, evaluated without overflow.
+- `groups`: grouping of gauges from two level differences between three period bands (`level_difference_features`,
+  `standardise`, `kmeans_groups`), with the checks used in the project: bootstrap and leave-one-network-out stability,
+  a second method without features (`quantiles_from_histogram`, `remove_level_offset`, `wasserstein_distance_matrix`,
+  `kmedoids`), `select_number_of_groups`, `alternative_partitions` (Ward, Gaussian mixture, HDBSCAN) and
+  `predict_group_from_variable` (location study, one network left out at a time).
+- `waves`: wave climate of a gauge from a wave hindcast given as arrays: `nearest_sea_cell`, `record_mean` (mean over the
+  record of the gauge, at least 80 steps) and `wave_period_classes` (terciles).
+- New optional extra `groups` (scikit-learn 1.3 or later, pandas); scikit-learn is also in `dev`. It is imported only when a
+  function that needs it is called.
+- Tests in `tests/test_pressure_swell_groups_waves.py`: analytical limits of the bottom-pressure loss (deep and shallow
+  water, an independent solution of the dispersion relation), synthetic spectra with a known bump, synthetic groups
+  recovered exactly, invariance of the features to a gain offset, determinism, input checks, time-window edges and
+  terciles.
+- Verification against the project: run on the saved inputs of the project the new code reproduces the saved swell-bump
+  table (52 bumps among 323 gauges with data), the groups of 306 gauges (50, 133, 123), the agreement of the two methods
+  (275 of 306), the table of the number of groups, the prediction shares, the mean wave periods of 382 gauges and the
+  nearest sea cells of 788 stations (differences only at the float32 precision of the saved tables).
+
+### Documentation
+
+- `docs/PRESSURE_ATLAS.md`: section "Swell bump, spectrum groups and wave climate" with the methods, equations, defaults,
+  examples and limits; README feature list.
+
 ## 1.3.3.0 — 2026-11-25
 
 ### Pressure atlas: rule V, validated limits

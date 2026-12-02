@@ -133,6 +133,102 @@ count. Groups: all, deeper than 200 m, sensor type, depth class, sensor x depth,
 coast, distance to the shelf break, latitude (each also restricted to gauges deeper than 1 km), season, hemisphere
 and season, month by hemisphere, and the paired winter-minus-summer difference of each gauge.
 
+## Swell bump, spectrum groups and wave climate (since 1.3.4.0)
+
+Three tools work on the median spectra and the gauge table of the atlas. They take arrays or data frames and return
+numbers; they read and write no files. The groups need scikit-learn (`pip install "seafloor-compy[groups]"`).
+
+### Swell bump (`compy_pressure.atlas.swell`)
+
+On the shelf the pressure of surface gravity waves reaches the seafloor and the median spectrum has a peak between about
+10 and 20 s; in deeper water it vanishes. `find_swell_peak` takes the most prominent local maximum of a level curve between
+8 and 30 s (the curve from 7 to 40 s is searched so that the peak has neighbours on both sides; only finite levels count).
+The prominence is the `scipy.signal.find_peaks` prominence in dB. A peak is a **bump** when its prominence is at least
+3 dB and its level at least 20 dB (the level condition removes ripples inside the deep noise notch). A gauge with fewer
+than 8 finite points in the searched range gets no judgement (`has_data` is false).
+
+```python
+import numpy as np
+from compy_pressure.atlas import swell
+
+table = swell.swell_bump_table(periods_s, median_spectra_db, depth_m=depth_m)
+swell.bump_counts_by_depth(table, [0, 100, 200, 300, 400, 900])
+swell.bottom_pressure_loss_db(15.0, np.array([67.0, 236.0]))  # dB
+```
+
+`bottom_pressure_loss_db` is the fall of the pressure of a linear surface gravity wave between the surface and the
+seafloor, `20 log10(cosh(k h))` dB, with the wavenumber from `omega**2 = g k tanh(k h)`, `omega = 2 pi / T`, g = 9.81 m/s².
+It is a reference for one period, not a fit: a longer wave loses less (between 67 and 236 m a 15 s wave loses 24.3 dB and
+an 18 s wave 15.4 dB).
+
+On the archive of November 2026 (418 gauges, 323 with data in the searched range) all 50 gauges with data shallower than
+300 m have a bump, at 12 to 18 s; the deepest bump is at 345 m (3.1 dB); none of the 10 gauges between 400 and 900 m has one.
+Only 8 gauges lie at 345 to 700 m, so the depth where the bump ends is poorly sampled there.
+
+### Spectrum groups (`compy_pressure.atlas.groups`)
+
+*Features.* Two numbers per gauge from its median spectrum inside its usable band, the differences between the mean levels
+of three bands A 3-10 s, B 10-20 s and C 20-28 s: `F1 = level(A) - level(B)` and `F2 = level(B) - level(C)`. A band counts
+if at least 80 % of it is usable. They are differences of levels, so a gain error, which adds the same dB at every period,
+cancels. The features are standardised (mean 0, standard deviation 1) and grouped with k-means (50 starts, fixed seed).
+
+```python
+from compy_pressure.atlas import groups
+
+features = groups.level_difference_features(periods_s, median_spectra_db)
+use = np.isfinite(features).all(axis=1)
+z, _, _ = groups.standardise(features[use])
+labels = groups.kmeans_groups(z, k=3, depth_m=depth_m[use])  # numbered by depth
+checks = groups.select_number_of_groups(z, networks[use], ks=range(2, 7))
+```
+
+*Checks.* `select_number_of_groups` gives, for each k, the silhouette, the median adjusted Rand index between the grouping
+of all gauges and groupings refitted on 100 bootstrap resamples (`boot`), and between it and the grouping refitted without
+one network (`lono_median`, `lono_min`). A second method uses no feature: for each gauge the quantiles (5 to 95 %) of its
+window levels at each period of 3-28 s (`quantiles_from_histogram`), shifted by one number per gauge so that the gain cancels
+(`remove_level_offset`); the distance between two gauges is the mean absolute difference of their quantiles, the
+1-Wasserstein distance (`wasserstein_distance_matrix`); the grouping is k-medoids (`kmedoids`). Pass this distance matrix to
+`select_number_of_groups` for its stability and its agreement with k-means. `alternative_partitions` gives Ward clustering,
+a Gaussian mixture and HDBSCAN on the same features. `predict_group_from_variable` measures how well one site variable
+alone predicts the group, with a logistic regression fitted on all networks but one and tested on the one left out.
+
+On the archive of November 2026, 306 gauges of 16 networks have the three bands (the other 111, mostly hydrophones with short
+bands, do not). Three groups of 50, 133 and 123 gauges; the second method puts 275 of 306 in the same group (adjusted Rand
+index 0.69); the groups are stable under resampling (0.98) and when one network is left out (0.85 at worst, without network
+7D); with two groups the stability without network 7D is about 0. Ward clustering agrees at 0.97, a Gaussian mixture at 0.56,
+and HDBSCAN finds two groups. Water depth predicts the group of a gauge of an unseen network for 74 % of the gauges, against
+43 % for always guessing the largest group. The features were chosen after the first results were seen; this is not a
+validation on independent data.
+
+### Wave climate (`compy_pressure.atlas.waves`)
+
+The pressure atlas classifies gauges by the waves above them. The functions take the hindcast as arrays, so any product on a
+regular grid can be used. The published results use the WAVEWATCH III global hindcast of Ifremer / LOPS (project IOWAGA;
+Rascle and Ardhuin, 2013, Ocean Modelling 70, 174-188), 0.5° grid, one value every 3 hours, forced by CFSR winds to May 2020
+and by ERA5 winds afterwards. The quantity is `Tm02`, the mean wave period from the second moment of the wave spectrum,
+`Tm02 = sqrt(m0 / m2)`.
+
+1. `nearest_sea_cell`: the nearest grid cell that is sea, and its great-circle distance (km).
+2. `record_mean`: the mean of all values of that cell from the first to the last time of the record of the gauge, both
+   included. A record that spans fewer than 80 hindcast steps (10 days of 3-hour steps) gives NaN.
+3. `wave_period_classes`: classes by terciles of these means over the gauges that have one.
+
+```python
+from compy_pressure.atlas import waves
+
+i, j, km = waves.nearest_sea_cell(lat, lon, grid_lat, grid_lon, sea_mask)
+mean_tm02 = [
+    waves.record_mean(times, tm02[:, a, b], start, end)
+    for a, b, start, end in zip(i, j, record_starts, record_ends)
+]
+classes, limits = waves.wave_period_classes(mean_tm02)
+```
+
+On the archive of November 2026, 382 of 418 gauges have a value (36 records are shorter than 10 days); the nearest sea cell is
+at a median of 20 km and at most 36 km from the 788 stations; the limits are 5.91 and 6.98 s, with 127, 127 and 128 gauges in
+the short, medium and long classes. The mean over a record hides storms and seasons, and the classes are not adjusted for
+water depth or sensor type; the long class holds only 4 networks.
+
 ## Results
 
 The archive of November 2026: 975 pressure channels of 35 networks, recomputed at native rate (run of 18 to 20
