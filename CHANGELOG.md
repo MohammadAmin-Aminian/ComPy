@@ -1,5 +1,45 @@
 # Changelog
 
+## Unreleased
+
+### Pressure atlas: dependence analysis
+
+What controls the noise of the gauges of an atlas, as tested software. The analysis was developed in the pressure-noise
+project on 3 December 2026 (the dependence matrix asked for by W. Crawford, then the tests by period and by physics).
+Additions only: no existing function, default or result changes; no new required dependency.
+
+- `compy_pressure.atlas.dependence`: classes from numbers (`classes_from_edges`, `classes_from_quantiles`,
+  `merge_small_classes`); `dependence_matrix`, where cell (Y, X) is the percentage of the gauges of class Y that are also in
+  class X, with the number of networks behind each cell, and `difference_test`; bias-corrected Cramér's V (`cramers_v`,
+  `association_table`), Theil's U (`theils_u`, `fixed_by_group`) and the link left inside the networks
+  (`within_group_link`: conditional mutual information against labels shuffled inside each network).
+- `compy_pressure.atlas.network_skill`: tests that leave one whole network out. `level_skill` (ridge regression on class
+  columns or on a broken line, `hinge_columns`), `class_skill` (logistic regression), `flexible_level_skill` (random forest,
+  as a ceiling), `wave_plus_floor_skill`, `skill_by_period` (every period of the spectra, alone or added to a reference
+  model), `forward_selection`, `between_group_share` and `within_group_contrast` (two classes compared only inside the same
+  network and stratum).
+- `compy_pressure.atlas.thresholds`: `best_split`, `best_split_groups` and `split_by_period` find the limit of a variable
+  that the data choose, the two gauges it lies between and its spread when networks are resampled; `tree_rules` and
+  `tree_skill` for small decision trees scored on networks left out.
+- `compy_pressure.atlas.swell`: linear wave theory on arrays (`wavenumber`, `relative_depth`,
+  `bottom_pressure_loss_table_db`, `depth_of_loss_m` in closed form, `surface_equivalent_db`) and the two-curve model
+  `wave_plus_floor_db` with `fit_wave_plus_floor` and `predict_wave_plus_floor`: surface waves reduced by the theoretical
+  loss, added in power to a floor (one per sensor type when asked).
+- `compy_pressure.atlas.dependence_figures`: `plot_dependence_matrix`, `plot_skill_by_period`, `plot_level_against_loss`,
+  `plot_depth_limit_by_period`, `set_period_axis`, `add_frequency_axis`.
+- scikit-learn stays optional (extra `groups`); it is imported only by the class tests, the trees and the random forest.
+- Tests in `tests/test_pressure_dependence.py` (38, synthetic data with known answers); example
+  `examples/7_Dependence_analysis.py` (offline, a few seconds, run by CI from the installed wheel).
+- Verification against the project: from the saved class labels and band levels the new functions give back the tables of
+  the run of 3 December 2026: the matrix of 27 classes (percentages, counts and networks, exactly), Cramér's V of 37
+  classifications, Theil's U, the share fixed by the network, the skill of 30 classifications on left-out networks and the
+  forward selection (differences only at the rounding of the saved tables; 5259 values compared).
+
+### Documentation
+
+- New page `docs/PRESSURE_DEPENDENCE.md`: methods, equations, examples, results on the archive of November 2026 and limits;
+  links from `docs/PRESSURE_ATLAS.md`, `docs/README.md`, the README feature list and `examples/README.md`.
+
 ## 1.3.4.0 — 2026-12-02
 
 ### Pressure atlas: swell bump, spectrum groups and wave climate

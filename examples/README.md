@@ -2,7 +2,7 @@
 
 Run every example from the repository root. The offline examples need no data;
 CI runs `synthetic_inversion.py`, `reproducible_inversion.py` and
-`5_Pressure_QC.py` on every push.
+`5_Pressure_QC.py` and `7_Dependence_analysis.py` on every push.
 
 ## Offline (synthetic data)
 
@@ -14,6 +14,7 @@ CI runs `synthetic_inversion.py`, `reproducible_inversion.py` and
 | [`deep_crust_inversion.py`](deep_crust_inversion.py) | Deep-crust test (4200 m water, 3.5–18.5 mHz; about 25 min on two cores); plot with `plot_deep_posterior.py` |
 | [`4_Vs_inversion.py`](4_Vs_inversion.py) | Bayesian Vs inversion with `compy.inversion.dram` (synthetic without arguments) |
 | [`5_Pressure_QC.py`](5_Pressure_QC.py) | Pressure-gauge QC on a generated SDS archive (synthetic without arguments, a few seconds) |
+| [`7_Dependence_analysis.py`](7_Dependence_analysis.py) | Dependence analysis of pressure noise on a generated archive of 300 gauges with a known answer: dependence matrix, skill on networks left out at every period, depth limits against wave theory, waves plus a floor (a few seconds) |
 | [`6_End_to_end_synthetic.py`](6_End_to_end_synthetic.py) | The whole chain on a synthetic record of a known crust: 35-min windows, gates, band, stacked compliance, covariance from the windows, Vs inversion, and the comparison with the known model (about one minute) |
 
 ```bash
@@ -21,6 +22,7 @@ MPLBACKEND=Agg python examples/6_End_to_end_synthetic.py --output worked_example
 MPLBACKEND=Agg python examples/synthetic_inversion.py
 MPLBACKEND=Agg python examples/reproducible_inversion.py --output synthetic-results
 python examples/5_Pressure_QC.py --output qc-example
+MPLBACKEND=Agg python examples/7_Dependence_analysis.py --output dependence-example
 ```
 
 ## Real data, in workflow order

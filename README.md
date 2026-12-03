@@ -60,6 +60,11 @@ runs unattended on any broadband OBS network stored as an SDS archive.
   depth, spectrum groups of gauges (two level-difference features, k-means, checks with
   a second method and a location study) and wave climate from a wave hindcast
   ([docs/PRESSURE_ATLAS.md](docs/PRESSURE_ATLAS.md#swell-bump-spectrum-groups-and-wave-climate-since-1340)).
+- **Dependence analysis.** Which properties of the gauges come together (dependence
+  matrix, Cramér's V, links inside networks), what each says about the noise of a
+  network that was left out, period by period, the depth limit the data choose, and
+  linear wave theory as a model: surface waves seen through the water column plus a
+  floor ([docs/PRESSURE_DEPENDENCE.md](docs/PRESSURE_DEPENDENCE.md)).
 - **Tested.** CI on Python 3.10–3.13 with lint, format, wheel build and an
   offline multi-chain benchmark.
 
@@ -451,6 +456,7 @@ ComPy/
 | [Alternative inversions](docs/ALTERNATIVE_INVERSIONS.md) | The Moho rule, published Monte Carlo setups, Crawford's minimum-structure inversion |
 | [Pressure tools](docs/PRESSURE.md) | `compy_pressure` commands and outputs |
 | [Pressure atlas](docs/PRESSURE_ATLAS.md) | `compy-pressure-atlas`: native-rate spectra, screens, global noise models |
+| [Dependence analysis](docs/PRESSURE_DEPENDENCE.md) | What controls the noise of the gauges: dependence matrix, tests on networks left out, wave theory |
 | [Compliance band](docs/COMPLIANCE_BAND.md) | Upper end of the band at kH = 4: papers, data, effect |
 | [Validation](docs/VALIDATION.md) | Test coverage and scientific references |
 | [Changelog](CHANGELOG.md) | Release history |
