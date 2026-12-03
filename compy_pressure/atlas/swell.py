@@ -259,3 +259,189 @@ def bottom_pressure_loss_db(period_s: float, depth_m, gravity: float = GRAVITY_M
         [_loss_one(omega, float(h), gravity) for h in depth.ravel()]
     ).reshape(depth.shape)
     return float(loss) if depth.ndim == 0 else loss
+
+
+# ------------------------------------------------------------------------------- linear wave theory on arrays
+def wavenumber(period_s, depth_m, gravity: float = GRAVITY_M_S2):
+    """Wavenumber ``k`` (rad/m) of a linear surface gravity wave, from ``omega**2 = g k tanh(k h)``.
+
+    ``period_s`` and ``depth_m`` are broadcast against each other (for a table of gauges against periods pass
+    ``depth_m[:, None]`` and ``period_s[None, :]``). The equation is solved for ``x = k h`` by Newton's method
+    from the deep- or shallow-water value; forty steps reach machine precision for every ``x``.
+    """
+    period = np.asarray(period_s, dtype=float)
+    depth = np.asarray(depth_m, dtype=float)
+    if not np.all(np.isfinite(period) & (period > 0)):
+        raise ValueError("period_s must be positive and finite")
+    if not np.all(np.isfinite(depth) & (depth > 0)):
+        raise ValueError("depth_m must be positive and finite")
+    deep = (
+        (2.0 * np.pi / period) ** 2 * depth / gravity
+    )  # k h of the same wave in deep water
+    x = np.where(deep > 1.0, deep, np.sqrt(deep))
+    for _ in range(40):
+        t = np.tanh(x)
+        x = x - (x * t - deep) / (t + x * (1.0 - t * t))
+    k = x / depth
+    return float(k) if k.ndim == 0 else k
+
+
+def relative_depth(period_s, depth_m, gravity: float = GRAVITY_M_S2):
+    """``k h``, the water depth in units of the wavelength over ``2 pi`` (broadcast like :func:`wavenumber`)."""
+    return wavenumber(period_s, depth_m, gravity) * np.asarray(depth_m, dtype=float)
+
+
+def bottom_pressure_loss_table_db(
+    periods_s, depths_m, gravity: float = GRAVITY_M_S2
+) -> np.ndarray:
+    """:func:`bottom_pressure_loss_db` for every depth (rows) and every period (columns), in dB.
+
+    The same quantity, ``20 log10(cosh(k h))``, computed on arrays; use it for a table of gauges against the
+    periods of their spectra.
+    """
+    periods = np.atleast_1d(np.asarray(periods_s, dtype=float))
+    depths = np.atleast_1d(np.asarray(depths_m, dtype=float))
+    if periods.ndim != 1 or depths.ndim != 1:
+        raise ValueError("periods_s and depths_m must be one-dimensional")
+    x = np.asarray(relative_depth(periods[None, :], depths[:, None], gravity))
+    return 20.0 / np.log(10.0) * (np.logaddexp(x, -x) - np.log(2.0))
+
+
+def depth_of_loss_m(period_s, loss_db, gravity: float = GRAVITY_M_S2):
+    """Water depth (m) at which a wave of period ``period_s`` has lost ``loss_db`` between surface and seafloor.
+
+    The inverse of :func:`bottom_pressure_loss_db`, in closed form: ``x = arccosh(10**(loss_db / 20))`` is the
+    value of ``k h``, and the dispersion relation gives ``h = g x tanh(x) / omega**2``. A line of constant loss in
+    the plane of period and depth is a line of constant ``k h``; the depth grows as the period squared in deep
+    water.
+    """
+    period = np.asarray(period_s, dtype=float)
+    loss = np.asarray(loss_db, dtype=float)
+    if not np.all(np.isfinite(period) & (period > 0)):
+        raise ValueError("period_s must be positive and finite")
+    if not np.all(np.isfinite(loss) & (loss >= 0)):
+        raise ValueError("loss_db must be zero or positive")
+    x = np.arccosh(10.0 ** (loss / 20.0))
+    depth = gravity * x * np.tanh(x) / (2.0 * np.pi / period) ** 2
+    return float(depth) if depth.ndim == 0 else depth
+
+
+def surface_equivalent_db(
+    periods_s, level_db, depths_m, max_loss_db: float | None = None
+) -> np.ndarray:
+    """Seafloor levels with the theoretical loss added back: the level the same waves would have at the surface.
+
+    ``level_db`` has one row per gauge and one column per period. Where the pressure at the seafloor is that of
+    surface gravity waves, gauges at different depths under the same sea give the same surface-equivalent level;
+    where it is not (microseisms, instrument noise) the correction only adds the loss and the levels spread out.
+    Samples whose loss exceeds ``max_loss_db`` are returned as NaN.
+    """
+    level = np.asarray(level_db, dtype=float)
+    loss = bottom_pressure_loss_table_db(periods_s, depths_m)
+    if level.shape != loss.shape:
+        raise ValueError(
+            "level_db must have one row per depth and one column per period"
+        )
+    out = level + loss
+    if max_loss_db is not None:
+        out = np.where(loss <= max_loss_db, out, np.nan)
+    return out
+
+
+# ------------------------------------------------------------------------- waves plus a floor: a two-curve model
+def wave_plus_floor_db(loss_db, surface_db: float, floor_db, slope: float = 1.0):
+    """Level (dB) of surface-wave pressure seen through the water column, added in power to a floor.
+
+    ``10 log10(10**((surface_db - slope * loss_db) / 10) + 10**(floor_db / 10))``: the first term is the pressure
+    of the waves at the surface reduced by the loss of :func:`bottom_pressure_loss_db` (``slope = 1`` is linear
+    wave theory), the second everything that does not fall with depth in that way (microseisms, instrument noise).
+    """
+    wave = (surface_db - slope * np.asarray(loss_db, dtype=float)) / 10.0
+    return (
+        10.0
+        * np.logaddexp(
+            wave * np.log(10.0), np.asarray(floor_db, dtype=float) / 10.0 * np.log(10.0)
+        )
+        / np.log(10.0)
+    )
+
+
+def fit_wave_plus_floor(
+    loss_db, level_db, floor_class=None, free_slope: bool = False
+) -> dict:
+    """Least-squares fit of :func:`wave_plus_floor_db` to the levels of several gauges at one period.
+
+    Parameters
+    ----------
+    loss_db : array (gauges,)
+        Theoretical loss of each gauge at this period (:func:`bottom_pressure_loss_db` of its depth).
+    level_db : array (gauges,)
+        Observed level of each gauge at this period. Pairs with a value that is not finite are left out.
+    floor_class : array (gauges,), optional
+        A label per gauge (for example the sensor type): one floor per label instead of one floor for all.
+    free_slope : bool
+        Also fit the slope of the wave term. Linear wave theory says 1; a fitted value is a test of it.
+
+    Returns
+    -------
+    dict with ``surface_db`` (the level the waves would have at the surface), ``floor_db`` (a dict label to level;
+    the single floor has the label ``"all"``), ``slope``, ``threshold_loss_db`` (``surface_db`` minus the mean
+    floor: the loss at which the waves sink to the level of the floor), ``rms_db`` and ``n``.
+    """
+    from scipy.optimize import least_squares
+
+    loss = np.asarray(loss_db, dtype=float)
+    level = np.asarray(level_db, dtype=float)
+    labels = (
+        np.full(len(loss), "all", dtype=object)
+        if floor_class is None
+        else np.asarray(floor_class, dtype=object)
+    )
+    ok = np.isfinite(loss) & np.isfinite(level)
+    loss, level, labels = loss[ok], level[ok], labels[ok]
+    names = list(pd.unique(labels))
+    if len(level) < len(names) + 2 + int(free_slope):
+        raise ValueError("not enough gauges for the fit")
+    index = np.array([names.index(x) for x in labels])
+
+    def model(p):
+        slope = p[-1] if free_slope else 1.0
+        return wave_plus_floor_db(loss, p[0], p[1 : 1 + len(names)][index], slope)
+
+    floor0 = [np.percentile(level[index == k], 20) for k in range(len(names))]
+    best = None
+    for surface0 in (
+        np.max(level + np.minimum(loss, 20.0)),
+        np.median(level) + 10.0,
+        np.max(level),
+    ):
+        start = [surface0, *floor0] + ([1.0] if free_slope else [])
+        fit = least_squares(lambda p: model(p) - level, start)
+        if best is None or fit.cost < best.cost:
+            best = fit
+    p = best.x
+    floors = {name: float(p[1 + k]) for k, name in enumerate(names)}
+    return dict(
+        surface_db=float(p[0]),
+        floor_db=floors,
+        slope=float(p[-1]) if free_slope else 1.0,
+        threshold_loss_db=float(p[0] - np.mean(list(floors.values()))),
+        rms_db=float(np.sqrt(np.mean((model(p) - level) ** 2))),
+        n=int(len(level)),
+    )
+
+
+def predict_wave_plus_floor(fit: dict, loss_db, floor_class=None) -> np.ndarray:
+    """Levels predicted by a fit of :func:`fit_wave_plus_floor`; a label it has not seen gets the mean floor."""
+    loss = np.asarray(loss_db, dtype=float)
+    mean_floor = float(np.mean(list(fit["floor_db"].values())))
+    if floor_class is None:
+        floor = np.full(loss.shape, fit["floor_db"].get("all", mean_floor))
+    else:
+        floor = np.array(
+            [
+                fit["floor_db"].get(x, mean_floor)
+                for x in np.asarray(floor_class, dtype=object)
+            ]
+        )
+    return wave_plus_floor_db(loss, fit["surface_db"], floor, fit["slope"])

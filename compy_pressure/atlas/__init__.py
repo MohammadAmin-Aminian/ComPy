@@ -17,6 +17,16 @@ Modules:
     cli         the ``compy-pressure-atlas`` command
     config      every threshold, with the values of the November 2026 atlas
 
+Analysis of the gauges of an atlas (arrays in, numbers out; docs/PRESSURE_ATLAS.md and
+docs/PRESSURE_DEPENDENCE.md):
+    swell               swell bump; linear wave theory; surface waves plus a floor
+    groups              spectrum groups of gauges
+    waves               wave climate from a wave hindcast
+    dependence          classes, dependence matrix, links between classifications
+    network_skill       tests on networks left out; comparison inside networks
+    thresholds          limits chosen by the data; small decision trees
+    dependence_figures  figures of the dependence analysis
+
 Developed on the ComPy pressure archive (975 channels, 35 networks) in November
 2026; see docs/PRESSURE_ATLAS.md.
 """
