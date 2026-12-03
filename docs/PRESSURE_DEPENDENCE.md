@@ -195,7 +195,8 @@ reading a floor.
   depth with four (0.85); with one floor per sensor type it reaches 0.92. The slope left free is 0.94 (median, 7.6 to 56 s).
 - The depth limit the data choose moves with the period along the theoretical line: 230 m at 12 s, 490 m at 20 s, 740 m at
   28 s, 1430 m at 39 s, 2990 m at 56 s. Fixed classes (350 m, 2000 m) are right for two periods only.
-- Between 17 and 43 s the floor is 5 to 20 dB lower on differential gauges than on absolute gauges and hydrophones. Inside the four networks
+- Between 17 and 43 s the floor is -18 to -14 dB on differential gauges, -7 to +1 dB on hydrophones and -1 to +6 dB on
+  absolute gauges. Inside the four networks
   that carry two sensor types at the same depth, the differential gauges are about 9 to 10 dB quieter at 14 to 30 s.
 - At 3 to 8 s nothing predicts an unseen network well (0.5 at best). Distance from the shelf break, wave height and sediment
   thickness each add about 0.2 to depth and sensor, mostly between 4 and 6 s.
