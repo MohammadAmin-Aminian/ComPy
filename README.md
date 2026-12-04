@@ -118,7 +118,7 @@ To install a release without cloning, take the wheel of the
 [release page](https://github.com/MohammadAmin-Aminian/ComPy/releases):
 
 ```bash
-python -m pip install "seafloor-compy[pressure,groups] @ https://github.com/MohammadAmin-Aminian/ComPy/releases/download/v1.3.4.0/seafloor_compy-1.3.4.0-py3-none-any.whl"
+python -m pip install "seafloor-compy[pressure,groups] @ https://github.com/MohammadAmin-Aminian/ComPy/releases/download/v1.3.5.0/seafloor_compy-1.3.5.0-py3-none-any.whl"
 ```
 
 The wheel holds the packages and the commands. The network pipeline

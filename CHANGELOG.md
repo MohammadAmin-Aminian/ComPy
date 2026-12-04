@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.3.5.0 — 2026-12-04
 
 ### Pressure atlas: dependence analysis
 
