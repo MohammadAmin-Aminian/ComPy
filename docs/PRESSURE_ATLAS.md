@@ -138,6 +138,9 @@ and season, month by hemisphere, and the paired winter-minus-summer difference o
 Three tools work on the median spectra and the gauge table of the atlas. They take arrays or data frames and return
 numbers; they read and write no files. The groups need scikit-learn (`pip install "seafloor-compy[groups]"`).
 
+What controls the noise of the gauges (links between their properties, tests on networks left out, wave theory as a
+model) is on its own page: [PRESSURE_DEPENDENCE.md](PRESSURE_DEPENDENCE.md).
+
 ### Swell bump (`compy_pressure.atlas.swell`)
 
 On the shelf the pressure of surface gravity waves reaches the seafloor and the median spectrum has a peak between about
