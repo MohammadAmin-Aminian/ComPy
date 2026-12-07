@@ -60,17 +60,19 @@ Limits for agreement were fixed before the runs. Not all were met.
   0.90), no better than those of the CRUST1.0 prior, so this is no evidence for
   the inversion.
 * Alaska, 21 stations, against the models of Zheng et al. (2024), from
-  compliance and converted waves: the median travel time to 1 km agrees (ratio
-  1.00) and the data move the profiles from the prior toward theirs, but only 11
-  stations agree within 30 % (limit 14). Depth by depth the two often differ by
-  more than ComPy's 95 % intervals: where ComPy flags a depth as resolved, their
-  value is inside them at 14 of 33 station-depth pairs (Ruan et al.: 11 of 20).
-  At the deep differential gauges their models
-  predict a compliance 1.4 to 2.7 times smaller than ComPy measures; the two
-  studies calibrate the gauges differently and the cause is not settled.
-* At three shelf stations with 1 km of slow sediment in CRUST1.0 the default
-  inversion stops, because no model satisfies the rule that Vs never decreases
-  with depth (`--allow-vs-decrease`, `monotonic=False`).
+  compliance and converted waves. The default inversion runs at 18 of them. The
+  other three are shelf stations with 1 km of slow sediment in CRUST1.0, where no
+  model satisfies the rule that Vs never decreases with depth, so the run stops
+  (`--allow-vs-decrease`, `monotonic=False`). Over the 18, the median travel time
+  to 1 km agrees (ratio 1.00) and the data move the profiles from the prior toward
+  theirs, but only 11 of the 21 agree within 30 % (limit 14). With the three run
+  without the rule, the median ratio is 0.95 and the count stays 11.
+* Depth by depth the two often differ by more than ComPy's 95 % intervals: where
+  ComPy flags a depth as resolved, the published value is inside them at 14 of 33
+  station-depth pairs for Zheng et al. and 11 of 20 for Ruan et al.
+* At the deep differential gauges of Alaska the published models predict a
+  compliance 1.4 to 2.7 times smaller than ComPy measures; the two studies
+  calibrate the gauges differently and the cause is not settled.
 
 ## Not verified
 
