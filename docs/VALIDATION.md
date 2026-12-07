@@ -67,15 +67,16 @@ Limits for agreement were fixed before the runs. Not all were met.
   to 1 km agrees (ratio 1.00) and the data move the profiles from the prior toward
   theirs, but only 11 of the 21 agree within 30 % (limit 14). With the three run
   without the rule, the median ratio is 0.95 and the count stays 11. The rank
-  correlation of the travel times, 0.58, misses its limit of 0.6, and the
+  correlation of the travel times, 0.57, misses its limit of 0.6, and the
   velocities at 100, 300 and 500 m differ by median factors of 1.6, 1.6 and 2.0
   (limit 1.3, met only at 1 km).
 * Seven of the ten Alaska stations outside 30 % are shelf sites at 83 to 262 m.
   There the published models predict a compliance 2 to 8 times larger than ComPy
-  computes, and where the value was saved (six stations) the stacked coherence is
-  only 0.08 to 0.27: these are not reliable compliance measurements. In the
-  archive run the inversion still labelled five such stations good, because the
-  quality label does not test the data.
+  computes, and where the value was saved (six stations) the median stacked
+  coherence over the inverted frequencies is only 0.18 to 0.43: these are not
+  reliable compliance measurements. In the archive run the inversion still
+  labelled five such stations good, because the quality label does not test the
+  data.
 * Depth by depth the two often differ by more than ComPy's 95 % intervals: where
   ComPy flags a depth as resolved, the published value is inside them at 14 of 33
   station-depth pairs for Zheng et al. and 11 of 20 for Ruan et al.

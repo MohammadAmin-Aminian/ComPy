@@ -2,8 +2,9 @@
 
 Since 1.2.5, ComPy holds all of PressureQC, which checks and calibrates
 ocean-bottom pressure gauges across a whole waveform archive. It starts from an
-SDS archive and its StationXML and ends with one master table that scores every
-pressure channel. PressureQC 1.3.0 was its last release. The dated reports of
+SDS archive and its StationXML and ends with one master table of every pressure
+channel, which records the results of its tests; pass or fail is the reviewer's
+decision. PressureQC 1.3.0 was its last release. The dated reports of
 its 846-channel campaign are not distributed with ComPy.
 
 | Where | What |
