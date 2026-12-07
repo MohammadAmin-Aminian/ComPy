@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Stage G: numbers for the paper-style report (results/tables/report_numbers.json).
 
 Collects, for every station, the compliance measurement (gain, band,

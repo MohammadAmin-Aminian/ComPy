@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Read daily SDS MiniSEED files from a full archive or a station folder."""
 
 from dataclasses import dataclass

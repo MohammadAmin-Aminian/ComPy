@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Deprecated: ComPy 1.2.x module, split into compy.inversion (and compy.plotting.inversion).
 
 Every old name still resolves to its new home; renamed ones warn with the new

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Synchronized pressure/upward-displacement spectra, coherence and admittance."""
 
 import argparse
@@ -12,7 +13,12 @@ from obspy import UTCDateTime, read_inventory
 from scipy.signal.windows import hann
 
 from compy_pressure.archive import discover_waveforms, read_window
-from compy_pressure.common import complete_samples, write_csv
+from compy_pressure.common import (
+    DATA_DIR_VARIABLE,
+    complete_samples,
+    input_folder,
+    write_csv,
+)
 from compy_pressure.inventory import (
     EPOCH_COLUMNS,
     OUTPUT_DIRECTORY,
@@ -372,8 +378,7 @@ def run_paired_spectra(
     if npts < 4 or not np.isclose(npts / rate, segment_seconds, rtol=0, atol=1e-8):
         raise ValueError("Segment duration must contain an integer number of samples")
     if records is None:
-        if data_dir is None:
-            data_dir = Path.home() / "Desktop/ComPy/data/Data"
+        data_dir = input_folder(data_dir, DATA_DIR_VARIABLE, "--data-dir (data_dir)")
         records = discover_waveforms(data_dir, {row.Seed_id, vrow.Seed_id})
     pr = [r for r in records if r.seed_id == row.Seed_id]
     vr = [r for r in records if r.seed_id == vrow.Seed_id]

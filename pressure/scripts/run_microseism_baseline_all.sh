@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # Run all 46 frozen-baseline microseism diagnostics sequentially.
+# Stations without a saved comparison read waveforms from the folder named by
+# COMPY_PRESSURE_DATA_DIR (set it before running).
 set -uo pipefail
 
 cd "$(dirname "$0")/.."

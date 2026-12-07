@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Calculate response-corrected PPSDs and update the master inventory exports."""
 
 import argparse

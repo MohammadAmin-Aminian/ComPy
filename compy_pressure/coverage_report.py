@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Descriptive coverage tables and pressure probability heat maps.
 
 Every saved product is opened read-only and hash-checked before and after use.

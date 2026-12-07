@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Random-walk Metropolis inversion of normalized compliance (Aminian et al. 2025).
 
 ``invert_compliance`` is the sampler used in the GJI paper;
@@ -104,7 +105,7 @@ def _metropolis(
 ):
     """Symmetric random-walk Metropolis sampler with bounded model support.
 
-    Optional, keyword-only extensions (defaults reproduce the v2 sampler
+    Optional, keyword-only extensions (defaults reproduce the 1.2 sampler
     exactly, draw for draw):
 
     sigma_v, sigma_h
@@ -144,7 +145,7 @@ def _metropolis(
         The data, not a hand-picked value, then set how smooth models are.
         The trace is returned in ``diagnostics["alpha"]``.
     interface_move
-        ``"deepest"`` (default, v2 behaviour) transfers thickness between a
+        ``"deepest"`` (default, 1.2 behaviour) transfers thickness between a
         layer and the deepest finite layer, which shifts every interface in
         between. ``"adjacent"`` moves a single interface by exchanging
         thickness between the two layers that share it, leaving all other
@@ -347,7 +348,7 @@ def _metropolis(
                 move = "h"
                 step = rng.normal(0, step_size[move][layer])
                 candidate[layer, 0] += step
-                # Partner layer: the deepest finite layer (v2) or the layer
+                # Partner layer: the deepest finite layer (1.2) or the layer
                 # directly below, so only interface ``layer`` moves.
                 candidate[layer + 1 if interface_move == "adjacent" else -2, 0] -= step
             took = False
@@ -436,7 +437,7 @@ def invert_compliance(
     data_covariance=None,
     elastic_from_vs=None,
 ):
-    """Legacy name for the v2 sampler; see README for units and priors.
+    """Legacy name for the 1.2 sampler; see README for units and priors.
 
     starting_model is a layered model or a CRUST1.0 column
     (``compy.inversion.crust1_column``), which ``crust1_starting_model``

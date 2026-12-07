@@ -56,7 +56,7 @@ not the current execution status.
 ## Workspace, inputs and saved state
 
 - Local checkout: `~/Projects/pressure-qc`.
-- GitHub: <https://github.com/MohammadAmin-Aminian/bruit-fm>, branch `main`.
+- GitHub: PressureQC (not public), branch `main`.
   Code and documentation through step 22 are in `220458b`; the compact handoff
   is a subsequent documentation change. Inspect `git log -1` for the latest identifier.
 - Environment: conda `compy_pressure`, Python 3.13, ObsPy 1.5.1, NumPy/SciPy,

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Figures of the dependence analysis: the matrix, skill against period, level against wave loss, depth limits.
 
 Every function draws into a Matplotlib axes (made when none is given) and returns it; none reads or writes a file.
@@ -224,7 +225,8 @@ def plot_skill_by_period(
     """Heat map of a table of :func:`compy_pressure.atlas.network_skill.skill_by_period`: features against period.
 
     ``value`` is the column shown (``skill`` or ``gain``). White is zero or less: no information on a network that
-    was left out. Periods that were not tested stay blank (hatched grey).
+    was left out. Periods that were not tested stay blank (hatched grey). A cell is as wide as the smallest step
+    between tested periods (1/8 octave when there is only one).
     """
     features = list(table.feature.unique()) if features is None else list(features)
     periods = np.sort(table.period_s.unique())
@@ -234,19 +236,38 @@ def plot_skill_by_period(
         .values
     )
     log = np.log(periods)
-    step = np.diff(log)
-    edges = np.exp(
-        np.concatenate(
-            [[log[0] - step[0] / 2], (log[:-1] + log[1:]) / 2, [log[-1] + step[-1] / 2]]
-        )
-    )
+    width = np.diff(log).min() if len(log) > 1 else np.log(2.0) / 8.0
+    edges, columns = [log[0] - width / 2], []  # -1 marks a stretch that was not tested
+    for i, x in enumerate(log):
+        if x - width / 2 - edges[-1] > 1e-6:
+            edges.append(x - width / 2)
+            columns.append(-1)
+        edges.append(x + width / 2)
+        columns.append(i)
+    cells = np.full((len(features), len(columns)), np.nan)
+    for k, i in enumerate(columns):
+        if i >= 0:
+            cells[:, k] = grid[:, i]
     if ax is None:
         _, ax = plt.subplots(figsize=(8.0, 0.4 + 0.24 * len(features) + 0.8))
     ax.set_facecolor("#ececee")
+    ax.add_patch(
+        Rectangle(
+            (0, 0),
+            1,
+            1,
+            transform=ax.transAxes,
+            facecolor="none",
+            edgecolor="#c4c6cb",
+            hatch="////",
+            linewidth=0,
+            zorder=0,
+        )
+    )
     mesh = ax.pcolormesh(
-        edges,
+        np.exp(edges),
         np.arange(len(features) + 1),
-        np.ma.masked_invalid(np.clip(grid, 0, None)),
+        np.ma.masked_invalid(np.clip(cells, 0, None)),
         cmap=SEQUENTIAL,
         vmin=0,
         vmax=vmax,
@@ -283,7 +304,7 @@ def plot_level_against_loss(
     ``fit`` is a result of :func:`compy_pressure.atlas.swell.fit_wave_plus_floor`; the line drawn uses the mean
     floor. Where the points follow the falling line the seafloor pressure is that of surface waves.
     """
-    from .swell import wave_plus_floor_db
+    from .swell import mean_floor_db, wave_plus_floor_db
 
     if ax is None:
         _, ax = plt.subplots(figsize=(3.4, 2.8))
@@ -293,7 +314,7 @@ def plot_level_against_loss(
     ax.scatter(x, level_db, **options)
     if fit is not None:
         grid = np.linspace(0, max_loss_db, 200)
-        floor = float(np.mean(list(fit["floor_db"].values())))
+        floor = mean_floor_db(fit["floor_db"])
         ax.plot(
             grid,
             wave_plus_floor_db(grid, fit["surface_db"], floor, fit["slope"]),

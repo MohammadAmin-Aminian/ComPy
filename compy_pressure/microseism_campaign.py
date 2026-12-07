@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Run one baseline station's bounded pressure/vertical microseism check."""
 
 import argparse
@@ -7,6 +8,7 @@ import json
 from pathlib import Path
 from uuid import uuid4
 
+from compy_pressure.common import DATA_DIR_VARIABLE, input_folder
 from compy_pressure.inventory import load_master_dataset
 from compy_pressure.microseism_diagnostic import run_diagnostic
 from compy_pressure.paired_spectra import KEYS, run_paired_spectra
@@ -163,11 +165,12 @@ def run_station(
             if master_dir is not None
             else resolve_project_path(row["master_dir"])
         )
-        data_path = (
-            Path(data_dir).expanduser().resolve()
-            if data_dir is not None
-            else resolve_project_path(row["data_dir"])
-        )
+        if data_dir is None and row["data_dir"]:
+            data_path = resolve_project_path(row["data_dir"])
+        else:
+            data_path = input_folder(
+                data_dir, DATA_DIR_VARIABLE, "--data-dir"
+            ).resolve()
         station_data = data_path / row["network"] / row["station"]
         if station_data.is_dir():
             data_path = station_data
@@ -244,7 +247,11 @@ def main():
         help="Create fresh paired spectra even where a designated saved run exists",
     )
     parser.add_argument("--master-dir", type=Path, help="Explicit master override")
-    parser.add_argument("--data-dir", type=Path, help="Explicit waveform-root override")
+    parser.add_argument(
+        "--data-dir",
+        type=Path,
+        help=f"Waveform root; else the manifest row, else ${DATA_DIR_VARIABLE}",
+    )
     args = parser.parse_args()
     rows = load_manifest(args.manifest)
     if args.list:

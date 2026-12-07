@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Dependence between the classes of a set of gauges: which labels come together, and what is missing.
 
 A set of gauges can be cut into classes in many ways (sensor type, water depth, ocean, ...). When two classes
@@ -401,6 +402,7 @@ def within_group_link(
         null[i] = information(yy)
     return dict(
         link=max(0.0, (observed - null.mean()) / low),
-        p_value=float((1 + (null >= observed).sum()) / (n_shuffles + 1)),
+        # a shuffle that reproduces the observed table can differ from it by rounding
+        p_value=float((1 + (null >= observed - 1e-12).sum()) / (n_shuffles + 1)),
         entropy_min=low,
     )

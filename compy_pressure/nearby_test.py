@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Compare saved pressure spectra with nearby stations at similar water depth."""
 
 import argparse

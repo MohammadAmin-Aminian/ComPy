@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Compare saved pressure spectra with the depth-dependent Godin IG-wave model."""
 
 import argparse

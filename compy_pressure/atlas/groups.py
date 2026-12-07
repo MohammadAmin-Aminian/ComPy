@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Spectrum groups: grouping of seafloor pressure gauges from the shape of their spectra, and checks of the grouping.
 
 Method 1 (the grouping)
@@ -244,15 +245,23 @@ def quantiles_from_histogram(
     return out
 
 
-def remove_level_offset(quantiles) -> np.ndarray:
+def remove_level_offset(quantiles, reference=None) -> np.ndarray:
     """Subtract from one gauge's quantiles the mean over periods of its middle quantile, so that a gain error cancels.
 
-    ``quantiles`` has shape (n_periods, n_quantiles); a copy is returned.
+    ``quantiles`` has shape (n_periods, n_quantiles); a copy is returned. The offset is taken over the periods of
+    ``reference`` (a mask or indices; default every period). Offsets of two gauges are comparable only when they
+    come from the same periods, so a gauge without a value at every reference period gets all NaN: leave it out, or
+    pass a ``reference`` that all gauges cover.
     """
     q = np.array(quantiles, dtype=float)
     if q.ndim != 2:
         raise ValueError("quantiles must be (n_periods, n_quantiles)")
-    q -= np.nanmean(q[:, q.shape[1] // 2])
+    middle = q[:, q.shape[1] // 2]
+    if reference is not None:
+        middle = middle[reference]
+    if not (middle.size and np.isfinite(middle).all()):
+        return np.full(q.shape, np.nan)
+    q -= middle.mean()
     return q
 
 
@@ -274,7 +283,10 @@ def wasserstein_distance_matrix(quantiles) -> np.ndarray:
         for i in range(n):
             d[i] = np.nanmean(np.nanmean(np.abs(q - q[i]), axis=2), axis=1)
     if np.isnan(d).any():
-        raise ValueError("two gauges have no period in common")
+        raise ValueError(
+            "two gauges have no period in common (remove_level_offset returns all NaN for a gauge that lacks a "
+            "reference period)"
+        )
     return (d + d.T) / 2
 
 

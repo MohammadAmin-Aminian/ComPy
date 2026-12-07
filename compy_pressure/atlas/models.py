@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Station-balanced noise models of groups of pressure gauges.
 
 Each gauge counts once: at each period its histogram of window levels (after its

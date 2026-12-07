@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Per-channel products of the atlas from the native-rate spectra (``native``).
 
 For one channel: the window screens (no level, clipped, dead, deployment

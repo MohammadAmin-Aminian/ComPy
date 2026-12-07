@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Automatic detection of anomalies and unexpected correlations in OBS products.
 
 The detectors work on what stage C archives (``compy.results``): per-window

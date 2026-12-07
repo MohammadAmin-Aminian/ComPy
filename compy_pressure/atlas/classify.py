@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Classification rules of the pressure atlas: sensor type and brand, basin, depth and distance classes, season.
 
 Sensor type and basin follow the rules of the ComPy whole-archive run

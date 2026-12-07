@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Stage 0: download the USGS earthquake catalogue used by stages B and D.
 
 Writes config.CATALOG (QuakeML, M >= 5.85 over config.CATALOG_SPAN): stage B

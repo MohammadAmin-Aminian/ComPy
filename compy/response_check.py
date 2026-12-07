@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Check a pressure gauge's low-frequency response with two independent observables.
 
 A differential pressure gauge (DPG) is a high-pass sensor: its leak (and, in

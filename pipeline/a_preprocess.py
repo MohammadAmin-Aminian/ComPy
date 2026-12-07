@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Stage A: decimate raw OBS data to 1.25 Hz and remove instrument responses.
 
 For each station and day this writes two MiniSEED files under work/<STA>/:

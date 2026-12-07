@@ -1,10 +1,16 @@
-"""Two confident limits for every 3-hour window of a pressure channel ("rule W").
+# SPDX-License-Identifier: GPL-3.0-only
+"""Two confident limits of a pressure channel ("rule W").
 
 The atlas keeps, for every channel, the part of the spectrum that can be trusted.
 Rule W states that part as a low and a high frequency, from the instrument and
-from the window itself, so that each limit has a physical reason and can be
-checked against the metadata, the data or the phase of the pressure against the
+from the data, so that each limit has a physical reason and can be checked
+against the metadata, the data or the phase of the pressure against the
 vertical seismometer.
+
+The atlas applies one pair of limits to each channel: ``add_limits`` keeps the
+most restrictive of its response epochs. ``window_limits`` and ``band_mask``
+give the limits of each 3-hour window for an analysis that needs them;
+neither the pipeline nor the command line calls them.
 
 High limit ``f_hi`` (the lowest of)
     sampling      ``nyquist_fraction * fs / 2**bin_half_octave``: the upper edge
@@ -22,8 +28,10 @@ Low limit ``f_lo`` (the highest of)
     estimator     the 1/4-octave band must hold one Welch bin of the 2700-s
                   segment: ``f * (2**h - 2**-h) >= 1 / segment`` (h = 1/8), a
                   period of 468 s
-    context       a window without the 6 h of context on each side has no level
-                  beyond 300 s (``native.LONG_CONTEXT_PERIOD_S``)
+    context       a window with less than 3 h of context on one side (6 h are
+                  used when present; ``native.MIN_CONTEXT_S``, ``CONTEXT_S``) has
+                  no level beyond 300 s (``native.LONG_CONTEXT_PERIOD_S``); the
+                  native-rate estimator applies this to each window
     instrument    hydrophone: the cut-off validated on the pressure-vertical
                   phase, else the response (-3 dB); DPG: the response (-3 dB)
                   and a period of at most 300 s (the time constant implied by
@@ -53,6 +61,11 @@ Rule "V" (validated limits, 24 Nov 2026, after a four-reviewer review) is rule W
                   amplifies instrument noise by the correction and gave a spurious +36 dB node at the edge of the band
     each limit records its evidence class in ``band_rule_lo_evidence`` and ``band_rule_hi_evidence``
 
+Rule V needs two columns of the channel table that ComPy does not compute: ``dpg_validated`` (true where the response of a DPG has
+been verified; anything else, a missing column or an empty cell means unverified) and ``f_hi_data_hz`` (high limit of a DPG from its
+own noise floor). A DPG without ``f_hi_data_hz`` has no noise-floor limit and no type-wide cap, so its band reaches the sampling or
+response limit. ``add_limits`` warns when either value is missing.
+
 A bin of a window is kept when its centre frequency lies in ``[f_lo, f_hi]``.
 Frequencies are in Hz, periods in s, levels in dB re 1 unit^2/Hz.
 
@@ -65,6 +78,7 @@ See docs/PRESSURE_ATLAS.md.
 from __future__ import annotations
 
 import math
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -90,6 +104,9 @@ DEFAULTS = {
     "apg_deep_depth_m": None,  # V: set (with apg_deep_period_s) to let deep absolute gauges reach 900 s; provisional (bias +1 to +2 dB)
     "apg_deep_period_s": 900.0,
     "dpg_tol_db": 2.5,
+    # The two factors act on verified DPGs only (an unverified DPG keeps rule W whatever their value). "unvalidated" is the
+    # one-sided factor of a pole that the data do not pin down (the leak, or a single pole), "validated" the two-sided factor of
+    # the short pole of a two-pole response.
     "dpg_k_unvalidated": 3.0,
     "dpg_k_validated": 1.2,
     "hydrophone_max_correction_db": 10.0,
@@ -97,10 +114,39 @@ DEFAULTS = {
 }
 
 
+NO_PASS_BAND = "response outside tolerance"
+
+
 def _cfg(cfg):
-    out = dict(DEFAULTS)
-    out.update(cfg or {})
+    """``DEFAULTS`` with the overrides of ``cfg``; a nested dictionary is merged key by key."""
+    out = {k: dict(v) if isinstance(v, dict) else v for k, v in DEFAULTS.items()}
+    for k, v in (cfg or {}).items():
+        if isinstance(v, dict) and isinstance(out.get(k), dict):
+            out[k].update(v)
+        else:
+            out[k] = v
     return out
+
+
+def _blank(value):
+    """True for a missing table value: None, NaN, NA or an empty string."""
+    if value is None or (pd.api.types.is_scalar(value) and pd.isna(value)):
+        return True
+    return str(value).strip() == ""
+
+
+def _flag(value):
+    """True only for an explicit yes (True, 1, "true" or "yes"); a missing value is False."""
+    if _blank(value):
+        return False
+    if isinstance(value, str):
+        return value.strip().lower() in ("true", "yes", "1", "1.0")
+    return bool(value == 1)
+
+
+def _names(ids, n=5):
+    more = f", and {len(ids) - n} more" if len(ids) > n else ""
+    return ", ".join(ids[:n]) + more
 
 
 def welch_limit_hz(segment_s=native.SEGMENT_S, half_octave=0.125):
@@ -125,14 +171,17 @@ def response_band_hz(response_db, periods=None, drop_db=3.0):
     The pass band is the longest run of nodes whose level is at least
     ``-drop_db``. A crossing is placed by linear interpolation of the level in
     dB against log period between the last node inside and the first node
-    outside. NaN means the response stays inside the band to the end of the
-    grid on that side (no limit); both NaN when no node is inside.
+    outside (at the last node inside when the node outside has no value). NaN
+    means the response stays inside the band to the end of the grid on that side
+    (no limit). When no node is inside, the band is empty: ``(inf, 0.0)``.
     """
     P = np.asarray(native.GRID if periods is None else periods, float)
     db = np.asarray(response_db, float)
+    # a zero of the response is far outside the band, but must be a number to interpolate with
+    db = np.where(np.isneginf(db), -400.0, db)
     ok = np.isfinite(db) & (db >= -drop_db)
     if not ok.any():
-        return np.nan, np.nan
+        return np.inf, 0.0
     runs, i = [], 0
     while i < len(ok):
         if ok[i]:
@@ -146,10 +195,14 @@ def response_band_hz(response_db, periods=None, drop_db=3.0):
     a, b = max(runs, key=lambda r: r[1] - r[0])
     f_lo = f_hi = np.nan
     if a > 0:
-        t = (-drop_db - db[a - 1]) / (db[a] - db[a - 1])
+        t = (
+            (-drop_db - db[a - 1]) / (db[a] - db[a - 1])
+            if np.isfinite(db[a - 1])
+            else 1.0
+        )
         f_hi = 1.0 / np.exp(np.log(P[a - 1]) + t * (np.log(P[a]) - np.log(P[a - 1])))
     if b < len(ok) - 1:
-        t = (-drop_db - db[b]) / (db[b + 1] - db[b])
+        t = (-drop_db - db[b]) / (db[b + 1] - db[b]) if np.isfinite(db[b + 1]) else 0.0
         f_lo = 1.0 / np.exp(np.log(P[b]) + t * (np.log(P[b + 1]) - np.log(P[b])))
     return f_lo, f_hi
 
@@ -324,9 +377,15 @@ def channel_limits(
         depth_m: water depth [m] (rule V: deep absolute gauges reach 900 s).
         dpg_validated: the DPG response is verified against APGs (rule V).
         f_hi_data_hz: high limit from the gauge's own noise floor [Hz] (rule V, DPG).
+
+    An epoch with no response node within ``response_drop_db`` of the nominal
+    sensitivity has an empty band: ``f_lo = inf``, ``f_hi = 0``.
     """
     c = _cfg(cfg)
+    if c["rule"] not in ("W", "V"):
+        raise ValueError(f"unknown band rule {c['rule']!r}: use 'W' or 'V'")
     rule_v = c["rule"] == "V"
+    dpg_validated = _flag(dpg_validated)
     caps = {
         k: (np.inf if v is None else float(v))
         for k, v in c["self_noise_cap_hz_v" if rule_v else "self_noise_cap_hz"].items()
@@ -348,6 +407,14 @@ def channel_limits(
     f_lo, f_hi, lo_by, hi_by, lo_ev, hi_ev = [], [], [], [], [], []
     for x in db:
         r_lo, r_hi = response_band_hz(x, periods, c["response_drop_db"])
+        if np.isinf(r_lo):
+            f_lo.append(np.inf)
+            f_hi.append(0.0)
+            lo_by.append(NO_PASS_BAND)
+            hi_by.append(NO_PASS_BAND)
+            lo_ev.append("metadata")
+            hi_ev.append("metadata")
+            continue
         if rule_v and np.isfinite(r_hi):
             r_hi = (
                 r_hi / 2.0 ** c["bin_half_octave"]
@@ -452,15 +519,28 @@ def add_limits(table, cfg=None, native_column="product"):
     ``f_lo_hz`` as the cut-off validated on the pressure-vertical phase.
     The earlier limits are kept in ``f_lo_hz_before`` and ``f_hi_hz_before``;
     ``band_rule_lo_by`` and ``band_rule_hi_by`` say what set each limit.
+    A table that already has the two ``*_before`` columns has been through this
+    function: those are taken as its input limits and left as they are, so the
+    rule can be applied again (or the other rule) with the same result as on the
+    original table.
+
+    Under rule V the optional columns ``dpg_validated`` and ``f_hi_data_hz``
+    must be supplied (see the module docstring); a warning lists the DPGs
+    without them.
     """
     t = table.copy()
     if native_column not in t:
         raise ValueError(
             f"rule W needs the column {native_column!r} (native-rate file of each channel)"
         )
-    t["f_lo_hz_before"] = t.get("f_lo_hz", np.nan)
-    t["f_hi_hz_before"] = t.get("f_hi_hz", np.nan)
+    if "f_lo_hz_before" in t and "f_hi_hz_before" in t:
+        t["f_lo_hz"], t["f_hi_hz"] = t["f_lo_hz_before"], t["f_hi_hz_before"]
+    else:
+        t["f_lo_hz_before"] = t.get("f_lo_hz", np.nan)
+        t["f_hi_hz_before"] = t.get("f_hi_hz", np.nan)
+    c = _cfg(cfg)
     lo, hi, lo_by, hi_by, lo_ev, hi_ev = [], [], [], [], [], []
+    no_floor, no_flag, empty = [], [], []
     for r in t.itertuples():
         path = Path(str(getattr(r, native_column)))
         if not path.exists():
@@ -471,11 +551,19 @@ def add_limits(table, cfg=None, native_column="product"):
             lo_ev.append("")
             hi_ev.append("")
             continue
-        with np.load(path, allow_pickle=True) as z:
+        with np.load(path) as z:
             db = np.atleast_2d(np.asarray(z["response_db"], float))
             periods = np.asarray(z["periods"], float) if "periods" in z.files else None
         src = str(getattr(r, "f_lo_source", ""))
         pz = float(r.f_lo_hz) if src.startswith("validated") else np.nan
+        name = str(getattr(r, "seed_id", r.Index))
+        floor = getattr(r, "f_hi_data_hz", np.nan)
+        floor = np.nan if _blank(floor) else float(floor)
+        if c["rule"] == "V" and r.type == "DPG":
+            if not np.isfinite(floor):
+                no_floor.append(name)
+            if _blank(getattr(r, "dpg_validated", None)):
+                no_flag.append(name)
         lim = channel_limits(
             r.type,
             float(r.fs),
@@ -484,8 +572,8 @@ def add_limits(table, cfg=None, native_column="product"):
             pz,
             cfg,
             depth_m=float(getattr(r, "depth_m", np.nan)),
-            dpg_validated=bool(getattr(r, "dpg_validated", False)),
-            f_hi_data_hz=float(getattr(r, "f_hi_data_hz", np.nan)),
+            dpg_validated=_flag(getattr(r, "dpg_validated", False)),
+            f_hi_data_hz=floor,
         )
         k_lo, k_hi = int(np.argmax(lim.f_lo_hz)), int(np.argmin(lim.f_hi_hz))
         lo.append(float(lim.f_lo_hz[k_lo]))
@@ -494,6 +582,27 @@ def add_limits(table, cfg=None, native_column="product"):
         hi_by.append(lim.hi_by[k_hi])
         lo_ev.append(lim.lo_evidence[k_lo])
         hi_ev.append(lim.hi_evidence[k_hi])
+        if NO_PASS_BAND in lim.lo_by:
+            empty.append(name)
+    if no_floor:
+        warnings.warn(
+            f"rule V: no f_hi_data_hz for {len(no_floor)} DPG channel(s) ({_names(no_floor)}). They get no noise-floor "
+            "limit and no type-wide cap, so their band reaches the sampling or response limit. ComPy does not compute "
+            "this column; supply it in the channel table.",
+            stacklevel=2,
+        )
+    if no_flag:
+        warnings.warn(
+            f"rule V: no dpg_validated value for {len(no_flag)} DPG channel(s) ({_names(no_flag)}); they are treated "
+            "as unverified. ComPy does not compute this column; supply it (true or false) in the channel table.",
+            stacklevel=2,
+        )
+    if empty:
+        warnings.warn(
+            f"{len(empty)} channel(s) have a response epoch with no value within {c['response_drop_db']:g} dB of the "
+            f"nominal sensitivity ({_names(empty)}); their usable band is empty. Check the StationXML response.",
+            stacklevel=2,
+        )
     t["f_lo_hz"], t["f_hi_hz"] = lo, hi
     t["band_rule_lo_by"], t["band_rule_hi_by"] = lo_by, hi_by
     t["band_rule_lo_evidence"], t["band_rule_hi_evidence"] = lo_ev, hi_ev

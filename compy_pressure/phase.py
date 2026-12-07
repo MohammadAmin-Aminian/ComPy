@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Circular phase summaries; descriptive only, never a scientific QC threshold."""
 
 import hashlib

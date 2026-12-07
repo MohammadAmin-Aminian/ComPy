@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Bounded, restartable network Rayleigh comparisons; no response or score edits."""
 
 import hashlib

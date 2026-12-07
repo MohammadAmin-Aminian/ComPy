@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Distances of seafloor gauges to the coastline and to the shelf break.
 
 Both distances are great-circle distances to the nearest point of a densified

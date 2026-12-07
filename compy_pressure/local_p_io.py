@@ -1,15 +1,15 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Output contracts shared by the experimental local-P command-line tools."""
 
 from pathlib import Path
+
+from compy_pressure.common import protected_input_folders
 
 
 def local_p_output(path):
     """Resolve an output below LOCAL_P, never inside raw data or exports."""
     path = Path(path).expanduser().resolve()
-    forbidden = (
-        Path.home() / "Desktop/ComPy/data",
-        Path.home() / "Projects/pressure-qc/exports",
-    )
+    forbidden = [p.resolve() for p in protected_input_folders()]
     if any(path == p or p in path.parents for p in forbidden):
         raise ValueError(f"Output lies inside protected inputs: {path}")
     if not any(

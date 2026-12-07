@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Normalized compliance by a surface-impedance recursion.
 
 A forward model written independently of ``compy.inversion.propagator``, so that

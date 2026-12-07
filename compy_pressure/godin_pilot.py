@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Calculate a screened, full-window Godin-style pressure spectrum from raw data."""
 
 import argparse
@@ -13,7 +14,12 @@ from obspy.signal import PPSD
 from scipy.signal import periodogram
 
 from compy_pressure.archive import discover_waveforms, read_window
-from compy_pressure.common import complete_samples, write_csv  # noqa: F401 (re-exported)
+from compy_pressure.common import (
+    DATA_DIR_VARIABLE,
+    complete_samples,
+    input_folder,
+    write_csv,  # noqa: F401 (re-exported)
+)
 from compy_pressure.infragravity_test import (
     MODEL_COLOR,
     NO_TANH_COLOR,
@@ -35,7 +41,6 @@ from compy_pressure.pressure_test import (
     validate_pressure,
 )
 
-DATA_DIRECTORY = Path.home() / "Desktop/ComPy/data/RR52"
 WINDOW_SECONDS = 12.42 * 3600
 DAY_SECONDS = 86400
 SAVE_MAX_HZ = 0.06
@@ -326,7 +331,7 @@ def pilot_plots(
 def run_godin_pilot(
     master_dir=OUTPUT_DIRECTORY,
     *,
-    data_dir=DATA_DIRECTORY,
+    data_dir=None,
     network="YV",
     station="RR52",
     start=None,
@@ -375,6 +380,7 @@ def run_godin_pilot(
     if not model_min < model_max <= SAVE_MAX_HZ:
         raise ValueError("Model range must satisfy 0 < min < max <= 0.06 Hz")
     if records is None:
+        data_dir = input_folder(data_dir, DATA_DIR_VARIABLE, "--data-dir (data_dir)")
         records = discover_waveforms(data_dir, {ppsd.id})
     records = [
         r
@@ -711,7 +717,9 @@ def main():
     """Command-line entry point."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--master-dir", type=Path, default=OUTPUT_DIRECTORY)
-    parser.add_argument("--data-dir", type=Path, default=DATA_DIRECTORY)
+    parser.add_argument(
+        "--data-dir", type=Path, help=f"SDS waveform folder; else ${DATA_DIR_VARIABLE}"
+    )
     parser.add_argument("--network", default="YV")
     parser.add_argument("--station", default="RR52")
     parser.add_argument(

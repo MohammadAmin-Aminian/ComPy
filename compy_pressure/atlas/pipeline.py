@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """The atlas from a channel table and the native-rate spectra: selection, screens, models and figures.
 
 Input channel table (CSV), one row per channel. Required columns:
@@ -29,7 +30,7 @@ import numpy as np
 import pandas as pd
 
 from . import classify, cube, figures, native, screens
-from .config import db_edges
+from .config import band_rule_name, db_edges
 from .models import GRID, Atlas, band_taper, slug
 
 LAT_BINS, LAT_LABELS = (
@@ -136,7 +137,8 @@ def select(t, counts, cfg, edges, cube_kept):
         d["gauge"] = d.gauge.where(
             d.gauge.notna(), d.seed_id
         )  # a channel without a gauge id is its own gauge
-        d["band_oct"] = np.log2(d.f_hi / d.f_lo)
+        with np.errstate(divide="ignore"):  # an empty band is -inf octaves wide
+            d["band_oct"] = np.log2(d.f_hi / d.f_lo)
         d["is_dh"] = d.cha.str[1:].eq("DH")
         live = d[c.live].sort_values(
             ["gauge", "is_dh", "band_oct"], ascending=[True, False, False]
@@ -224,6 +226,7 @@ def standard_models(A):
 
 def build(table_path, out, cfg, workers=8, make_figures=True):
     """Run the atlas: cubes, selection, screens, models, figures. Returns the atlas object."""
+    rule = band_rule_name(cfg)  # before anything is written
     out = Path(out)
     tdir = out / "tables"
     tdir.mkdir(parents=True, exist_ok=True)
@@ -233,7 +236,6 @@ def build(table_path, out, cfg, workers=8, make_figures=True):
     )  # the pipeline's key is seed_id
     t["gain_db"] = t.get("gain_db", pd.Series(0.0, index=t.index)).fillna(0.0)
     t = classify.add_classes(t, cfg)
-    rule = cfg["population"].get("band_rule", "atlas")
     if rule in ("W", "V"):
         from . import band_rule
 
@@ -260,9 +262,7 @@ def build(table_path, out, cfg, workers=8, make_figures=True):
     a_tab = a_tab.rename(columns={"seed_id": "key"})
     bands = screens.band_screen(daily2, drops, a_tab, cfg)
     bands.to_csv(tdir / "screen_gauge_band.csv", index=False)
-    edge = (
-        0.0 if cfg["population"].get("band_rule", "atlas") in ("W", "V") else 1.0
-    )  # rules W and V: hard edges
+    edge = 0.0 if rule in ("W", "V") else 1.0  # rules W and V: hard edges
     U = np.vstack(
         [
             band_taper(lo, hi, edge_octaves=edge)

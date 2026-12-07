@@ -6,12 +6,13 @@ The step-by-step workflow with figures is in the [README](../README.md).
 
 - [Input conventions](#input-conventions)
 - [Compliance estimators](#compliance-estimators)
-- [Module layout and ComPy 1.2.x names](#module-layout-and-compy-2x-names)
+- [Module layout and ComPy 1.2.x names](#module-layout-and-compy-12x-names)
 - [Vs inversion (`compy.inversion.auto`)](#vs-inversion-compyinversionauto)
-- [The ComPy 1.2.x Bayesian inversion (`compy.inversion.dram`)](#the-compy-2x-bayesian-inversion-compyinversiondram)
+- [The ComPy 1.2.x Bayesian inversion (`compy.inversion.dram`)](#the-compy-12x-bayesian-inversion-compyinversiondram)
 - [Metropolis forward model and inversion (`compy.inversion.metropolis`)](#metropolis-forward-model-and-inversion-compyinversionmetropolis)
 - [Deep-crust inversion tools](#deep-crust-inversion-tools)
 - [Pressure-gauge QC and calibration (`compy_pressure`)](#pressure-gauge-qc-and-calibration-compy_pressure)
+- [Pressure-noise atlas (`compy_pressure.atlas`)](#pressure-noise-atlas-compy_pressureatlas)
 - [Plotting](#plotting)
 - [Testing and reproducible runs](#testing-and-reproducible-runs)
 
@@ -25,12 +26,20 @@ The step-by-step workflow with figures is in the [README](../README.md).
 | `compy.compliance` | spectra, window selection, `stacked_compliance`, `estimate_compliance`, `calculate_compliance*` |
 | `compy.inversion.auto` | default inversion: `invert`, `SeafloorModel`, `compliance_data`, `compy-invert` |
 | `compy.inversion.errors` | covariance of a stacked compliance estimate from its windows |
-| `compy.inversion.dram` | DRAM sampler, forward model, data container, CRUST1.0, the 2.x model, serpentinization |
+| `compy.inversion.dram` | DRAM sampler, forward model, data container, CRUST1.0, the 1.2.x model, serpentinization |
 | `compy.inversion.metropolis` | Metropolis sampler of the paper, likelihoods, `invert_tempered`, `l_curve` |
 | `compy.inversion.occam` | `invert_occam` |
 | `compy.inversion.propagator` | forward model (`raydep`, `normalized_compliance`), kernels |
 | `compy.inversion.models` | starting and reference models, Vp/density relations |
+| `compy.inversion.impedance` | second, independent forward model (surface impedance) |
+| `compy.inversion.minimum_structure` | minimum-structure inversion after Crawford (2004) |
+| `compy.inversion.literature_mcmc` | Monte Carlo setups of Zha & Webb (2016) and Zheng et al. (2024) |
 | `compy.diagnostics` | R-hat, ESS, reproducible run records |
+| `compy.results` | `load_station`, `discover`: the stage C and E products of processed stations |
+| `compy.anomaly` | robust detectors on those products: change points, periodicity, level dependence, `scan_station`, `scan_network` |
+| `compy.response_check` | low-frequency response of a pressure gauge: `fit_leak_factor`, `correct_compliance`, tidal harmonics, sign from phase |
+| `compy.noise_models` | Peterson (1993) `nlnm`, `nhnm`; Webb (1998) seafloor pressure bounds |
+| `compy.timefreq` | spectra of windows, coherence, admittance, phase and tilt direction from arrays |
 | `compy.plotting` | `style`, `spectra`, `inversion`, `qc` figures |
 | `compy.numerics` | constants, dispersion relation, shared maths |
 
@@ -284,7 +293,7 @@ post.save("RR52_final")  # .npz draws and .json summary
 The forward model is the `raydep` propagator, compiled with Numba when it is
 installed (it is, with disba). One evaluation of the default 20-layer model at
 nine frequencies takes 4 µs compiled and 330 µs as plain Python, measured on an
-Apple M-series laptop in November 2026 (about 75 times; the 2.x model gave about
+Apple M-series laptop in November 2026 (about 75 times; the 1.2.x model gave about
 140 times). Chains run in spawned processes: call
 `sample` from a script guarded by `if __name__ == "__main__":` or from a
 notebook, or pass `processes=1`.
@@ -337,6 +346,7 @@ The starting model comes from CRUST1.0 at the station, and it also sets the
 legacy prior (Vs bounds are fractions of the starting Vs):
 
 ```python
+from compy.inversion import dram as ci
 from compy.inversion.models import crust1_starting_model
 
 column = ci.crust1_column(-20.4723, 68.1094, "crust1.0/")
@@ -399,7 +409,7 @@ that scores every pressure channel:
 - percentile noise models by ocean basin, depth, sensor type and season.
 
 Runs are parallel, checkpointed and restartable. The package comes from
-[PressureQC](https://github.com/MohammadAmin-Aminian/bruit-fm), where it processed
+PressureQC, where it processed
 846 pressure channels from 30 networks.
 
 ```bash
@@ -429,6 +439,27 @@ Commands, outputs and the Python interface: [PRESSURE.md](PRESSURE.md).
 
 Scripts that import `Pressure_calibration` run with ComPy 1.2.4.0 (commit `7ad79c2`).
 
+## Pressure-noise atlas (`compy_pressure.atlas`)
+
+`compy-pressure-atlas` turns an SDS archive of seafloor pressure gauges into
+native-rate spectra, screens failing instruments and builds station-balanced
+noise models. Commands, inputs, the two frequency limits of a channel and the
+products: [PRESSURE_ATLAS.md](PRESSURE_ATLAS.md).
+
+| Module | Contents |
+|---|---|
+| `atlas.native` | one spectral estimator from 0.02 to about 1260 s |
+| `atlas.pipeline`, `atlas.cube`, `atlas.screens`, `atlas.models` | channel selection, per-channel products, screens, noise models |
+| `atlas.band_rule` | confident low and high frequency limit of a channel |
+| `atlas.classify`, `atlas.geography`, `atlas.waves` | sensor, basin, depth and season classes; distances to coast and shelf break; wave climate |
+| `atlas.swell`, `atlas.groups` | swell bump, wave loss with depth, spectrum groups |
+| `atlas.dependence`, `atlas.network_skill`, `atlas.thresholds` | dependence matrix, tests on networks left out, limits chosen by the data |
+| `atlas.figures`, `atlas.dependence_figures` | figures |
+
+The dependence analysis is described in
+[PRESSURE_DEPENDENCE.md](PRESSURE_DEPENDENCE.md), with a synthetic example,
+`examples/7_Dependence_analysis.py`.
+
 ## Plotting
 
 `compy.plotting.spectra` draws PSDs, coherence, spectrograms and coherograms;
@@ -453,8 +484,9 @@ The regression suite covers dispersion-relation residuals, the homogeneous
 elastic half-space limit, identical-layer splitting, known spectral transfer
 functions, gravity units, calibration scaling, event handling, sampler state
 consistency, RNG isolation, window boundaries and MiniSEED round trips. GitHub
-Actions runs it on Python 3.10–3.13, builds the wheel and exercises it outside
-the checkout. Details: [VALIDATION.md](VALIDATION.md).
+Actions runs it on Linux (Python 3.10–3.13) and macOS (3.12), builds the wheel and
+exercises it outside the checkout. What is checked and what is not:
+[VALIDATION.md](VALIDATION.md).
 
 A complete offline multi-chain experiment (noisy synthetic observations, a
 biased starting model, four seeds) records models, observations, settings,

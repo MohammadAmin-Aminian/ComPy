@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Layered starting and reference models for the compliance inversion.
 
 Models are arrays of layers ``[thickness, density, vp, vs]`` in SI units.
@@ -831,7 +832,7 @@ def vp_from_vs(vs, p=0.25):
 def gardner_density(vs, p=0.25):
     """Gardner density in kg/m³ for Vp expressed in m/s.
 
-    Empirical relation; it is not automatically applied by the v2 sampler.
+    Empirical relation; it is not automatically applied by the 1.2 sampler.
     """
     return 1000 * 0.31 * vp_from_vs(vs, p) ** 0.25
 

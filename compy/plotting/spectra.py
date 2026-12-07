@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Spectral figures for OBS records: PSDs, coherence, spectrograms, coherograms.
 
 Functions take ObsPy streams with vertical (Z), pressure (H) and horizontal

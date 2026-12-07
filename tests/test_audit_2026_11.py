@@ -291,10 +291,12 @@ def test_end_to_end_example_recovers_the_known_compliance():
     )
     example = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(example)
-    stream, model, truth, n_transients = example.synthetic_record(seed=1)
+    stream, model, truth, hit = example.synthetic_record(seed=1)
     result, f_band, errors, keep, _, n_windows = example.measure_compliance(stream)
     assert n_windows == 576 and 500 < result.n_windows < n_windows
-    assert result.rejected["acceleration_psd"] > 0  # windows with a transient
+    # every window with a transient is refused (one in twelve: 48)
+    assert len(hit) == 48
+    assert np.array_equal(example.refused_transients(result, stream, hit), hit)
     assert result.band[0] < 0.006 and 0.014 < result.band[1] < 0.0186
     in_band = (result.freqs >= result.band[0] - 1e-12) & (
         result.freqs <= result.band[1] + 1e-12

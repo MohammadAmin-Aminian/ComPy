@@ -90,7 +90,7 @@ Stage E spawns processes. Run it from these scripts, not from stdin.
   - the default dispersion is RR52's, PressureQC's default for every network.
 
   After ComPy 1.2.4.0, stage D is no longer `Pressure_calibration`'s method,
-  so gains of new runs can differ from those of 2.4 runs.
+  so gains of new runs can differ from those of 1.2.4 runs.
 - **Clipping thresholds** (`a_preprocess.CLIP_COUNTS`, `DEAD_STD_COUNTS`) assume 24-bit digitizers.
 - **Stations without any calibration** are computed with the nominal response (`nominal`), and stage E samples the gain over 0.6–1.4. Report them separately.
 - **The 500-window minimum** of the paper is applied when the results are collected (`f_figures.MIN_WINDOWS`). Stage C itself always returns its best attempt.

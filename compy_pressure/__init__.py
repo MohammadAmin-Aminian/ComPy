@@ -1,8 +1,8 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """compy_pressure: ocean-bottom pressure-gauge QC, calibration and noise models.
 
-Moved from PressureQC 1.3.0 (https://github.com/MohammadAmin-Aminian/bruit-fm,
-commit ba735b90af6ec3b9556a60527387679ef4697ae5) by its integration/export_to_compy.py. PressureQC is kept as a
-backup; this package is the maintained copy.
+Moved from PressureQC 1.3.0 (commit ba735b90af6ec3b9556a60527387679ef4697ae5) by its
+integration/export_to_compy.py. This package is the maintained copy.
 """
 
 from importlib.metadata import PackageNotFoundError, version

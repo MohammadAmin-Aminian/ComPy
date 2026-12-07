@@ -1,5 +1,52 @@
 # Changelog
 
+## 1.3.5.1 — 2026-12-07
+
+Corrections and documentation. No stored result of an earlier release was recomputed.
+
+### Check before upgrading
+
+- `compy_pressure` has no default data folders. Give `--data-dir` and `--inventory-dir` (or the function arguments), or set
+  `COMPY_PRESSURE_DATA_DIR` and `COMPY_PRESSURE_INVENTORY_DIR`; without them the commands stop with a message. The microseism
+  campaign takes the data folder from its argument, the manifest row or the variable, and
+  `reference_data/microseism_baseline_stations.csv` no longer holds folders.
+- Atlas band rule: a response with no value inside the tolerance now gives an empty band (`response_band_hz` returns
+  `(inf, 0.0)`; before, `(nan, nan)`, read as "no limit"). An unknown band-rule name is an error.
+- `atlas.groups.remove_level_offset` returns all NaN for a gauge without a value at every reference period (before, the offset
+  came from whatever periods were finite). `reference` chooses the periods.
+- `atlas.swell.fit_wave_plus_floor`: a floor that no gauge constrains is NaN in `floor_db` and does not enter
+  `threshold_loss_db`; the fitted values are in `floor_fit_db`, used for prediction as before. Gauges without a floor label are
+  left out.
+- `pipeline/b_clean.py` ends with an error, after writing its outputs, when the tilt estimate failed in every hour it tried.
+
+### Fixes
+
+- `examples/6_End_to_end_synthetic.py`: the injected transients are now large enough and placed so that the gates refuse all 48
+  windows that carry one (before, none of the 48 was refused). The example reports which windows were hit and which were
+  refused. Its numbers change: 503 of 576 windows accepted, compliance within 1.1 % of the known curve (median 0.6 %). Its
+  docstring says that the record is made with ComPy's own forward model and gravity term.
+- Stage B and `compy.preprocessing.remove_coherent_noise` report what they could not do: failed tilt hours, an unrotated segment,
+  windows cleaned without the avoided spans or not cleaned at all (warnings, new keys of `summary.json`, `fallbacks` argument).
+- Atlas band rule: an empty cell of `dpg_validated` no longer counts as verified; settings given in part keep the other defaults;
+  `add_limits` can be applied twice; `compy-pressure-atlas band-rule` applies the rule of the configuration. Under rule V a
+  warning lists the DPGs without `f_hi_data_hz` or `dpg_validated` (the band applied to them is unchanged).
+- Dependence analysis: missing labels and non-finite values are left out with a warning instead of emptying a table; a NaN score
+  is no longer an improvement in `forward_selection`; the permutation test counts ties; `plot_skill_by_period` leaves untested
+  periods blank and works with one period. `find_swell_peak` has an optional `reach_s`.
+
+### Documentation, packaging and tests
+
+- New validation record, `docs/VALIDATION.md` (the 1.2.1 record is in `docs/history/`). README: why ComPy, support, what the
+  full network run needs, the XE calibration command, the earthquake-mask and gain values of the snippets, the CC11 table, how
+  the archive count splits. The module tables are complete and the examples page names the extras and the legacy examples.
+- The frequency limits and the dependence results are described as the code computes them (limits per channel, 3 h of context at least,
+  which gauges each skill was computed on).
+- `THIRD_PARTY_NOTICES.md`; provenance of the reference files reworded; links to a private repository removed; `Licence.txt` and
+  an SPDX line in every module of the packages and the pipeline.
+- CI also runs on macOS and runs the end-to-end example. The development status is "Beta". The source distribution no longer
+  holds `docs/images`, `docs/results` and the figures of `pressure/`.
+- New tests in `tests/test_fixes_1_3_5_1.py`.
+
 ## 1.3.5.0 — 2026-12-04
 
 ### Pressure atlas: dependence analysis
@@ -301,14 +348,14 @@ Result of the inversion overhaul of November 2026
 - `compy-invert`: the inversion from the command line, on a stage C result or a CSV.
 - `compy.plotting.auto.station_figure`: data and fit, residuals, Vs with prior and
   reference, and what the data constrain.
-- [docs/INVERSION.md](docs/INVERSION.md) rewritten; the 2.x note is
+- [docs/INVERSION.md](docs/INVERSION.md) rewritten; the 1.2.x note is
   [docs/INVERSION_1_2x.md](docs/INVERSION_1_2x.md).
 
 ### Changes of defaults, each with its effect
 
 | Change | Why | Effect |
 |---|---|---|
-| Stage E runs `auto` instead of `final`, `main`, `final_h2` | see the rows below | new files `<STA>_auto.*`; the 2.x variants run only when named |
+| Stage E runs `auto` instead of `final`, `main`, `final_h2` | see the rows below | new files `<STA>_auto.*`; the 1.2.x variants run only when named |
 | Errors: bootstrap covariance + tilt + smooth term; no 1 % independent floor | measured scatter is 0.2-0.4 %, correlated between bins; level and slope are what is uncertain | median chi-square/N rises from about 0.4 to about 1; deep Vs intervals reflect the slope allowance |
 | Prior: ln Vs Gaussian about the reference (CRUST1.0), not flat with second-difference smoothing | the smoothing extrapolated the shallow gradient to the bounds in unresolved layers | unresolved depths return to the reference with the prior width |
 | Moho depth is sampled (30 % prior) instead of fixed at CRUST1.0 | a 1-degree Moho is a weak constraint for oceanic crust | crustal thickness carries its uncertainty |
@@ -688,7 +735,7 @@ No code or numerical changes. Update local paths as follows:
 
 ComPy becomes the complete package for seafloor pressure gauges: all of
 PressureQC moves in, and its calibration replaces `Pressure_calibration.py`.
-This release stays in the 2.x series at the owner's request. It includes the
+This release stays in the 1.2.x series at the owner's request. It includes the
 breaking calibration API change below; existing scripts must use the migration
 guide or pin ComPy 1.2.4.0.
 
@@ -858,7 +905,7 @@ validation: `docs/INVERSION.md`.
 - v1 proposals near the bounds and thickness moves were asymmetric, and the thickness
   moves did not conserve total depth.
 - Pre-1.2.0 compliance also used a free-air constant of `3.07 * 10e-6` (3.07e-5).
-- In v2, the default `alpha=0.25` is a 4 m/s Vs-jump prior, far stiffer than the data. This is now
+- In 1.2, the default `alpha=0.25` is a 4 m/s Vs-jump prior, far stiffer than the data. This is now
   documented in the README.
 
 ### New module `compy_inversion`

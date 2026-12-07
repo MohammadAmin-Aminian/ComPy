@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Validated tabulated dispersion or explicit layered-model disba generation."""
 
 import hashlib

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Microseism pressure–vertical consistency check on saved paired spectra.
 
 Reads one saved paired-spectra run and one fixed Rayleigh reference result. It

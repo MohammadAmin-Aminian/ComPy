@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Limits chosen by the data: the best single threshold of a variable, and small decision trees.
 
 Classes need limits (a "shallow" gauge is shallower than what?). These tools let the data propose them, and say
@@ -23,7 +24,7 @@ import numpy as np
 import pandas as pd
 
 from .groups import _sklearn
-from .network_skill import Skill, class_skill, level_skill
+from .network_skill import Skill, _present, class_skill, level_skill
 
 
 @dataclass
@@ -219,13 +220,14 @@ def tree_skill(
     """
     x = np.asarray(x, dtype=float)
     groups = np.asarray(groups, dtype=object)
+    named = _present(groups, "group")
     if task == "class":
         y = np.asarray(y, dtype=object)
-        ok = np.isfinite(x).all(axis=1) & pd.notna(y)
+        ok = np.isfinite(x).all(axis=1) & pd.notna(y) & named
         target = pd.factorize(y[ok])[0]
     else:
         y = np.asarray(y, dtype=float)
-        ok = np.isfinite(x).all(axis=1) & np.isfinite(y)
+        ok = np.isfinite(x).all(axis=1) & np.isfinite(y) & named
         target = y[ok]
     x, groups = x[ok], groups[ok]
     predicted = np.empty(len(target), dtype=target.dtype)

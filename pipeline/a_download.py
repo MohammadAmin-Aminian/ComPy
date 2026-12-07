@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Stage A driver fetching raw day files from an FDSN dataselect service.
 
 Same role as a_fast.py, for stations whose local archive is too slow to read:

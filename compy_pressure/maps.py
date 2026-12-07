@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Map axes with continents and coastlines for station and network plots.
 
 Create axes with ``subplot_kw={"projection": PLATE}``, call ``add_land`` and

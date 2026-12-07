@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Tilt-corrected vertical PPSDs with ComPy (TiSKitPy CleanRotator + DataCleaner).
 
 For one station location, a vertical and two horizontal channels of one band

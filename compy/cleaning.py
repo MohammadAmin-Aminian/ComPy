@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Unattended OBS cleaning steps used before compliance estimation.
 
 All functions take ObsPy traces on a common sample grid and return copies.

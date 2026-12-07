@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Run Stage E for every station whose compliance is ready, as results arrive.
 
 A station is ready when results/<STA>/<STA>_summary.json exists and its

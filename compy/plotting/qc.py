@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Quick-look figures for checking processing windows."""
 
 import matplotlib.pyplot as plt

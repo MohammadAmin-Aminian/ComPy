@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Native-rate pressure spectra with one estimator from 0.02 s to about 1260 s.
 
 Every channel is read at its own sampling rate and cut into 3-h windows with

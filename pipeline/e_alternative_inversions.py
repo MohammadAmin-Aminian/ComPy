@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Stage E, alternatives: other inversions of one station's compliance.
 
 Usage: python e_alternative_inversions.py STATION [METHOD ...] [--processes N]

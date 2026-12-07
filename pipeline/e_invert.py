@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Stage E: Bayesian Vs inversion of one station's compliance.
 
 Usage: python e_invert.py STATION [VARIANT ...] [--processes N]

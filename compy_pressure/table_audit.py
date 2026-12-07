@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Anomaly and correlation scan of the pressure QC/calibration master table.
 
 ObsPy-free. Reads the one-row-per-pressure-epoch table that PressureQC writes

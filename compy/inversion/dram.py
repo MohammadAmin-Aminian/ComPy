@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Bayesian shear-velocity inversion of normalized seafloor compliance.
 
 The workflow has four parts, each usable on its own:

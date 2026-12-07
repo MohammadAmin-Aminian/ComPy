@@ -24,6 +24,7 @@ runs unattended on any broadband OBS network stored as an SDS archive.
 ## Contents
 
 - [Highlights](#highlights)
+- [Why ComPy](#why-compy)
 - [Method](#method)
 - [Installation](#installation)
 - [Quick start](#quick-start)
@@ -31,6 +32,7 @@ runs unattended on any broadband OBS network stored as an SDS archive.
 - [Results](#results)
 - [Repository structure](#repository-structure)
 - [Documentation](#documentation)
+- [Support](#support)
 - [Citation](#citation)
 - [License and acknowledgments](#license-and-acknowledgments)
 
@@ -65,8 +67,26 @@ runs unattended on any broadband OBS network stored as an SDS archive.
   network that was left out, period by period, the depth limit the data choose, and
   linear wave theory as a model: surface waves seen through the water column plus a
   floor ([docs/PRESSURE_DEPENDENCE.md](docs/PRESSURE_DEPENDENCE.md)).
-- **Tested.** CI on Python 3.10–3.13 with lint, format, wheel build and an
-  offline multi-chain benchmark.
+- **Tested.** CI on Linux (Python 3.10–3.13) and macOS (3.12) with lint, format,
+  wheel build and the offline examples; Windows is not tested. What is checked and
+  what is not: [docs/VALIDATION.md](docs/VALIDATION.md).
+
+## Why ComPy
+
+Going from a broadband OBS record to a shear-velocity profile takes several
+steps: removing tilt and horizontal-coherent noise, checking the gain of the
+pressure gauge, estimating compliance with its errors, and inverting it in a way
+that says what the data resolve. ComPy is for people who want to run this chain,
+unattended and with the same choices, on one station or on many networks.
+
+Related tools cover parts of it. [TiSKitPy](https://github.com/WayneCrawford/tiskitpy)
+decimates, rotates and cleans OBS data and computes transfer functions and
+compliance; ComPy uses it for the decimation, rotation and cleaning steps.
+[OBStools](https://github.com/nfsi-canada/OBStools) removes tilt and compliance
+noise from vertical records (its port of the MATLAB toolbox ATaCR) and computes
+compliance (`comply`). We know of no option in either that calibrates the pressure
+gauge from Rayleigh waves or takes the result on to a shear-velocity profile. If
+you need only cleaned records or a compliance curve, they may be all you need.
 
 ## Method
 
@@ -118,7 +138,7 @@ To install a release without cloning, take the wheel of the
 [release page](https://github.com/MohammadAmin-Aminian/ComPy/releases):
 
 ```bash
-python -m pip install "seafloor-compy[pressure,groups] @ https://github.com/MohammadAmin-Aminian/ComPy/releases/download/v1.3.5.0/seafloor_compy-1.3.5.0-py3-none-any.whl"
+python -m pip install "seafloor-compy[pressure,groups] @ https://github.com/MohammadAmin-Aminian/ComPy/releases/download/v1.3.5.1/seafloor_compy-1.3.5.1-py3-none-any.whl"
 ```
 
 The wheel holds the packages and the commands. The network pipeline
@@ -133,16 +153,27 @@ profile with its uncertainty (about one minute, no data needed):
 MPLBACKEND=Agg python examples/6_End_to_end_synthetic.py --output worked_example
 ```
 
-A shorter look at the inversion alone (seconds):
+The inversion alone, on a synthetic compliance curve of a known crust (about one
+minute on 8 cores):
 
 ```bash
-MPLBACKEND=Agg python examples/synthetic_inversion.py
+MPLBACKEND=Agg python examples/4_Vs_inversion.py
 ```
 
-A full network run from an SDS archive:
+A full network run needs `.[pressure,maps]` and two inputs that no command of
+the pipeline downloads:
+
+- the waveforms as an SDS archive, in `$COMPY_RUN_DIR/SDS` or in the folder that
+  `COMPY_SDS` names;
+- the CRUST1.0 tables (`crust1.bnds`, `.vp`, `.vs`, `.rho`) in
+  `$COMPY_RUN_DIR/metadata/crust1`, for the inversion stage.
+
+`--fetch` downloads the station metadata and the earthquake catalogue. The
+network, stations and catalogue dates of the defaults are those of XE.
 
 ```bash
-export COMPY_RUN_DIR=~/runs/xe          # metadata/, work/, results/, logs/
+export COMPY_RUN_DIR=~/runs/xe          # SDS/, metadata/, work/, results/, logs/
+python -c "import os; from compy.inversion.cli import fetch_crust1; fetch_crust1(os.environ['COMPY_RUN_DIR'] + '/metadata/crust1')"
 python pipeline/run_pipeline.py CC11 CC05 --workers 8 --processes 8 --fetch
 ```
 
@@ -201,8 +232,8 @@ import tiskitpy
 
 spans = tiskitpy.TimeSpans.from_eqs(
     (z.stats.starttime, z.stats.endtime),
-    minmag=5.5,
-    days_per_magnitude=0.5,
+    minmag=5.85,
+    days_per_magnitude=1.5,
     save_eq_file=False,
 )
 ```
@@ -237,7 +268,8 @@ accepted events. For CC11 it is 0.711 ± 0.011 from 14 events, against 0.702
 from the independent PressureQC microseism method.
 
 ```bash
-python examples/3_DPG_Calibration.py SDS/ stationxml/ XE CC11 events.geojson
+# --tilt none: pressure and vertical only (the XE horizontals have no valid orientation)
+python examples/3_DPG_Calibration.py SDS/ stationxml/ XE CC11 events.geojson --tilt none
 ```
 
 <p align="center"><a href="docs/results/xe_young_orca_2026-11/figures/fig05_calibration.png"><img src="docs/results/xe_young_orca_2026-11/figures/fig05_calibration.png" width="850" alt="CC11 Rayleigh-wave DPG calibration"></a></p>
@@ -269,7 +301,7 @@ from compy.compliance import GJI2025, stacked_compliance
 pair = cleaned.select(channel="BHZ") + cleaned.select(channel="BDH")
 windows = compy.split_stream(pair, 2100)  # 35-min windows
 result = stacked_compliance(
-    windows, 4636, 0.698, band=(0.0049, 0.0146), criteria=GJI2025, nseg=1024
+    windows, 4636, 0.711, band=(0.0049, 0.0146), criteria=GJI2025, nseg=1024
 )
 result.compliance, result.uncertainty, result.n_windows
 ```
@@ -307,17 +339,19 @@ result.quality(), result.profile()  # label with reasons; Vs, prior, resolved de
 ### 8. Vs profiles of the network
 
 Each station is inverted alone; the profiles are then compared along the
-lines of the array. XE.CC11, median (5–95 %):
+lines of the array. XE.CC11, from the network table
+([XE_final_model.csv](docs/results/xe_young_orca_2026-11/tables/XE_final_model.csv)):
 
-| Depth below seafloor | Vs [m/s] |
+| Depth below seafloor | Median Vs [m/s] |
 |---|---|
-| 0.5 km | 2484 (1962–3061) |
-| 1 km | 3087 (2580–3526) |
-| 2 km | 3526 (3209–3878) |
-| 4 km | 3984 (3739–4240) |
+| 0.5 km | 2487 |
+| 1 km | 3090 |
+| 2 km | 3520 |
+| 4 km | 3985 |
 
 Sediment 86 m (39–137), Vs at 2–5 km 3.81 km/s (3.57–4.05), Moho 8.0 km below
-the seafloor (12.7 km below sea level).
+the seafloor (12.7 km below sea level); medians with 5–95 % ranges. The range of
+Vs at each depth is drawn in the figure of step 7.
 
 <p align="center"><a href="docs/results/xe_young_orca_2026-11/figures/section.png"><img src="docs/results/xe_young_orca_2026-11/figures/section.png" width="900" alt="Median Vs of the interpreted XE stations from west to east"></a></p>
 <p align="center"><sub><b>XE network.</b> Median Vs of the 20 interpreted stations by line, west to east and north to south, with the Moho (white) and its gravity prior (dashed); hatched where the posterior is not narrower than the prior.</sub></p>
@@ -358,8 +392,13 @@ Figures, numbers and the table of every station:
 ### The whole archive, 287 stations
 
 Every OBS station of the archive with a seismometer, cleaned with ComPy 1.2.7 and
-inverted with ComPy 1.3.0 (12 November 2026): 287 stations in 17 networks, 232
-labelled good or usable, Vs at 2 km resolved at 170.
+inverted with ComPy 1.3.0 (12 November 2026): 287 stations in 17 networks. 232
+are labelled good or usable: 155 of the 172 stations meant for interpretation, and
+77 of the 115 with nominal or doubtful gains or in shallow water, which should be
+read with caution
+([report, 7.1](docs/inversion_overhaul_2026-11/REPORT.md#71-quality)). Vs at 2 km
+is resolved at 170 of the 232. The per-station table of this run is not
+distributed with ComPy.
 
 <p align="center"><a href="docs/results/whole_archive_2026-11/archive_vs_map.png"><img src="docs/results/whole_archive_2026-11/archive_vs_map.png" width="900" alt="World map of Vs at 2 km below the seafloor for the whole archive"></a></p>
 <p align="center"><sub><b>Whole archive.</b> Vs at 2 km below the seafloor where the data resolve it; open circles: not interpreted or 2 km not resolved.</sub></p>
@@ -412,7 +451,7 @@ ComPy/
 │   ├── inversion/           #   Vs inversion
 │   │   ├── auto.py          #     default inversion (ComPy 1.3): invert, SeafloorModel, compy-invert
 │   │   ├── errors.py        #     covariance of a stacked compliance curve from its windows
-│   │   ├── dram.py          #     DRAM sampler, forward model, CRUST1.0, the 2.x model, serpentinization
+│   │   ├── dram.py          #     DRAM sampler, forward model, CRUST1.0, the 1.2.x model, serpentinization
 │   │   ├── metropolis.py    #     Metropolis sampler of the GJI paper, tempering
 │   │   ├── occam.py         #     Occam smooth-model inversion
 │   │   ├── minimum_structure.py  # minimum-structure inversion after Crawford (2004)
@@ -421,6 +460,11 @@ ComPy/
 │   │   ├── propagator.py    #     forward model (Crawford's raydep) and kernels
 │   │   └── models.py        #     starting and reference models
 │   ├── diagnostics.py       #   R-hat, ESS, reproducible run records
+│   ├── results.py           #   read the stage C and E products of processed stations
+│   ├── anomaly.py           #   anomaly detection on those products
+│   ├── response_check.py    #   low-frequency response of a pressure gauge
+│   ├── noise_models.py      #   Peterson and Webb reference noise levels
+│   ├── timefreq.py          #   time-resolved spectra, coherence and tilt direction
 │   ├── plotting/            #   style, spectra, inversion and QC figures
 │   └── numerics.py          #   constants, gravity-wave dispersion, shared maths
 ├── inv_compy.py, ffplot.py, compy_*.py   # ComPy 1.2.x names (deprecated aliases)
@@ -432,6 +476,7 @@ ComPy/
 ├── docs/
 │   ├── USER_GUIDE.md        # API reference
 │   ├── INVERSION.md, PRESSURE.md, VALIDATION.md, ...
+│   ├── history/             # records of earlier releases
 │   ├── images/              # logos and figures used by the documentation
 │   ├── benchmark/           # CI inversion benchmark record
 │   └── results/             # processed networks: scripts, figures, tables
@@ -458,8 +503,16 @@ ComPy/
 | [Pressure atlas](docs/PRESSURE_ATLAS.md) | `compy-pressure-atlas`: native-rate spectra, screens, global noise models |
 | [Dependence analysis](docs/PRESSURE_DEPENDENCE.md) | What controls the noise of the gauges: dependence matrix, tests on networks left out, wave theory |
 | [Compliance band](docs/COMPLIANCE_BAND.md) | Upper end of the band at kH = 4: papers, data, effect |
-| [Validation](docs/VALIDATION.md) | Test coverage and scientific references |
+| [Validation](docs/VALIDATION.md) | What is checked in this release, and what is not |
 | [Changelog](CHANGELOG.md) | Release history |
+| [Third-party material](THIRD_PARTY_NOTICES.md) | Sources of reference values, metadata and logos |
+
+## Support
+
+Questions, bug reports and requests: open an issue on
+[GitHub](https://github.com/MohammadAmin-Aminian/ComPy/issues). Please give the
+ComPy version, the command and the full error message. How to contribute:
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Citation
 
@@ -482,8 +535,10 @@ If you use ComPy, please cite the article and the software version you used
 
 ## License and acknowledgments
 
-ComPy is released under the [GPL-3.0](LICENSE). Contributions are welcome; see
-[CONTRIBUTING.md](CONTRIBUTING.md).
+ComPy is released under the [GPL-3.0](LICENSE). Digitised reference values,
+station metadata and logos come from others, and the logos are not covered by
+that licence: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Contributions are
+welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 **Author:** [Mohammad-Amin Aminian](https://orcid.org/0009-0001-9192-2734) ·
 [LinkedIn](https://fr.linkedin.com/in/mohammad-amin-aminian-061b86298) ·

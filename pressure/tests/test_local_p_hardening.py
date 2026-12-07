@@ -137,7 +137,9 @@ def test_fingerprint_tracks_root_added_and_modified_waveforms(tmp_path, monkeypa
     assert campaign.fingerprint({**row, "waveform_dir": str(relocated)}, {}) != changed
 
 
-def test_fresh_files_protect_sidecars_and_raw_roots(tmp_path):
+def test_fresh_files_protect_sidecars_and_raw_roots(tmp_path, monkeypatch):
+    raw = tmp_path / "raw"
+    monkeypatch.setenv("COMPY_PRESSURE_DATA_DIR", str(raw))
     good = tmp_path / "results/LOCAL_P/catalogs/catalog.csv"
     assert fresh_file(good) == good
     good.parent.mkdir(parents=True)
@@ -145,7 +147,7 @@ def test_fresh_files_protect_sidecars_and_raw_roots(tmp_path):
     with pytest.raises(FileExistsError):
         fresh_file(good)
     with pytest.raises(ValueError):
-        local_p_output(Path.home() / "Desktop/ComPy/data/results/LOCAL_P/unsafe")
+        local_p_output(raw / "results/LOCAL_P/unsafe")
     with pytest.raises(ValueError):
         local_p_output(tmp_path / "results/LOCAL_P/../../wrong")
 

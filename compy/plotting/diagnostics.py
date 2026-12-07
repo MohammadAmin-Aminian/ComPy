@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Diagnostic and insight figures for compliance QC (ComPy 1.3 audit).
 
 Every function takes plain arrays or ``compy.results.StationProducts`` and

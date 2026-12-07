@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Forward model: normalized compliance of a layered elastic seafloor.
 
 ``raydep``, ``argdtray``, ``gravd`` and ``dtanh`` keep the names of Wayne

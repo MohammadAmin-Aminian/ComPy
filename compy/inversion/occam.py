@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Occam inversion for the smoothest Vs profile that fits the data (Constable et al. 1987)."""
 
 import numpy as np

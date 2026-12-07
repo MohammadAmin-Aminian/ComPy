@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Tilt correction and coherent-noise removal for broadband OBS records.
 
 ``correct_tilt`` rotates the vertical onto the direction of least
@@ -138,6 +139,7 @@ def remove_coherent_noise(
     spectral_window_s=2048 / 1.25,
     avoid_spans=None,
     cover_all=False,
+    fallbacks=None,
 ):
     """Remove horizontal-coherent noise from the vertical, window by window.
 
@@ -162,6 +164,12 @@ def remove_coherent_noise(
         cover_all (bool): If True, use the smallest number of equal windows
             no longer than ``window_hours`` so the whole record is cleaned;
             otherwise a final incomplete window is omitted.
+        fallbacks (list or None): If given, receives one dict per window that
+            was not cleaned as asked: ``window``, ``start``, ``error`` and
+            ``kind`` (``"without_spans"``: ``avoid_spans`` were refused and
+            the transfer function was estimated without them;
+            ``"uncleaned"``: the vertical was left as it was). Each case also
+            gives a warning.
 
     Returns:
         Stream: Cleaned copy.
@@ -194,7 +202,7 @@ def remove_coherent_noise(
         inside = [(max(a, t0), min(b, t1)) for a, b in spans if a < t1 and b > t0]
         attempts = [{"avoid_spans": tiskit.TimeSpans(spans=inside)}] if inside else []
         attempts.append({})  # fall back to TiSKitPy's z-score window rejection
-        z = None
+        z = error = None
         for extra in attempts:
             try:
                 # DataCleaner corrects every channel it is given, so it only
@@ -215,6 +223,7 @@ def remove_coherent_noise(
                 break
             except Exception as exc:
                 error = exc
+        kind = None
         if z is None:
             # Typically a window almost entirely inside event spans: keep the
             # vertical uncleaned so later quality gates decide on its use.
@@ -223,6 +232,17 @@ def remove_coherent_noise(
                 f"({error!r}); vertical left uncleaned"
             )
             z = vertical[0].copy()
+            kind = "uncleaned"
+        elif error is not None:
+            warnings.warn(
+                f"coherent-noise removal in window {i} starting {t0}: avoid_spans were "
+                f"refused ({error!r}); transfer function estimated without them"
+            )
+            kind = "without_spans"
+        if kind and fallbacks is not None:
+            fallbacks.append(
+                dict(window=i, start=str(t0), kind=kind, error=repr(error))
+            )
         z.stats.location = vertical[0].stats.location
         z.stats.channel = vertical[0].stats.channel
         cleaned.append(z)

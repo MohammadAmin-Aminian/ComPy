@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Run configuration for the ComPy end-to-end pipeline.
 
 Every stage script imports this module, so a new network needs only new

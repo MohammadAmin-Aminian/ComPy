@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Read-only, exact-epoch six-check evidence integration and approval planning.
 
 No new scientific threshold, gain application or production master write.

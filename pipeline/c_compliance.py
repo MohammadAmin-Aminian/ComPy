@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Stage C: compliance function of one station for each DPG gain (ComPy 1.2.2).
 
 Method (Aminian et al. 2025, section 4.2, with the 2.2 stacked estimator):

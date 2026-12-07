@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Build descriptive station-balanced pressure noise percentiles from approved PPSDs.
 
 The --plan mode requires no approvals and writes a selection audit only. Actual

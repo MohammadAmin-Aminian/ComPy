@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Stage A driver for slow archives (USB hard disks).
 
 Many workers reading day files in parallel make a spinning disk seek between

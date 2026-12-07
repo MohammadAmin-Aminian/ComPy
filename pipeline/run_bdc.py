@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Run stages B (clean), D (calibrate) and C (compliance) per station as soon
 as stage A has finished that station, with at most --jobs stations at once.
 

@@ -1,94 +1,78 @@
-# ComPy 1.2.1 validation record
+# ComPy 1.3.5.1 validation record
 
-## Scope
+This record says what has been checked in this release, how, and what has not
+been checked. Tests give evidence for the properties they check; they are not a
+guarantee that there are no defects. The record of ComPy 1.2.1 is kept as
+history in [history/VALIDATION_1.2.1.md](history/VALIDATION_1.2.1.md).
 
-Reviewed the four original Python modules, example scripts, existing regression
-tests and README at base commit `57182e5383b2dc5cc8d83f16b2ceb570b32744dd`.
-Core numerical and processing paths were refactored and tested; the original
-station-oriented publication layouts remain compatibility utilities.
+## Automated tests
 
-## Scientific sources checked
+`MPLBACKEND=Agg python -m pytest -q`, from a clone installed with
+`.[dev,pressure,groups]`: 1099 tests passed on 7 December 2026
+(Python 3.12, macOS).
+The tests use synthetic or small stored data; no test needs a waveform archive.
+CI runs the suite on Linux (Python 3.10 to 3.13) and on macOS (Python 3.12),
+checks lint and format with the pinned ruff, builds the wheel, uses it outside
+the checkout and runs the offline examples. Windows is not tested.
 
-- Aminian et al. (2025), GJI, DOI: https://doi.org/10.1093/gji/ggaf253.
-  Full article reviewed from the coauthor's IPGP copy:
-  https://www.ipgp.fr/~stutz/2025-aminian-crawford-stutzmann-al-GJI.pdf.
-  Equations 6–8 identify displacement/pressure compliance, amplitude coherence
-  and its error estimate. Section 4.1.6 describes gravity acceleration terms;
-  Section 4.3 describes squared-derivative roughness and fixed Vp/density.
-- OBStools compliance implementation:
-  https://github.com/nfsi-canada/OBStools/blob/master/obstools/comply/classes.py.
-  Reviewed the original approximate gravity-wave solver and spectral workflow.
-  ComPy v2 instead checks its bounded solver directly against the dispersion
-  equation. This review is not an independent elastic-propagator benchmark.
-- TiSKitPy 2.3.1 documentation and installed source, including `CleanRotator`,
-  `DataCleaner`, `TimeSpans.from_eqs`, and rotation application:
-  https://tiskitpy.readthedocs.io/latest/.
-- NPL's Mackenzie equation reference:
-  https://resource.npl.co.uk/acoustics/techguides/soundseawater/underlying-phys.html.
-  Used to verify polynomial coefficients and signs.
+## Checked against an independent answer
 
-These are targeted methodological references, not an exhaustive literature survey.
+| Part | Check | Result | Where |
+|---|---|---|---|
+| Elastic forward model (`compy.inversion.dram`, `impedance`) | Global-matrix solution in 50-digit arithmetic, 60 random models, 150 to 5000 m of water (run of 12 November 2026) | Agree to 3.6e-7 and 2.8e-8 | [report, 3.2](inversion_overhaul_2026-11/REPORT.md), `scripts/e01_forward_checks.py` |
+| Forward models | Exact half-space formula, matrix exponential, a second propagator, the two codes against each other | Pass within the tolerances of the tests | `tests/test_alternative_inversions.py`, `tests/test_inversion.py` |
+| Water-wave wavenumber | Residual of the dispersion relation | Pass | `tests/test_alternative_inversions.py` |
+| Stacked compliance | Known transfer function: bias at low coherence, Bendat & Piersol error, gravity terms and their sign, gain | Pass | `tests/test_compliance_corrections.py` |
+| Covariance from the windows | Scatter of independent stacks | Pass | `tests/test_inversion_auto.py` |
+| Inversion (`compy.inversion.auto`) | Calibration of the credible intervals over synthetic stations, with truths drawn from the prior (run of 12 November 2026, ComPy 1.3.0) | Coverage as stated for every parameter type on four station types; 5 of 67 parameter rows just outside | [report, 5](inversion_overhaul_2026-11/REPORT.md), `scripts/e03_sbc.py` |
+| Native-rate spectra of the atlas | White noise of known level, a large tide, `scipy.signal.welch` | Level within 1.5 dB; Welch equal to 1e-9 | [PRESSURE_ATLAS.md](PRESSURE_ATLAS.md), `tests/test_pressure_atlas.py` |
+| Rayleigh-wave gain | Synthetic event of known scale | Pass | `tests/test_scientific_correctness.py` |
+| The whole chain | `examples/6_End_to_end_synthetic.py`: known crust, tilt, noise and 48 transients; the gates refuse all 48 windows | Compliance within 1.1 % of the truth (median 0.6 %); true Vs inside the 5 to 95 % band at the resolved depths | `tests/test_audit_2026_11.py` (record, gates, compliance); the example prints the Vs comparison |
 
-## Numerical checks
+Example 6 makes its data with the forward model and the gravity term that it
+later uses. It tests the processing chain, not the physics of either.
 
-The automated tests include:
+The numbers dated 12 November 2026 come from the runs named, not from the test
+suite, and were not repeated for this release.
 
-- Dispersion-equation residuals for DC and positive frequencies across water depths.
-- An analytical homogeneous half-space static compliance limit, `(1-nu)/mu`.
-- Invariance under splitting a homogeneous finite layer into identical sublayers
-  (relative tolerance 1e-8 accommodates propagator cancellation).
-- Known linear Z/P transfer, coherence, and gravity-corrected compliance.
-- Single-event synthetic pressure calibration, arbitrary gain scaling and disba smoke test.
-- Saved inversion predictions compared with the corresponding accepted model;
-  fixed half-space, conserved finite depth, evaluated initial state, RNG isolation.
-- Exact sample coverage, overlap, copies and MiniSEED read/write round trips.
-- Invalid arguments, zero coherence, likelihood underflow and contextual failures.
-- Real TiSKitPy rotation and horizontal-noise cleaning integration with a synthetic tilted signal.
+## Compared with other estimates on real data
 
-The synthetic event test bypasses instrument-response removal because its input
-is already in physical units. It does not validate a particular StationXML response.
+These show agreement between methods, not accuracy against a standard.
 
-## Local environment
+* Rayleigh-wave gains of `compy_pressure` against those of ComPy 1.2.4 at four
+  gauges: 1.4 to 1.9 % higher; the microseism gains of three of them are given
+  beside them ([PRESSURE.md](PRESSURE.md)).
+* Thickness of the soft-sediment unit against the GlobSed v3 map at 92 stations
+  on thin sediment (run of 12 November 2026): rank correlation 0.66, median ratio
+  1.09, 79 % within a factor of 3 ([report, 7.3](inversion_overhaul_2026-11/REPORT.md)).
+* The native-rate pressure spectra against the 1.25 Hz product of stage A at
+  YV.RR01: within 0.2 dB at 3 to 200 s ([PRESSURE_ATLAS.md](PRESSURE_ATLAS.md)).
 
-Python 3.12; NumPy 2.3.5; ObsPy 1.5.1; TiSKitPy 2.3.1; disba 0.7.0.
-Local verification: 56 regression tests passed; Ruff checks and formatting passed;
-source distribution and wheel built successfully; the offline synthetic example ran. CI is configured
-for Python 3.10–3.13; unobserved CI runs are not represented as locally verified.
+## Not verified
 
-## Scientific limits and behavior differences
+* No absolute reference for a pressure-gauge gain, and no comparison of the Vs
+  profiles with drilling or refraction at the same sites.
+* No comparison with compliance results of other groups at the same stations.
+* The gravity and wave-attraction terms are checked as formulae, not against a
+  measurement.
+* The response of many differential pressure gauges below about 0.01 Hz is not
+  the one in their StationXML. `compy.response_check` tests it, and stage E can
+  repeat the inversion on a corrected curve; neither proves which is right.
+* A slope error of the compliance curve twice the allowance biases Vs below
+  3 km by 2 to 7 % (report, section 5). Vs of 4.1 to 4.6 km/s at 2 to 5 km at
+  four RHUM-RUM stations is faster than gabbro and not explained.
+* Rule V of the atlas takes two columns that ComPy does not compute
+  (`f_hi_data_hz`, `dpg_validated`); see [PRESSURE_ATLAS.md](PRESSURE_ATLAS.md).
+* The results on real data cannot be repeated from the repository alone: the
+  waveforms are not distributed and not all of them are open.
+* The campaign scripts under `pressure/scripts/` are records of past runs and
+  are not tested as programs for new data.
+* The deployment-specific publication layouts in `compy.plotting` are not
+  covered by the scientific tests.
 
-- No RHUM-RUM waveform dataset/response inventory was supplied for a complete
-  version-1/version-2 station regression or paper reproduction.
-- The elastic propagator is restricted to finite real-valued results; fluid
-  sediment layers with Vs=0 are not supported by this solid-layer interface.
-- Calibration depends on usable response metadata and genuinely suitable
-  teleseismic windows. The strongest-amplitude window heuristic needs inspection.
-- Mean-Welch spectra, exact wave dispersion and corrected gravity conversion
-  alter derived compliance relative to the original code.
-- The v2 sampler uses a standard summed Gaussian data term; the paper describes
-  averaged chi-square. Retune regularization rather than reuse alpha blindly.
-- This sampler does not sample gauge gain or enforce monotonic Vs. Observation
-  covariance, effective independent counts and calibration errors need scientific
-  treatment appropriate to the dataset. Acceptance alone does not prove convergence.
-- Large depth-profile arrays remain optional for historical tuple compatibility.
-- Deployment-specific publication layouts are not covered by the core scientific
-  tests. They require their documented data containers and adequate accepted samples.
+## Sources of the method
 
-Tests provide evidence for checked properties, not a guarantee of zero defects.
-
-CI also installs the built wheel into an isolated virtual environment and runs
-the synthetic inversion outside the checkout. This catches packaging defects
-that editable-install tests can miss.
-
-## Version 1.2.1 workflow checks
-
-Diagnostics use ArviZ rather than a new implementation of Rhat or ESS. Tests
-check responses to shifted locations, different scales, serial correlation,
-stuck/duplicate chains and burn-in removal. Run-record tests verify safe numeric
-round trips, strict JSON, checksums, destination protection and failed-write cleanup.
-The offline example is run twice with identical seeds, and saved predictions are
-checked against their corresponding forward models.
-
-The default synthetic benchmark has four 1,000-state chains and 250-state burn-in.
-Its parameter diagnostics flag poor mixing despite broadly matching compliance
-curves; this is deliberately reported, not represented as a converged recovery.
+Aminian et al. (2025), *GJI*, [10.1093/gji/ggaf253](https://doi.org/10.1093/gji/ggaf253);
+the other papers behind each choice are cited in [INVERSION.md](INVERSION.md),
+[COMPLIANCE_BAND.md](COMPLIANCE_BAND.md), [PRESSURE.md](PRESSURE.md) and
+[PRESSURE_DEPENDENCE.md](PRESSURE_DEPENDENCE.md).

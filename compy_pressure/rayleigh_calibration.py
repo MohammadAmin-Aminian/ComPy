@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Teleseismic pressure-gain candidates; never modifies responses or masters."""
 
 import argparse
@@ -18,7 +19,12 @@ from scipy.signal import resample_poly
 from scipy.signal.windows import hann
 
 from compy_pressure.archive import SampleGridError, discover_waveforms, read_window
-from compy_pressure.common import complete_samples, write_csv
+from compy_pressure.common import (
+    DATA_DIR_VARIABLE,
+    complete_samples,
+    input_folder,
+    write_csv,
+)
 from compy_pressure.inventory import load_master_dataset
 from compy_pressure.paired_spectra import (
     KEYS,
@@ -1104,7 +1110,7 @@ def run_calibration(
     records = waveform_records
     if records is None:
         records = discover_waveforms(
-            data_dir or Path.home() / "Desktop/ComPy/data/Data",
+            input_folder(data_dir, DATA_DIR_VARIABLE, "--data-dir (data_dir)"),
             {r.Seed_id for r in rows},
         )
     output = (

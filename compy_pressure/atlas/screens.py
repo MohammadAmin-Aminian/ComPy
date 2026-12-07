@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Screens that keep failing instruments out of the noise models.
 
 Principle (atlas supplement, 9 November 2026): ocean noise is shared across a

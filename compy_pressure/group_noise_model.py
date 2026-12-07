@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Station-balanced pressure noise percentiles by group, from a scored table.
 
 Reads a channel table (one row per pressure epoch, e.g. the completed QC and

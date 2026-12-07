@@ -64,7 +64,7 @@ diagnoses remain hypotheses; a phase match is not an independently known sign.
 ### Late independent implementation cross-check
 
 Before final handoff, Claude pushed `dfb1df6`/`438c4ca` and the separate
-[scientific peer review at `7ebd872`](https://github.com/MohammadAmin-Aminian/bruit-fm/blob/7ebd8726a759c5fb3071352b8dfb88f79522edd7/docs/reviews/local_p_science_review.md).
+scientific peer review at `7ebd872`.
 Its saved `lt02_noise_rule_v3` summary was read, not rerun: it independently
 reproduces **exactly** the two v2 band medians above, n=4/n=7 and seven
 accepted events, with unchanged inputs. This is implementation corroboration

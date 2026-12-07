@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Deprecated alias of :mod:`compy.compliance` (ComPy 1.2.x module name)."""
 
 import sys

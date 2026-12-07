@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Command line of the automatic inversion: ``compy-invert``.
 
 Example::

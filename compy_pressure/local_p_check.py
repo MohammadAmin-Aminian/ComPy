@@ -1,6 +1,7 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Local-earthquake P-wave pressure/vertical check for one channel pair.
 
-Method: docs/local_p_method.md. Reads waveforms, StationXML and a catalogue in
+Method: pressure/docs/local_p_method.md of the ComPy repository. Reads waveforms, StationXML and a catalogue in
 place and writes only into a fresh results directory. It never applies a gain,
 assigns a score or updates a master. Steady-state (Deng Eq. 5) windows give
 conditional gain candidates; pre-multiple windows (p = rho c0 v / eta, time
@@ -33,7 +34,7 @@ from scipy.signal.windows import tukey  # noqa: E402
 
 from compy_pressure import local_p_physics as lp  # noqa: E402
 from compy_pressure.archive import WaveformFile  # noqa: E402
-from compy_pressure.common import PROJECT_DIRECTORY  # noqa: E402
+from compy_pressure.common import protected_input_folders  # noqa: E402
 from compy_pressure.local_p_io import local_p_output  # noqa: E402
 from compy_pressure.ppsd import atomic_json, response_handling  # noqa: E402
 from compy_pressure.rayleigh_calibration import (  # noqa: E402
@@ -98,12 +99,6 @@ DEFAULTS = {
     "screening_hours_m55": 1.0,
     "event_plots": 6,
 }
-PROTECTED_DEFAULTS = (
-    Path.home() / "Desktop/ComPy/data",
-    Path.home() / "Projects/pressure-qc/exports",
-    Path.home() / "Projects/pressure-qc/results",
-    PROJECT_DIRECTORY / "exports",
-)
 VERTICAL_UNITS = {"M/S"}
 
 
@@ -1316,10 +1311,16 @@ def run_station(
     start=None,
     end=None,
     options=None,
-    protected=PROTECTED_DEFAULTS,
+    protected=None,
 ):
-    """Run the local P check of one station and write its results."""
+    """Run the local P check of one station and write its results.
+
+    ``protected`` lists the folders that must not receive the output; the
+    default is ``compy_pressure.common.protected_input_folders()``.
+    """
     o = {**DEFAULTS, **(options or {})}
+    if protected is None:
+        protected = protected_input_folders()
     out = assert_fresh_output(results_dir, protected)
     out.mkdir(parents=True, exist_ok=True)
     started = datetime.now(UTC).isoformat()
@@ -1340,7 +1341,7 @@ def run_station(
         "code": git_state(),
         "options": o,
         "inputs": before,
-        "method_note": "docs/local_p_method.md",
+        "method_note": "pressure/docs/local_p_method.md",
     }
     events_out, spectra, plots = [], {}, []
     regime_counts = {}

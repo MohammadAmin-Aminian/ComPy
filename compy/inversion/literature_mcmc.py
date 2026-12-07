@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Monte Carlo compliance inversion with parameterizations published by other groups.
 
 A second inversion, separate from ``compy.inversion.dram``: it shares neither that

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Water-layer pressure/acceleration ratio, its sensitivities and gain-fit bias.
 
 ObsPy-free companion of ``compy_pressure.rayleigh_calibration`` for audits:

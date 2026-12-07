@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Model-free microseism pressure/vertical diagnostic from saved paired spectra."""
 
 import argparse

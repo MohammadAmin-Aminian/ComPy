@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """ComPy: seafloor compliance, pressure-gauge calibration and shear-velocity inversion.
 
 Processing chain, one module per step (all SI units):
@@ -23,7 +24,7 @@ Names from ComPy 1.2.x (``compy.Calculate_Compliance``, ``inv_compy``,
 from compy._deprecation import legacy_getattr
 from compy._legacy import LEGACY
 
-__version__ = "1.3.5.0"
+__version__ = "1.3.5.1"
 
 _SUBMODULES = {
     "anomaly",

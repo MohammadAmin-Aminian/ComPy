@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Seafloor compliance estimation from vertical and pressure records.
 
 Two generations of the estimator live here:

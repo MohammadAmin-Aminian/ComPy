@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Read the stage C and E products of processed stations without ObsPy.
 
 The pipeline writes, per station, ``<STA>_compliance_<gain>.npz`` (stacked

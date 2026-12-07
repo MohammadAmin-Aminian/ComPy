@@ -3,7 +3,7 @@
 ## Start here
 
 Workspace: `~/Projects/pressure-qc`, branch `main`.
-Repository: https://github.com/MohammadAmin-Aminian/bruit-fm.
+Repository: PressureQC (not public).
 README progress is numbered through **68**.
 The prior integration was merged
 and pushed at the user’s request; frozen-gain studies and targeted waveform

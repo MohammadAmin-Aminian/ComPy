@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Validated numerical primitives shared by ComPy's public modules.
 
 All physical quantities use SI units. Coherence arguments are explicitly

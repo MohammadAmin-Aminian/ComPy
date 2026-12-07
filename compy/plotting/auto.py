@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Standard figure of one automatic inversion (``compy.inversion.auto``).
 
 ``station_figure`` draws four panels: the data with the fit, the residuals in

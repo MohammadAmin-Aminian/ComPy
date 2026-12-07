@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Stage F: figures and tables in the style of Aminian et al. (2025, GJI).
 
 Usage: python f_figures.py [STATION_FOR_PROCESSING_FIGURES]

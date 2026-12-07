@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Inventory the whole local archive and plan only missing, reproducible work.
 
 ``plan`` reads waveform headers, StationXML, registered PPSD products and saved

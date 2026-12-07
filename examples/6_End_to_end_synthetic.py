@@ -1,6 +1,6 @@
 """From two time series to a shear-velocity profile, without any data file.
 
-Usage (any folder; ComPy 1.3.2 or later installed):
+Usage (any folder; ComPy 1.3.5.1 or later installed):
     python 6_End_to_end_synthetic.py --output worked_example
 
 The script makes fourteen days of seafloor pressure and vertical displacement
@@ -20,9 +20,19 @@ infragravity waves seen at the seafloor (a plateau cut by 1/cosh^2(kH)), its
 level drifting with the sea state, plus sensor noise. The seismometer records
 the deformation of the known crust under that pressure, the gravitational
 attraction of the waves and the free-air term (the terms the estimator
-removes), sensor noise, and, in one window out of twelve, a transient that the
-gates must reject. Nothing is taken from the estimator to build the record
-except the physical constants.
+removes), sensor noise, and, in one window out of twelve, a transient on the
+vertical that the gates must refuse. The script lists the windows that carried
+one and reports how many were refused. The gates also refuse some windows
+without a transient (in these records the quietest ones, under the lower limit
+of the acceleration gate).
+
+What the record shares with ComPy: the displacement is made with the forward
+model of the inversion (``compy.inversion.dram.forward``) and with the same
+expression for the gravitational attraction that the estimator removes
+(``compy.inversion.errors.attraction_ratio``). The example therefore tests the
+chain of windows, gates, stack, covariance and inversion. It cannot show an
+error in the forward model or in the gravity term; the tests compare the
+forward model with an independent solver.
 
 Outputs in --output: the two spectra, the compliance curve, the Vs profile and
 the parameter table as CSV, the posterior draws (``.npz``), a summary
@@ -76,7 +86,11 @@ def shaped_noise(rng, n, psd):
 
 
 def synthetic_record(seed=1):
-    """Pressure [Pa] and vertical displacement [m] of the known crust, as a Stream."""
+    """Pressure [Pa] and vertical displacement [m] of the known crust, as a Stream.
+
+    Returns the stream, the model, the true parameters and the indices of the
+    windows that carry a transient.
+    """
     rng = np.random.default_rng(seed)
     model, truth = true_model()
     n = int(DAYS * 86400 * RATE)
@@ -116,19 +130,28 @@ def synthetic_record(seed=1):
 
     displacement += shaped_noise(rng, n, displacement_noise)[0]
     # One window in twelve carries a transient on the vertical (an earthquake
-    # or a current gust), at a random place of the record.
+    # or a current gust), at a random place of the record: 5 to 20 micrometres
+    # at 12 mHz, starting 400 s into the window so that the taper of the first
+    # Welch segment does not remove it.
     width = int(WINDOW_S * RATE)
     hit = rng.choice(n // width, size=(n // width) // 12, replace=False)
-    t = np.arange(width) / RATE
+    after = np.maximum(np.arange(width) / RATE - 400.0, 0.0)
+    burst = 1e-5 * np.exp(-after / 300.0) * np.sin(2 * np.pi * 0.012 * after)
     for i in hit:
-        burst = 3e-7 * np.exp(-t / 300.0) * np.sin(2 * np.pi * 0.012 * t)
         displacement[i * width : (i + 1) * width] += burst * rng.uniform(0.5, 2.0)
     start = UTCDateTime(2020, 1, 1)
     stats = dict(network="XX", station="SYN", location="00", sampling_rate=RATE,
                  starttime=start)  # fmt: skip
     stream = Stream([Trace(displacement, dict(stats, channel="BHZ")),
                      Trace(pressure, dict(stats, channel="BDH"))])  # fmt: skip
-    return stream, model, truth, len(hit)
+    return stream, model, truth, np.sort(hit)
+
+
+def refused_transients(result, stream, hit):
+    """Indices of ``hit`` (windows with a transient) that the gates did not accept."""
+    t0 = float(stream[0].stats.starttime)
+    accepted = {int(round((float(t) - t0) / WINDOW_S)) for t in result.window_starts}
+    return np.array([i for i in hit if int(i) not in accepted], dtype=int)
 
 
 def measure_compliance(stream):
@@ -175,16 +198,19 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     clock = time.time()
 
-    stream, model, truth, n_transients = synthetic_record(args.seed)
+    stream, model, truth, hit = synthetic_record(args.seed)
     result, f_band, errors, keep, raw, n_windows = measure_compliance(stream)
     t_compliance = time.time() - clock
+    refused = refused_transients(result, stream, hit)
+    clean_refused = n_windows - result.n_windows - len(refused)
     eta_true = dram.forward(DEPTH, result.freqs, model.layers(truth))
     in_band = (result.freqs >= result.band[0] - 1e-12) & (
         result.freqs <= result.band[1] + 1e-12
     )
     misfit = result.compliance[in_band] / eta_true[in_band] - 1
-    print(f"windows: {n_windows} of 35 min, {result.n_windows} accepted, rejected {result.rejected} "
-          f"({n_transients} carried a transient)")  # fmt: skip
+    print(f"windows: {n_windows} of 35 min, {result.n_windows} accepted, rejected {result.rejected}")  # fmt: skip
+    print(f"transients: {len(hit)} windows carried one, {len(refused)} of them were refused; "
+          f"{clean_refused} windows without one were refused")  # fmt: skip
     print(f"band: {1e3 * result.band[0]:.1f} to {1e3 * result.band[1]:.1f} mHz; stacked coherence "
           f"{np.median(result.coherence[in_band]):.3f}")  # fmt: skip
     print(f"compliance against the known curve: median {100 * np.median(misfit):+.2f} %, "
@@ -259,7 +285,10 @@ def main():
         compy_version=compy.__version__, water_depth_m=DEPTH, days=DAYS, seed=args.seed,
         windows=n_windows, windows_accepted=int(result.n_windows),
         windows_rejected={k: int(v) for k, v in result.rejected.items()},
-        windows_with_transient=int(n_transients),
+        windows_with_transient=int(len(hit)),
+        transient_windows_refused=int(len(refused)),
+        clean_windows_refused=int(clean_refused),
+        transient_window_indices=[int(i) for i in hit],
         band_hz=[float(v) for v in result.band],
         stacked_coherence_median=float(np.median(result.coherence[in_band])),
         compliance_median_difference_percent=float(100 * np.median(misfit)),

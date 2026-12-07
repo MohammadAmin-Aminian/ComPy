@@ -491,7 +491,6 @@
   },
   "post_fix_github_checks": {
     "commit": "42c321b",
-    "conclusion": "success",
-    "url": "https://github.com/MohammadAmin-Aminian/bruit-fm/actions/runs/37952188324"
+    "conclusion": "success"
   }
 }

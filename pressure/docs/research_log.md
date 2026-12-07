@@ -150,8 +150,8 @@ conda run --no-capture-output -n compy python -m compy_pressure.pressure_test
 Verified the plots against saved comparison values and checked that existing
 master values, scores and source NPZ were preserved. All **21 automated tests**
 and GitHub checks passed. The source implementations are recorded in
-[Step 11](https://github.com/MohammadAmin-Aminian/bruit-fm/commit/ffbd8233f0bc923088e842100aac1394fb283958)
-and [Step 12](https://github.com/MohammadAmin-Aminian/bruit-fm/commit/cbcded709edfea17c5140d33c9aa2143f58582a2).
+Step 11
+and Step 12.
 
 ### 13. Compare pressure spectra with the predicted infragravity model
 

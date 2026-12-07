@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Sample-aligned, non-mutating ObsPy window helpers.
 
 ObsPy is imported when a function needs it, so that the array-level parts

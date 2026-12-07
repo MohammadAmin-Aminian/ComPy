@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Figures for Metropolis inversion results: posteriors, misfits and histograms.
 
 The layouts reproduce the figures of Aminian et al. (2025); heat-map rows

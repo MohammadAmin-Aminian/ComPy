@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Stage B: clean one station's 1.25 Hz data for compliance (ComPy 1.2.2).
 
 Order (Aminian et al. 2025, Fig. 2, adapted for unattended processing):
@@ -141,22 +142,32 @@ def deglitch(seg, eq_spans):
     return report
 
 
-def hourly_tilt(seg, eq_spans):
-    """Hourly tilt angle, azimuth and variance reduction, skipping earthquakes."""
+def hourly_tilt(seg, eq_spans, failures=None):
+    """Hourly tilt angle, azimuth and variance reduction, skipping earthquakes.
+
+    An hour whose estimate raises is left out. ``failures`` (a dict), when
+    given, receives ``tried`` and ``failed`` (hours) and ``first_error``.
+    """
     rows = []
+    tried, failed, first_error = 0, 0, None
     for window in compy.split_stream(seg.select(component="[Z12]"), 3600):
         t0 = window[0].stats.starttime
         if overlaps(t0, t0 + 3600, eq_spans):
             continue
+        tried += 1
         try:
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore")
                 rot = tiskit.CleanRotator(window, remove_eqs=False, verbose=False)
-        except Exception:
+        except Exception as exc:
+            failed += 1
+            first_error = first_error or f"{t0}: {exc!r}"
             continue
         if np.isfinite(rot.angle) and rot.angle <= ROT_LIMIT_DEG:
             rows.append((t0 + 1800, float(rot.angle), float(rot.azimuth % 360),
                          float(rot.variance_reduction)))  # fmt: skip
+    if failures is not None:
+        failures.update(tried=tried, failed=failed, first_error=first_error)
     return rows
 
 
@@ -190,6 +201,7 @@ def main():
     )  # fmt: skip
     eq_spans = list(zip(eqs.start_times, eqs.end_times))
     all_local, tilt_rows, glitch_rows, seg_info = [], [], [], []
+    tilt_tried, tilt_failed, tilt_error, fallbacks = 0, 0, None, []
     for k, seg in enumerate(segments):
         start, end = seg[0].stats.starttime, seg[0].stats.endtime
         print(f"{station} segment {k}: {start} - {end}", flush=True)
@@ -198,12 +210,23 @@ def main():
             glitch_rows += deglitch(seg, eq_spans)
         print(f"  deglitch {'done' if DEGLITCH else 'skipped (config.DEGLITCH)'} "
               f"{UTCDateTime() - clock:.0f} s", flush=True)  # fmt: skip
-        rows = hourly_tilt(seg, eq_spans)
+        failures = {}
+        rows = hourly_tilt(seg, eq_spans, failures)
         print(
             f"  tilt done {UTCDateTime() - clock:.0f} s ({len(rows)} hours)", flush=True
         )
         tilt_rows += rows
-        if len(rows) >= 3:
+        tilt_tried += failures["tried"]
+        tilt_failed += failures["failed"]
+        tilt_error = tilt_error or failures["first_error"]
+        if failures["failed"]:
+            print(f"{station} segment {k}: the tilt estimate failed in {failures['failed']} of "
+                  f"{failures['tried']} hours; first error {failures['first_error']}",
+                  file=sys.stderr, flush=True)  # fmt: skip
+        if len(rows) < 3:
+            print(f"{station} segment {k}: {len(rows)} tilt estimates, fewer than 3: "
+                  "the vertical is not rotated", file=sys.stderr, flush=True)  # fmt: skip
+        else:
             seg = cleaning.rotate_smoothly(
                 seg, [r[0] for r in rows], [r[1] for r in rows], [r[2] for r in rows],
                 ROT_SMOOTH_H,
@@ -213,7 +236,7 @@ def main():
         avoid = as_timespans(sorted(eq_spans + local))
         print(f"  rotation + STA/LTA done {UTCDateTime() - clock:.0f} s", flush=True)
         cleaned = compy.remove_coherent_noise(
-            seg, CLEAN_WINDOW_H, avoid_spans=avoid, cover_all=True
+            seg, CLEAN_WINDOW_H, avoid_spans=avoid, cover_all=True, fallbacks=fallbacks
         )
         print(
             f"  coherent-noise removal done {UTCDateTime() - clock:.0f} s", flush=True
@@ -225,7 +248,8 @@ def main():
         path = out_dir / f"{station}_seg{k:02d}.mseed"
         cleaned.write(str(path), format="MSEED", encoding="FLOAT32")
         seg_info.append({"file": path.name, "start": str(start), "end": str(end),
-                         "tilt_estimates": len(rows), "local_events": len(local)})  # fmt: skip
+                         "tilt_estimates": len(rows), "rotated": len(rows) >= 3,
+                         "local_events": len(local)})  # fmt: skip
     (out_dir / "spans.json").write_text(json.dumps({
         "earthquakes": [[str(s), str(e)] for s, e in eq_spans],
         "local": [[str(s), str(e)] for s, e in all_local],
@@ -240,9 +264,16 @@ def main():
                "deglitch_applied": sum(r["applied"] for r in glitch_rows),
                "deglitch_blocks": len(glitch_rows), "deglitch_enabled": DEGLITCH,
                "rotation_smoothing_h": ROT_SMOOTH_H, "clean_window_h": CLEAN_WINDOW_H,
+               "tilt_hours_tried": tilt_tried, "tilt_hours_failed": tilt_failed,
+               "tilt_first_error": tilt_error,
+               "cleaning_windows_without_spans": sum(f["kind"] == "without_spans" for f in fallbacks),
+               "cleaning_windows_uncleaned": sum(f["kind"] == "uncleaned" for f in fallbacks),
                "created": str(UTCDateTime())}  # fmt: skip
     (out_dir / "summary.json").write_text(json.dumps(summary, indent=1))
     print(json.dumps(summary), flush=True)
+    if tilt_tried and tilt_failed == tilt_tried:
+        raise SystemExit(f"{station}: the tilt estimate failed in all {tilt_tried} hours "
+                         f"(first error {tilt_error}); the vertical was not rotated")  # fmt: skip
 
 
 if __name__ == "__main__":

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Diagnostic figures of the pressure-gauge audit (ObsPy-free).
 
 =====================================  =========================================

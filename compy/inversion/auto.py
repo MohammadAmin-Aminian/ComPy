@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Automatic Bayesian inversion of seafloor compliance (ComPy 1.3 default).
 
 One call, ``invert``, takes a compliance curve with its covariance and a
@@ -273,7 +274,7 @@ class SeafloorModel:
             anywhere between the seafloor and the mantle. This is prior
             information for normal oceanic crust away from a ridge axis, where
             cracks close and porosity falls with depth and there is no melt.
-            Without it, 96 to 100 % of the sampled models of a station have a
+            Without it, 95 to 100 % of the sampled models of a station have a
             velocity decrease somewhere in the crust that the data do not
             require: the errors of neighbouring layers are anticorrelated
             (Mosegaard & Tarantola 1995, their figure 16). Set it to False

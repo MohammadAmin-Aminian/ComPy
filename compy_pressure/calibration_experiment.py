@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Opt-in scientific trial helpers; never change production responses or defaults."""
 
 import numpy as np

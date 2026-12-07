@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Compare one explicit completed baseline microseism campaign.
 
 This module summarizes diagnostics that already exist.  It does not read new

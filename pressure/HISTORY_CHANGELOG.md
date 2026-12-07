@@ -179,8 +179,3 @@ pressure/vertical spectra, Rayleigh, microseism and local-P calibration
 diagnostics, coverage tools and approval-gated noise-model code. It was
 validated on YV, YL, 7D and XO.
 
-[1.3.0]: https://github.com/MohammadAmin-Aminian/bruit-fm/releases/tag/v1.3.0
-[1.2.0]: https://github.com/MohammadAmin-Aminian/bruit-fm/releases/tag/v1.2.0
-[1.1.0]: https://github.com/MohammadAmin-Aminian/bruit-fm/releases/tag/v1.1.0
-[1.0.0]: https://github.com/MohammadAmin-Aminian/bruit-fm/releases/tag/v1.0.0
-[0.1.0]: https://github.com/MohammadAmin-Aminian/bruit-fm/releases/tag/v0.1.0

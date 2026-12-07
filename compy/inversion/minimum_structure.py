@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Minimum-structure Vs inversion after Crawford (2004, GJI 157, section 3.3).
 
 Separate from ``compy.inversion.occam``, which smooths ln(Vs) and linearizes in
