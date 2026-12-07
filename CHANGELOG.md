@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Pressure atlas: coverage of the gauges
+
+- `compy_pressure.atlas.coverage`: `rejected_windows_per_network`, `windows_used_and_lost` (windows rejected by the
+  window screens per network and reason, and windows lost with removed channels); `depth_distribution` and
+  `depth_summary` (depth classes of all gauges and of each sensor type); `seafloor_hypsometry`, `seafloor_share`,
+  `seafloor_median_m` and `compare_with_seafloor` (the depth of the gauges against the area of the world's seafloor
+  from a global grid such as GEBCO). Additions only; tests in `tests/test_pressure_coverage.py`; docs in
+  `docs/PRESSURE_DEPENDENCE.md`.
+
 ## 1.3.5.0 — 2026-12-04
 
 ### Pressure atlas: dependence analysis

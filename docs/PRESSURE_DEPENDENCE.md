@@ -226,6 +226,25 @@ found with its gap; the wavenumber against an independent root of the dispersion
 limits; the depth of a loss as the exact inverse of the loss; the waves-plus-floor fit recovering its surface level and
 floors; and the figures.
 
+## Coverage: rejected windows and the depth of the gauges
+
+`compy_pressure.atlas.coverage` answers how well the gauges sample the ocean (added after 1.3.5.0, December 2026).
+
+| Function | What it gives |
+|---|---|
+| `rejected_windows_per_network(screened, gauges)` | per network: windows of its gauges rejected by the window screens, by reason (clipped, dead sensor, edge days, day screen), and the rejected share |
+| `windows_used_and_lost(channels, windows, screened)` | per network, over all pressure channels: windows used, rejected by the screens, lost because the whole channel was removed |
+| `depth_distribution(depth, sensor)` | % of the gauges in each depth class (250 m by default), all gauges and each sensor type |
+| `depth_summary(depth, sensor)` | number, median, quartiles, % shallower than 350 m and deeper than 2000 m |
+| `seafloor_hypsometry(grid)` | % of the world's seafloor area in 50 m classes from a global grid (GEBCO: every cell below sea level, every 8th row and column, cos-latitude weights) |
+| `seafloor_share`, `seafloor_median_m`, `compare_with_seafloor(depth, hyp, edges)` | the seafloor and the gauges in the same classes, with their ratio |
+
+On the 418 gauges of the November 2026 atlas (rule V): 2.5 % of the windows are rejected (42,037 of 1,655,221; XE the
+most, 13.6 %); 1,432,462 windows are lost with removed channels. Median depth: all gauges 2860 m, DPG 3124 m,
+hydrophone 3310 m, APG 176 m. GEBCO 2024 gives the sea 71.0 % of the Earth and a median seafloor depth of 4104 m; the
+gauges over-sample 350–2000 m (19 % of the gauges, 7 % of the seafloor) and under-sample depths beyond 4000 m (34 %
+against 53 %). `seafloor_hypsometry` needs `netCDF4` only when it reads a file.
+
 ## Reference
 
 Bergsma, W. (2013). A bias-correction for Cramér's V and Tschuprow's T. *Journal of the Korean Statistical Society*, 42,
