@@ -32,6 +32,7 @@ import numpy as np
 from obspy import Stream, UTCDateTime, read, read_inventory
 from obspy.signal import PPSD
 
+from compy_pressure.common import DATA_DIR_VARIABLE, input_folder
 from compy_pressure.inventory import load_master_dataset
 
 UTC = timezone.utc  # datetime.UTC needs Python 3.11; ComPy supports 3.10
@@ -413,11 +414,17 @@ def main():
 
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--master-dir", type=Path, required=True)
-    parser.add_argument("--data-dir", type=Path, required=True)
+    parser.add_argument(
+        "--data-dir", type=Path, help=f"SDS waveform folder; else ${DATA_DIR_VARIABLE}"
+    )
     parser.add_argument("--results-dir", type=Path, required=True)
     parser.add_argument("--network", action="append")
     parser.add_argument("--workers", type=worker_count, default=4)
     args = parser.parse_args()
+    try:
+        args.data_dir = input_folder(args.data_dir, DATA_DIR_VARIABLE, "--data-dir")
+    except ValueError as error:
+        parser.error(str(error))
     run_tilt(
         args.master_dir,
         args.data_dir,

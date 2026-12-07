@@ -473,7 +473,8 @@ def predict_wave_plus_floor(fit: dict, loss_db, floor_class=None) -> np.ndarray:
     mean_floor = mean_floor_db(fit["floor_db"])
 
     def floor_of(label):
-        return fit["floor_fit_db"].get(label, mean_floor)
+        # a fit saved by an earlier release has no "floor_fit_db"
+        return fit.get("floor_fit_db", fit["floor_db"]).get(label, mean_floor)
 
     if floor_class is None:
         floor = np.full(loss.shape, floor_of("all"))

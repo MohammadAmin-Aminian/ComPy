@@ -207,13 +207,19 @@ class ComplianceResult:
     def to_csv(self, path):
         """Write the curve as the CSV that ``compy-invert`` reads.
 
+        Only the bins of the gate band ``band`` are written: bins returned
+        beyond it (``output_band``) were not gated and must not be inverted.
         Columns ``freq_hz``, ``compliance`` [1/Pa] and ``uncertainty`` (one
         sigma, Bendat & Piersol). Give the water depth to the command with
         ``--depth``. This CSV carries no covariance between frequencies; for
         the measured covariance use ``compy.inversion.errors.stack_covariance``
         and ``compy.inversion.auto`` from Python.
         """
-        columns = np.column_stack([self.freqs, self.compliance, self.uncertainty])
+        lo, hi = self.band
+        keep = (self.freqs >= lo) & (self.freqs <= hi)
+        columns = np.column_stack(
+            [self.freqs[keep], self.compliance[keep], self.uncertainty[keep]]
+        )
         np.savetxt(path, columns, delimiter=",", fmt="%.10g", comments="",
                    header="freq_hz,compliance,uncertainty")  # fmt: skip
 
@@ -397,7 +403,7 @@ class _ComplianceStack:
         )
 
 
-def _warn_single_segment(n_samples, nseg):
+def _warn_single_segment(n_samples, nseg, stacklevel=3):
     """Warn when a window holds one Welch segment (its coherence is then 1)."""
     if n_samples < nseg + (nseg - nseg // 2):
         warnings.warn(
@@ -405,7 +411,7 @@ def _warn_single_segment(n_samples, nseg):
             "is 1 by construction, so the coherence gate rejects nothing. Use longer "
             "windows or a shorter nseg.",
             UserWarning,
-            stacklevel=3,
+            stacklevel=stacklevel,
         )
 
 
@@ -574,6 +580,7 @@ def estimate_compliance(stream, depth, gain, hours, f_min, f_max, beta, nseg=409
     windows = cut_stream_with_overlap(stream, hours * 3600, hours * 3600 - step)
     if not windows:
         raise ValueError("no complete processing windows")
+    _warn_single_segment(len(windows[0][0]), nseg, stacklevel=4)
     selected, coherences, accepted, pressure_psds, vertical_psds = [], [], [], [], []
     for window in windows:
         f, zz, pp, _, coh = spectra(window, nseg)

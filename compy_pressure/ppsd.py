@@ -17,7 +17,7 @@ from obspy.core import Stats
 from obspy.signal import PPSD
 
 from compy_pressure.archive import discover_waveforms, read_window
-from compy_pressure.common import PROJECT_DIRECTORY
+from compy_pressure.common import DATA_DIR_VARIABLE, PROJECT_DIRECTORY, input_folder
 from compy_pressure.inventory import (
     EPOCH_COLUMNS,
     OUTPUT_DIRECTORY,
@@ -426,7 +426,9 @@ def run_processing(
 def main():
     """Command-line entry point."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--data-dir", type=Path, required=True)
+    parser.add_argument(
+        "--data-dir", type=Path, help=f"SDS waveform folder; else ${DATA_DIR_VARIABLE}"
+    )
     parser.add_argument("--master-dir", type=Path, default=OUTPUT_DIRECTORY)
     parser.add_argument("--results-dir", type=Path, default=RESULT_DIRECTORY)
     parser.add_argument("--seed-id", action="append", dest="seed_ids")
@@ -443,6 +445,12 @@ def main():
         "--rebuild", action="store_true", help="Recalculate saved results"
     )
     args = vars(parser.parse_args())
+    try:
+        args["data_dir"] = input_folder(
+            args["data_dir"], DATA_DIR_VARIABLE, "--data-dir"
+        )
+    except ValueError as error:
+        parser.error(str(error))
     data = args.pop("data_dir")
     master = args.pop("master_dir")
     results = args.pop("results_dir")

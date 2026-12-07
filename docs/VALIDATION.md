@@ -13,7 +13,7 @@ history in [history/VALIDATION_1.2.1.md](history/VALIDATION_1.2.1.md).
 The tests use synthetic or small stored data; no test needs a waveform archive.
 CI runs the suite on Linux (Python 3.10 to 3.13) and on macOS (Python 3.12),
 checks lint and format with the pinned ruff, builds the wheel, uses it outside
-the checkout and runs the offline examples. Windows is not tested.
+the checkout and runs five of the offline examples. Windows is not tested.
 
 ## Checked against an independent answer
 

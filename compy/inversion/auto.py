@@ -711,19 +711,22 @@ def compliance_data(freqs, eta, depth, *, cov_rel=None, sigma=None, band=None,
             UserWarning,
             stacklevel=2,
         )
-    if cov_rel is None:
-        if sigma is None:
-            raise ValueError("give cov_rel or sigma")
-        if not np.all(np.asarray(sigma, float) > 0):
-            raise ValueError("every sigma must be above zero")
-        cov_rel = default_covariance(f, eta, np.asarray(sigma, float))
-    cov_rel = np.asarray(cov_rel, float)
+    if cov_rel is None and sigma is None:
+        raise ValueError("give cov_rel or sigma")
     fc = math.sqrt(dram.GRAVITY / (2 * math.pi * depth))
     lo, hi = (f.min(), f.max()) if band is None else band
     keep = (f >= lo - 1e-12) & (f <= min(hi, max_fraction_fc * fc) + 1e-12)
     if keep.sum() < 3:
         raise ValueError(f"fewer than 3 frequencies between {lo:.4f} Hz and "
                          f"{max_fraction_fc:.2f} f_c = {max_fraction_fc * fc:.4f} Hz")  # fmt: skip
+    if cov_rel is None:
+        sigma = np.asarray(sigma, float)
+        if sigma.shape != f.shape:
+            raise ValueError("freqs, eta and sigma must be vectors of equal length")
+        if not np.all(sigma[keep] > 0):  # bins that are dropped may hold anything
+            raise ValueError("every sigma must be above zero")
+        cov_rel = default_covariance(f, eta, sigma)
+    cov_rel = np.asarray(cov_rel, float)
     f, eta = f[keep], eta[keep]
     cov = cov_rel[np.ix_(keep, keep)] * np.outer(eta, eta)
     tilt = RESPONSE_TILT[response] if tilt_rel is None else tilt_rel

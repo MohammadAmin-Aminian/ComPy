@@ -8,21 +8,25 @@ Corrections and documentation. No stored result of an earlier release was recomp
 
 - `compy_pressure` has no default data folders. Give `--data-dir` and `--inventory-dir` (or the function arguments), or set
   `COMPY_PRESSURE_DATA_DIR` and `COMPY_PRESSURE_INVENTORY_DIR`; without them the commands stop with a message. The microseism
-  campaign takes the data folder from its argument, the manifest row or the variable, and
-  `reference_data/microseism_baseline_stations.csv` no longer holds folders.
+  campaign takes the data folder from its argument, the manifest row or the variable.
+  `reference_data/microseism_baseline_stations.csv` no longer holds folders of the author's computer (8 rows keep relative
+  campaign folders). Because the file changed, microseism diagnostics saved with the earlier packaged file fail the hash check
+  of the comparison: compare them with the earlier release, or run them again.
 - Atlas band rule: a response with no value inside the tolerance now gives an empty band (`response_band_hz` returns
-  `(inf, 0.0)`; before, `(nan, nan)`, read as "no limit"). An unknown band-rule name is an error.
+  `(inf, 0.0)`; before, `(nan, nan)`, read as "no limit"). A response node that is NaN or minus infinity beside the pass
+  band no longer makes the upper limit NaN. An unknown band-rule name is an error.
 - `atlas.groups.remove_level_offset` returns all NaN for a gauge without a value at every reference period (before, the offset
   came from whatever periods were finite). `reference` chooses the periods.
 - `atlas.swell.fit_wave_plus_floor`: a floor that no gauge constrains is NaN in `floor_db` and does not enter
   `threshold_loss_db`; the fitted values are in `floor_fit_db`, used for prediction as before. Gauges without a floor label are
-  left out.
+  left out. A floor label that the fit has not seen gets the mean of the constrained floors only, and
+  `atlas.swell.depth_of_loss_m` returns NaN for a NaN loss (before, an error).
 - `pipeline/b_clean.py` ends with an error, after writing its outputs, when the tilt estimate failed in every hour it tried.
 
 ### New
 
 - `examples/8_Young_ORCA_real_data.py`: from open FDSN data (XE.CC05, 39 days) to a Vs profile.
-- `ComplianceResult.to_csv` writes the curve that `compy-invert` reads.
+- `ComplianceResult.to_csv` writes the curve of the gate band as the CSV that `compy-invert` reads.
 - `compy-invert --allow-vs-decrease` drops the rule that Vs never decreases with depth.
 
 ### Warnings and errors where there was silence (no computed value changes)
@@ -44,6 +48,7 @@ Corrections and documentation. No stored result of an earlier release was recomp
   docstring says that the record is made with ComPy's own forward model and gravity term.
 - Stage B and `compy.preprocessing.remove_coherent_noise` report what they could not do: failed tilt hours, an unrotated segment,
   windows cleaned without the avoided spans or not cleaned at all (warnings, new keys of `summary.json`, `fallbacks` argument).
+- `compy-pressure-tilt` and the `ppsd` module command also take the waveform folder from `COMPY_PRESSURE_DATA_DIR`.
 - Atlas band rule: an empty cell of `dpg_validated` no longer counts as verified; settings given in part keep the other defaults;
   `add_limits` can be applied twice; `compy-pressure-atlas band-rule` applies the rule of the configuration. Under rule V a
   warning lists the DPGs without `f_hi_data_hz` or `dpg_validated` (the band applied to them is unchanged).

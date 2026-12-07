@@ -8,6 +8,7 @@ inputs accepted without a word and an unexplained failure of the inversion.
 No computed value changes.
 """
 
+import contextlib
 import json
 import warnings
 
@@ -138,6 +139,37 @@ def test_a_curve_can_be_written_for_compy_invert(tmp_path):
     np.testing.assert_allclose(f, result.freqs, rtol=1e-9)
     np.testing.assert_allclose(eta, result.compliance, rtol=1e-9)
     assert cov_rel.shape == (len(f), len(f)) and depth == 3000.0
+
+
+def test_the_curve_written_holds_the_gate_band_only(tmp_path):
+    windows = [_record(n=2625, seed=k) for k in range(4)]
+    result = compliance.stacked_compliance(
+        windows, 3000.0, 1.0, (0.006, 0.02), OPEN, 1024, output_band=(0.002, 0.04)
+    )
+    assert result.freqs[0] < 0.006 and result.freqs[-1] > 0.02
+    path = tmp_path / "curve.csv"
+    result.to_csv(path)
+    f = read_compliance(path, depth=3000.0)[0]
+    inside = (result.freqs >= 0.006) & (result.freqs <= 0.02)
+    np.testing.assert_allclose(f, result.freqs[inside], rtol=1e-9)
+
+
+def test_the_legacy_estimator_reports_one_segment_per_window():
+    with pytest.warns(UserWarning, match="holds one segment") as caught:
+        with contextlib.suppress(ValueError):  # noise may pass no window
+            compliance.calculate_compliance(
+                _record(), gain_factor=1.0, depth=3000.0, plot=False
+            )
+    assert any(w.filename == __file__ for w in caught)  # points at the caller
+
+
+def test_a_sigma_of_a_dropped_bin_does_not_stop_the_inversion_data():
+    f = np.linspace(0.006, 0.06, 28)  # above 0.8 f_c at 3000 m: dropped
+    eta = np.full(28, 5e-12)
+    sigma = 0.02 * eta
+    sigma[-1] = np.nan
+    data = auto.compliance_data(f, eta, 3000.0, sigma=sigma)
+    assert 3 <= len(data.freqs) < 28 and np.isfinite(data.freqs).all()
 
 
 def test_inputs_that_were_accepted_without_a_word():

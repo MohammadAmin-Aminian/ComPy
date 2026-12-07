@@ -37,7 +37,7 @@ Nothing is tuned per station. A run takes 1.5 to 10 minutes on six cores.
 
 The Python lines above need a stage C file written by ComPy 1.3 or later (it holds the covariance `cov_rel`,
 `cov_freqs` and `cov_usable`). For older `.npz` files or a curve of your own, use the command: it accepts them and
-builds a covariance from the stated uncertainties. `ComplianceResult.to_csv("curve.csv")` writes such a curve from
+builds a covariance from the stated uncertainties. `ComplianceResult.to_csv("curve.csv")` writes such a curve (the gate band) from
 `compy.compliance.stacked_compliance`; then run `compy-invert curve.csv --depth 4000 --lat ... --lon ... --crust1 ...`.
 
 Where the reference model has kilometres of slow sediment, the default rule that Vs never decreases with depth can

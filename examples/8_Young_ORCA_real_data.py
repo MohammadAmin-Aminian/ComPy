@@ -267,7 +267,9 @@ def main():
         work / "stageA.done",
     )
     (work / "stageA.done").touch()
-    stages.run("B", ["b_clean.py", STATION], work / "clean" / "summary.json")
+    # b_clean writes summary.json also when it ends with an error: own marker
+    stages.run("B", ["b_clean.py", STATION], work / "stageB.done")
+    (work / "stageB.done").touch()
     stages.run(
         "D", ["d_calibrate.py", STATION], work / "calibration" / "compy_gain.json"
     )

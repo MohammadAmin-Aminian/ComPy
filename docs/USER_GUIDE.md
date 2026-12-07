@@ -40,7 +40,7 @@ The step-by-step workflow with figures is in the [README](../README.md).
 | `compy.response_check` | low-frequency response of a pressure gauge: `fit_leak_factor`, `correct_compliance`, tidal harmonics, sign from phase |
 | `compy.noise_models` | Peterson (1993) `nlnm`, `nhnm`; Webb (1998) seafloor pressure bounds |
 | `compy.timefreq` | spectra of windows, coherence, admittance, phase and tilt direction from arrays |
-| `compy.plotting` | `style`, `spectra`, `inversion`, `qc` figures |
+| `compy.plotting` | `style`, `spectra`, `inversion`, `auto`, `diagnostics`, `qc` figures |
 | `compy.numerics` | constants, dispersion relation, shared maths |
 
 Scripts written for ComPy 1.2.x keep running: `inv_compy`, `ffplot`,

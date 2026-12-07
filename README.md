@@ -68,7 +68,7 @@ runs unattended on any broadband OBS network stored as an SDS archive.
   linear wave theory as a model: surface waves seen through the water column plus a
   floor ([docs/PRESSURE_DEPENDENCE.md](docs/PRESSURE_DEPENDENCE.md)).
 - **Tested.** CI on Linux (Python 3.10–3.13) and macOS (3.12) with lint, format,
-  wheel build and the offline examples; Windows is not tested. What is checked and
+  wheel build and five of the offline examples; Windows is not tested. What is checked and
   what is not: [docs/VALIDATION.md](docs/VALIDATION.md).
 
 ## Why ComPy
@@ -465,7 +465,7 @@ ComPy/
 │   ├── response_check.py    #   low-frequency response of a pressure gauge
 │   ├── noise_models.py      #   Peterson and Webb reference noise levels
 │   ├── timefreq.py          #   time-resolved spectra, coherence and tilt direction
-│   ├── plotting/            #   style, spectra, inversion and QC figures
+│   ├── plotting/            #   style, spectra, inversion, diagnostic and QC figures
 │   └── numerics.py          #   constants, gravity-wave dispersion, shared maths
 ├── inv_compy.py, ffplot.py, compy_*.py   # ComPy 1.2.x names (deprecated aliases)
 ├── compy_pressure/          # DPG QC, Rayleigh/microseism/local-P calibration, noise models

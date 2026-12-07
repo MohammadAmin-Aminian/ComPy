@@ -1,5 +1,6 @@
 """Regression tests of the corrections of release 1.3.5.1."""
 
+import importlib
 import json
 import os
 import re
@@ -422,3 +423,28 @@ def test_installed_files_name_no_folder_of_one_machine():
         and private.search(path.read_text(encoding="utf-8"))
     ]
     assert found == []
+
+
+@pytest.mark.parametrize("module", ["tilt", "ppsd"])
+def test_the_waveform_folder_of_the_environment_is_taken(
+    module, monkeypatch, tmp_path, capsys
+):
+    tool = importlib.import_module(f"compy_pressure.{module}")
+    seen = {}
+
+    def fake(*args, **kwargs):
+        seen["values"] = [*args, *kwargs.values()]
+        return []
+
+    monkeypatch.setattr(
+        tool, "run_tilt" if module == "tilt" else "run_processing", fake
+    )
+    base = ["x", "--master-dir", str(tmp_path), "--results-dir", str(tmp_path)]
+    monkeypatch.setattr(sys, "argv", base)
+    monkeypatch.delenv("COMPY_PRESSURE_DATA_DIR", raising=False)
+    with pytest.raises(SystemExit):
+        tool.main()
+    assert "COMPY_PRESSURE_DATA_DIR" in capsys.readouterr().err
+    monkeypatch.setenv("COMPY_PRESSURE_DATA_DIR", str(tmp_path / "sds"))
+    tool.main()
+    assert tmp_path / "sds" in seen["values"]
