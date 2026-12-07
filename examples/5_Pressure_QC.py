@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Pressure-gauge QC with compy_pressure: master table, PPSDs, plots and QC tests.
 
 Without arguments, this writes a small synthetic SDS archive and StationXML

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Seismology-style posterior figures for examples/deep_crust_inversion.py.
 
 Usage: python examples/plot_deep_posterior.py <output directory of the run>

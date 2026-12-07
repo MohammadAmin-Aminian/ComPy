@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Vs inversion of a compliance curve with compy.inversion.auto (ComPy 1.3).
 
 Usage (repository root):

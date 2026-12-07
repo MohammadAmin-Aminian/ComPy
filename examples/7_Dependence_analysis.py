@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Dependence analysis of seafloor pressure noise on a generated archive with a known answer.
 
 The script makes 300 gauges of 12 networks. Their noise follows a rule that is written below: surface gravity

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Remove a periodic transient (glitch) from each channel, avoiding earthquakes.
 
 Unattended by default, with the method of pipeline stage B: earthquake spans

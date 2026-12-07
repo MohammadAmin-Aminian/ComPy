@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Time-frequency diagnostics of one station from cleaned (or raw physical) MiniSEED.
 
 The figures of ``compy.plotting.diagnostics`` that need waveforms:

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Converged 4-chain synthetic inversion with the tuned ComPy sampler.
 
 Usage (repository root):

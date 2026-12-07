@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Correct tilt and horizontal-coherent noise on response-corrected displacement.
 
 Follows Aminian et al. (2025, sections 4.1.1 and 4.1.4): hourly rotation of the

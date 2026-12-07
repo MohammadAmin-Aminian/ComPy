@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """From two time series to a shear-velocity profile, without any data file.
 
 Usage (any folder; ComPy 1.3.5.1 or later installed):

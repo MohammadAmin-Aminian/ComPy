@@ -8,7 +8,7 @@ history in [history/VALIDATION_1.2.1.md](history/VALIDATION_1.2.1.md).
 ## Automated tests
 
 `MPLBACKEND=Agg python -m pytest -q`, from a clone installed with
-`.[dev,pressure,groups]`: 1108 tests passed on 7 December 2026
+`.[dev,pressure,groups]`: 1113 tests passed on 7 December 2026
 (Python 3.12, macOS).
 The tests use synthetic or small stored data; no test needs a waveform archive.
 CI runs the suite on Linux (Python 3.10 to 3.13) and on macOS (Python 3.12),
@@ -66,13 +66,27 @@ Limits for agreement were fixed before the runs. Not all were met.
   (`--allow-vs-decrease`, `monotonic=False`). Over the 18, the median travel time
   to 1 km agrees (ratio 1.00) and the data move the profiles from the prior toward
   theirs, but only 11 of the 21 agree within 30 % (limit 14). With the three run
-  without the rule, the median ratio is 0.95 and the count stays 11.
+  without the rule, the median ratio is 0.95 and the count stays 11. The rank
+  correlation of the travel times, 0.58, misses its limit of 0.6, and the
+  velocities at 100, 300 and 500 m differ by median factors of 1.6, 1.6 and 2.0
+  (limit 1.3, met only at 1 km).
+* Seven of the ten Alaska stations outside 30 % are shelf sites at 83 to 262 m.
+  There the published models predict a compliance 2 to 8 times larger than ComPy
+  computes, and where the value was saved (six stations) the stacked coherence is
+  only 0.08 to 0.27: these are not reliable compliance measurements. In the
+  archive run the inversion still labelled five such stations good, because the
+  quality label does not test the data.
 * Depth by depth the two often differ by more than ComPy's 95 % intervals: where
   ComPy flags a depth as resolved, the published value is inside them at 14 of 33
   station-depth pairs for Zheng et al. and 11 of 20 for Ruan et al.
 * At the deep differential gauges of Alaska the published models predict a
-  compliance 1.4 to 2.7 times smaller than ComPy measures; the two studies
-  calibrate the gauges differently and the cause is not settled.
+  compliance 1.4 to 2.7 times smaller than ComPy measures; both studies
+  calibrate these gauges with teleseismic Rayleigh waves but obtain different
+  gains, and the cause is not settled.
+
+The compliance curves and gains of these two comparisons come from an earlier
+archive run (wider window gates, a pressure-response correction at the
+differential gauges); only the inversions were run with this release's code.
 
 ## Not verified
 

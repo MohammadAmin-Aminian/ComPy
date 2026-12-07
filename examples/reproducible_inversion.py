@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Offline four-chain synthetic benchmark with saved arrays and diagnostic plots."""
 
 from __future__ import annotations
