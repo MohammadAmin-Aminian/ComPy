@@ -185,6 +185,9 @@ when the low-frequency pressure response was checked against the tide,
 
 In Python:
 
+The lines below need a stage C file written by ComPy 1.3 or later (it holds `cov_usable`); older files and
+your own curves (`ComplianceResult.to_csv`) go through the `compy-invert` command.
+
 ```python
 import numpy as np
 from compy.inversion import auto, dram

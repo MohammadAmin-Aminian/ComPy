@@ -112,8 +112,8 @@ Python 3.10 or later. With conda (recommended, for Numba):
 ```bash
 git clone https://github.com/MohammadAmin-Aminian/ComPy.git
 cd ComPy
-conda env create -f environment.yml
-conda activate compy
+conda env create -n compy-env -f environment.yml   # a new name: conda replaces an environment of the same name
+conda activate compy-env
 ```
 
 or with pip:

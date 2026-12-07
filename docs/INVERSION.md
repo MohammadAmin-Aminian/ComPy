@@ -35,6 +35,14 @@ In the pipeline, stage C saves the covariance (`cov_rel`, `cov_freqs`, `cov_usab
 
 Nothing is tuned per station. A run takes 1.5 to 10 minutes on six cores.
 
+The Python lines above need a stage C file written by ComPy 1.3 or later (it holds the covariance `cov_rel`,
+`cov_freqs` and `cov_usable`). For older `.npz` files or a curve of your own, use the command: it accepts them and
+builds a covariance from the stated uncertainties. `ComplianceResult.to_csv("curve.csv")` writes such a curve from
+`compy.compliance.stacked_compliance`; then run `compy-invert curve.csv --depth 4000 --lat ... --lon ... --crust1 ...`.
+
+Where the reference model has kilometres of slow sediment, the default rule that Vs never decreases with depth can
+admit no model; the command then says so and `--allow-vs-decrease` drops the rule.
+
 ## 2. What compliance measures
 
 Normalized compliance is `eta = k u_z / tau_zz` at the seafloor under an infragravity wave of wavenumber `k`, with `omega^2 = g k tanh(kH)` (Crawford 2004, eqs 1 and 4). Three properties decide what an inversion can and cannot say.
@@ -57,7 +65,7 @@ Measured on 172 stations of the 2026 archive (`scripts/e02_error_model.py`):
 | Scatter when windows are resampled (bootstrap) | 0.23 %, with correlation 0.48 between neighbouring bins |
 | The same in 30-day blocks | 0.38 %; 59 % of it a common level, 11 % a tilt |
 | First half of the record against the second | level 0.7 %, tilt 0.8 % |
-| Two independent pressure calibrations of the same gauge | 2-3 % apart; 16-84 % range -5.4 to +2.6 % |
+| Two pressure-gain estimates of the same gauge (same records, so not independent) | 2-3 % apart; 16-84 % range -5.4 to +2.6 % |
 
 The bin-to-bin shape of a stacked curve is known to a few tenths of a per cent. Its level and its slope are not. The covariance therefore has four parts (`auto.compliance_data`):
 
@@ -71,6 +79,16 @@ There is no independent "floor" per bin. The 1 % floor of ComPy 1.2.x was five t
 Band. Stage C chooses the band from coherence. Two further limits are automatic: bins above 0.8 of the cut-off frequency `f_c = sqrt(g / 2 pi H)` are dropped, and bins at the band edges whose bootstrap scatter exceeds 2.5 times that of the quiet half of the band are dropped (`errors.usable_bins`). The second catches the collapse of the estimate where the pressure signal no longer reaches the seafloor, which coherence alone does not: at shelf station 7D.J09B it removes everything above 34 mHz.
 
 Estimator. H1 = |S_pz|/S_pp is right when the incoherent noise is on the vertical. Pressure noise would make H1 rise with the pressure level; it falls by 1.5 % from the quietest to the loudest fifth of windows instead (median), so H1 is kept and H2, which is 9 % higher, is not used as a bracket.
+
+### Resolution bias of the stacked estimate
+
+The estimate is biased where the compliance curve changes within one frequency bin of the Welch spectra. Measured on
+nine stations at 741 to 5234 m (December 2026), segments of 1024 samples (the default) gave a compliance 0.6 % higher in
+median than segments of 2048 samples (stations: 0.07 to 1.04 %), and the difference changes sign across the band (at
+XE.CC05, -1.1 % at 4.9 mHz to +2.1 % at 13.4 mHz). This is often larger than the random error, and in one of three
+inversions tested it moved Vs by 0.8 posterior standard deviations at one depth. Do not simply set `nseg=2048` with
+35-min windows: each window then holds one segment, its coherence is 1 by construction and the coherence gate rejects
+nothing.
 
 ## 4. Model and priors
 

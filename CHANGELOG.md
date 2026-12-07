@@ -19,6 +19,23 @@ Corrections and documentation. No stored result of an earlier release was recomp
   left out.
 - `pipeline/b_clean.py` ends with an error, after writing its outputs, when the tilt estimate failed in every hour it tried.
 
+### New
+
+- `examples/8_Young_ORCA_real_data.py`: from open FDSN data (XE.CC05, 39 days) to a Vs profile.
+- `ComplianceResult.to_csv` writes the curve that `compy-invert` reads.
+- `compy-invert --allow-vs-decrease` drops the rule that Vs never decreases with depth.
+
+### Warnings and errors where there was silence (no computed value changes)
+
+- Stage A: samples that are not finite are treated as gaps (before, the whole segment became NaN); a warning names channels
+  for which nothing was written and response input units that do not fit the channel (both also in the QC file).
+- `calculate_compliance` and `calculate_compliance_gated` warn when no gain is given (0.66 is still used).
+- A warning when a window holds a single Welch segment, which disables the coherence gate.
+- `auto.compliance_data` refuses repeated frequencies and a sigma of zero, and warns about a depth below 20 m.
+- The "no valid prior draw" error says that the ordering rule may admit no model and how to drop it.
+- Documented: the resolution bias of the stacked estimate (docs/INVERSION.md) and the comparison with two published
+  studies (docs/VALIDATION.md). The comment on the gain prior no longer calls its two estimates independent.
+
 ### Fixes
 
 - `examples/6_End_to_end_synthetic.py`: the injected transients are now large enough and placed so that the gates refuse all 48
@@ -45,7 +62,7 @@ Corrections and documentation. No stored result of an earlier release was recomp
   an SPDX line in every module of the packages and the pipeline.
 - CI also runs on macOS and runs the end-to-end example. The development status is "Beta". The source distribution no longer
   holds `docs/images`, `docs/results` and the figures of `pressure/`.
-- New tests in `tests/test_fixes_1_3_5_1.py`.
+- New tests in `tests/test_fixes_1_3_5_1.py` and `tests/test_new_user_1_3_5_1.py`.
 
 ## 1.3.5.0 — 2026-12-04
 

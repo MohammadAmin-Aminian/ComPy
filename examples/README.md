@@ -30,6 +30,18 @@ python examples/5_Pressure_QC.py --output qc-example
 MPLBACKEND=Agg python examples/7_Dependence_analysis.py --output dependence-example
 ```
 
+## Real data from the open archive, end to end
+
+| Script | What it shows | Extra |
+|---|---|---|
+| [`8_Young_ORCA_real_data.py`](8_Young_ORCA_real_data.py) | From FDSN requests to a Vs profile at one station of the open Young ORCA experiment (XE.CC05, 39 days): download (about 2.7 GB), stages A, B, D and C of the pipeline, inversion. About 10 minutes with a fast connection; needs a clone (it runs the pipeline scripts) | `pressure`, `fast` |
+
+```bash
+python examples/8_Young_ORCA_real_data.py --output young_orca_example
+```
+
+It shows how the software is used and is not a study of the station.
+
 ## Real data, in workflow order
 
 | Step | Script | Input |

@@ -328,6 +328,43 @@ def decimate_segment(trace):
     return out
 
 
+def finite_only(stream):
+    """Split traces at samples that are not finite; returns the number of such samples.
+
+    A NaN or infinite sample in floating-point input would turn the whole
+    segment into NaN in the filters. It is treated as a gap instead.
+    """
+    count = 0
+    for trace in stream:
+        if np.issubdtype(trace.data.dtype, np.floating):
+            good = np.isfinite(np.ma.getdata(trace.data))
+            if not good.all():
+                count += int((~good).sum())
+                trace.data = np.ma.array(trace.data, mask=~good)
+    return count
+
+
+def unexpected_units(inventory, trace):
+    """Input units of the response of ``trace`` when they do not fit its channel, else None.
+
+    The pressure channel must declare pascals, the seismometer channels a
+    ground motion in metres. A response without stated units is not judged.
+    """
+    try:
+        response = inventory.get_response(trace.id, trace.stats.starttime)
+        units = response.instrument_sensitivity.input_units
+    except Exception:  # no epoch or no sensitivity: reported elsewhere
+        return None
+    if not units:
+        return None
+    name = units.upper().replace(" ", "")
+    if trace.stats.channel == P:
+        fits = name in ("PA", "PASCAL", "PASCALS")
+    else:
+        fits = name.split("/")[0] in ("M", "NM", "UM", "MM", "CM")
+    return None if fits else units
+
+
 def process_chunk(station, chunk_days):
     """Process one chunk of consecutive days and write its daily files."""
     import logging
@@ -348,6 +385,10 @@ def process_chunk(station, chunk_days):
                     raw += read(str(path), starttime=t0, endtime=t1)
                 except Exception as exc:  # corrupt file: report and continue
                     print(f"READ-FAIL {path}: {exc}", file=sys.stderr)
+        n_bad = finite_only(raw)
+        if n_bad:
+            print(f"WARNING {station} {channel}: {n_bad} samples are not finite; "
+                  "treated as gaps", flush=True)  # fmt: skip
         raw = raw.split()  # masked gaps inside a file become separate traces
         segments.extend(join_day_files(list(raw)))
     if not segments:
@@ -426,6 +467,27 @@ def process_chunk(station, chunk_days):
             # Drop the response/FIR edge zones of every segment.
             out.trim(out.stats.starttime + PAD_S / 2, out.stats.endtime - PAD_S / 2)
             phys += out
+    span_text = f"{chunk_days[0].date} to {chunk_days[-1].date}"
+    odd = {}
+    for trace in counts:
+        units = unexpected_units(inv, trace)
+        if units:
+            odd[trace.stats.channel] = units
+    for channel, units in sorted(odd.items()):
+        print(f"WARNING {station} {channel}: the StationXML declares input units {units!r}, "
+              f"not {'Pa' if channel == P else 'a ground motion in metres'}; the values "
+              "written are not in the units the later stages assume", flush=True)  # fmt: skip
+    missing = [c for c in CHANNELS if not phys.select(channel=c)]
+    if missing:
+        print(f"WARNING {station} {span_text}: nothing written for channel(s) "
+              f"{', '.join(missing)} (see the qc file and READ-FAIL, WRONG-RATE lines)",
+              flush=True)  # fmt: skip
+    if odd or missing:
+        if odd:
+            qc["unexpected_units"] = odd
+        if missing:
+            qc["channels_not_written"] = missing
+        qc_file.write_text(json.dumps(qc, indent=1))
     written = []
     for kind, stream in (("counts", counts), ("phys", phys)):
         stream.merge(method=0)

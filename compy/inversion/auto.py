@@ -40,6 +40,7 @@ from __future__ import annotations
 
 import json
 import math
+import warnings
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
@@ -559,7 +560,17 @@ class SeafloorModel:
             theta[ix["density"]] = rng.normal(0, self.density_sigma)
             if np.all(theta >= lo) and np.all(theta <= hi) and self.valid(theta):
                 return theta
-        raise ValueError("no valid prior draw; check the reference model and bounds")
+        hint = ""
+        if self.monotonic:
+            hint = (
+                " The rule that Vs never decreases with depth (monotonic=True) may admit "
+                "no model, typically where the reference has thick, slow sediment. Pass "
+                "monotonic=False to the model (compy-invert: --allow-vs-decrease), or "
+                "give another reference model."
+            )
+        raise ValueError(
+            "no valid prior draw; check the reference model and bounds." + hint
+        )
 
     def reference_theta(self, sediment=None):
         """Parameter vector of the reference model (the centre of the prior).
@@ -655,8 +666,9 @@ def model_from_crust1(column, **overrides):
 # Data
 # --------------------------------------------------------------------------
 #: Gaussian prior sigma of the pressure-gain factor by calibration source.
-#: Two independent calibrations of 73 archive stations agree to 2-3 % (robust)
-#: with a 16-84 % range of -5.4 to +2.6 %, so 5 % for a calibrated gauge.
+#: Two gain estimates of the same gauge at 73 archive stations (mixed methods,
+#: same records, so not independent) differ by 2-3 % (robust), 16-84 % range
+#: -5.4 to +2.6 %; hence 5 % for a calibrated gauge.
 GAIN_SIGMA = {"compy": 0.05, "pressure": 0.05, "calibrated": 0.05, "nominal": 0.2}
 #: Tilt of the curve (relative, band edge to band edge) left by the pressure
 #: response when it has not been checked against the tide, and when it has.
@@ -691,9 +703,19 @@ def compliance_data(freqs, eta, depth, *, cov_rel=None, sigma=None, band=None,
     """
     f, eta = np.asarray(freqs, float), np.asarray(eta, float)
     depth = positive(depth, "water depth")
+    if len(np.unique(f)) != len(f):
+        raise ValueError("frequencies must not repeat")
+    if depth < 20.0:
+        warnings.warn(
+            f"water depth {depth:g} m is very small: depths are in metres, not kilometres",
+            UserWarning,
+            stacklevel=2,
+        )
     if cov_rel is None:
         if sigma is None:
             raise ValueError("give cov_rel or sigma")
+        if not np.all(np.asarray(sigma, float) > 0):
+            raise ValueError("every sigma must be above zero")
         cov_rel = default_covariance(f, eta, np.asarray(sigma, float))
     cov_rel = np.asarray(cov_rel, float)
     fc = math.sqrt(dram.GRAVITY / (2 * math.pi * depth))

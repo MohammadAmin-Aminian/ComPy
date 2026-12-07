@@ -8,7 +8,7 @@ history in [history/VALIDATION_1.2.1.md](history/VALIDATION_1.2.1.md).
 ## Automated tests
 
 `MPLBACKEND=Agg python -m pytest -q`, from a clone installed with
-`.[dev,pressure,groups]`: 1099 tests passed on 7 December 2026
+`.[dev,pressure,groups]`: 1108 tests passed on 7 December 2026
 (Python 3.12, macOS).
 The tests use synthetic or small stored data; no test needs a waveform archive.
 CI runs the suite on Linux (Python 3.10 to 3.13) and on macOS (Python 3.12),
@@ -48,11 +48,35 @@ These show agreement between methods, not accuracy against a standard.
 * The native-rate pressure spectra against the 1.25 Hz product of stage A at
   YV.RR01: within 0.2 dB at 3 to 200 s ([PRESSURE_ATLAS.md](PRESSURE_ATLAS.md)).
 
+## Compared with published studies (December 2026)
+
+Limits for agreement were fixed before the runs. Not all were met.
+
+* Cascadia, 15 stations, against the sediment model of Ruan et al. (2014), from
+  Rayleigh waves: the compliance that ComPy measures agrees in level with that
+  predicted from their model (geometric mean ratio 1.19 for 12 calibrated
+  gauges), but the station-by-station rank correlation, 0.54, is below the
+  limit of 0.7. The shear travel times through the sediment agree (median ratio
+  0.90), no better than those of the CRUST1.0 prior, so this is no evidence for
+  the inversion.
+* Alaska, 21 stations, against the models of Zheng et al. (2024), from
+  compliance and converted waves: the median travel time to 1 km agrees (ratio
+  1.00) and the data move the profiles from the prior toward theirs, but only 11
+  stations agree within 30 % (limit 14). Depth by depth the two often differ by
+  more than ComPy's 95 % intervals: where ComPy flags a depth as resolved, their
+  value is inside them at 14 of 33 station-depth pairs (Ruan et al.: 11 of 20).
+  At the deep differential gauges their models
+  predict a compliance 1.4 to 2.7 times smaller than ComPy measures; the two
+  studies calibrate the gauges differently and the cause is not settled.
+* At three shelf stations with 1 km of slow sediment in CRUST1.0 the default
+  inversion stops, because no model satisfies the rule that Vs never decreases
+  with depth (`--allow-vs-decrease`, `monotonic=False`).
+
 ## Not verified
 
 * No absolute reference for a pressure-gauge gain, and no comparison of the Vs
-  profiles with drilling or refraction at the same sites.
-* No comparison with compliance results of other groups at the same stations.
+  profiles with drilling or refraction at the same sites; no independent check
+  of crustal Vs at 1 to 5 km.
 * The gravity and wave-attraction terms are checked as formulae, not against a
   measurement.
 * The response of many differential pressure gauges below about 0.01 Hz is not

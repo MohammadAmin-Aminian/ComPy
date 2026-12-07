@@ -141,6 +141,11 @@ def main(argv=None):
                         help="low-frequency pressure response: checked against the tide or not")  # fmt: skip
     parser.add_argument("--sediment-prior", type=float, nargs=2, metavar=("MEAN", "SIGMA"),
                         help="Gaussian prior on sediment thickness [m], e.g. from a sediment map")  # fmt: skip
+    parser.add_argument(
+        "--allow-vs-decrease",
+        action="store_true",
+        help="drop the rule that Vs never decreases with depth (thick slow sediment)",
+    )
     parser.add_argument("--out", help="output stem; default <input>_auto")
     parser.add_argument("--processes", type=int, default=None)
     parser.add_argument("--seed", type=int, default=0)
@@ -164,6 +169,8 @@ def main(argv=None):
     overrides = {}
     if args.sediment_prior:
         overrides["sediment_prior"] = tuple(args.sediment_prior)
+    if args.allow_vs_decrease:
+        overrides["monotonic"] = False
     model = auto.model_from_crust1(column, **overrides)
     sigma = auto.GAIN_SIGMA[args.gain] if args.gain_sigma is None else args.gain_sigma
     info = dict(file=str(args.compliance), latitude=args.lat, longitude=args.lon,

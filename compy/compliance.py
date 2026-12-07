@@ -204,6 +204,19 @@ class ComplianceResult:
     gate: str = "inclusive"
     bin_counts: np.ndarray | None = field(default=None, repr=False)
 
+    def to_csv(self, path):
+        """Write the curve as the CSV that ``compy-invert`` reads.
+
+        Columns ``freq_hz``, ``compliance`` [1/Pa] and ``uncertainty`` (one
+        sigma, Bendat & Piersol). Give the water depth to the command with
+        ``--depth``. This CSV carries no covariance between frequencies; for
+        the measured covariance use ``compy.inversion.errors.stack_covariance``
+        and ``compy.inversion.auto`` from Python.
+        """
+        columns = np.column_stack([self.freqs, self.compliance, self.uncertainty])
+        np.savetxt(path, columns, delimiter=",", fmt="%.10g", comments="",
+                   header="freq_hz,compliance,uncertainty")  # fmt: skip
+
 
 #: Coherence gates of :func:`stacked_compliance`.
 GATES = ("inclusive", "exclusive")
@@ -384,6 +397,18 @@ class _ComplianceStack:
         )
 
 
+def _warn_single_segment(n_samples, nseg):
+    """Warn when a window holds one Welch segment (its coherence is then 1)."""
+    if n_samples < nseg + (nseg - nseg // 2):
+        warnings.warn(
+            f"a window of {n_samples} samples holds one segment of {nseg}: its coherence "
+            "is 1 by construction, so the coherence gate rejects nothing. Use longer "
+            "windows or a shorter nseg.",
+            UserWarning,
+            stacklevel=3,
+        )
+
+
 def stacked_compliance(
     windows,
     depth,
@@ -439,8 +464,10 @@ def stacked_compliance(
         raise ValueError("band must satisfy 0 < f_min < f_max")
     stack = _ComplianceStack(depth, gain, (f_min, f_max), criteria, gate,
                              gravity_correction)  # fmt: skip
-    for window in windows:
+    for i, window in enumerate(windows):
         f, zz, pp, zp, coh = spectra(window, nseg)
+        if i == 0:
+            _warn_single_segment(len(window[0]), nseg)
         stack.add(f, zz, pp, zp, coh, window[0].stats.starttime, len(window[0]))
     return stack.result(nseg, output_band)
 
@@ -479,6 +506,7 @@ def stacked_compliance_from_spectra(
     stack = _ComplianceStack(depth, gain, (f_min, f_max), criteria, gate,
                              gravity_correction)  # fmt: skip
     f = np.asarray(f, float)
+    _warn_single_segment(n_samples, nseg)
     for start, zz, pp, zp, coh in windows:
         stack.add(f, np.asarray(zz, float), np.asarray(pp, float),
                   np.asarray(zp, complex), np.asarray(coh, float), start, n_samples)  # fmt: skip
@@ -672,11 +700,28 @@ def _plot_compliance(result, stream):
     return fig
 
 
+#: Pressure gain used by the two functions below when none is given.
+LEGACY_GAIN = 0.66
+
+
+def _given_gain(gain_factor):
+    """``gain_factor``, or the historical value with a warning."""
+    if gain_factor is not None:
+        return gain_factor
+    warnings.warn(
+        f"gain_factor not given: using {LEGACY_GAIN}, a value measured for particular "
+        "gauges. Pass the gain of your gauge (1.0 for the nominal response).",
+        UserWarning,
+        stacklevel=3,
+    )
+    return LEGACY_GAIN
+
+
 def calculate_compliance(
     stream,
     f_min_com=0.007,
     f_max_com=0.017,
-    gain_factor=0.66,
+    gain_factor=None,
     time_window=1,
     *,
     depth=None,
@@ -685,7 +730,8 @@ def calculate_compliance(
 ):
     """Compliance from displacement (*Z, m) and nominal pressure (*H, Pa).
 
-    gain_factor multiplies nominal pressure. depth is positive water depth in
+    gain_factor multiplies nominal pressure; without it 0.66 is used and a
+    warning is given, because that value belongs to particular gauges. depth is positive water depth in
     metres; providing it avoids an online station metadata request. Return
     the legacy seven-tuple; uncertainty_theory uses amplitude coherence.
     """
@@ -693,7 +739,7 @@ def calculate_compliance(
     result = estimate_compliance(
         stream,
         _water_depth(stream, depth),
-        gain_factor,
+        _given_gain(gain_factor),
         time_window,
         f_min_com,
         f_max_com,
@@ -709,7 +755,7 @@ def calculate_compliance_gated(
     stream,
     f_min_com=0.007,
     f_max_com=0.02,
-    gain_factor=0.66,
+    gain_factor=None,
     time_window=2,
     *,
     depth=None,
@@ -726,7 +772,7 @@ def calculate_compliance_gated(
     result = estimate_compliance(
         stream,
         _water_depth(stream, depth),
-        gain_factor,
+        _given_gain(gain_factor),
         time_window,
         f_min_com,
         f_max_com,
