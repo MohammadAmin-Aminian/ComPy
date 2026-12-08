@@ -9,7 +9,9 @@ a single sequential stream, then runs ``a_preprocess.py`` on the cache with
 processing of the current one. When a station is finished, the driver writes
 work/<STA>/stageA.done (read by run_bdc.py) and deletes its cache.
 
-Days already processed are those listed in existing work/<STA>/qc/*.json.
+Days already processed are those listed in existing work/<STA>/qc/*.json,
+unless the file says "complete": false (a chunk that stopped before its daily
+files were written).
 
 Usage: python a_fast.py [--workers N] STATION [STATION ...]
 """
@@ -32,10 +34,13 @@ HERE = Path(__file__).resolve().parent
 
 
 def processed_days(station):
-    """Days listed in a station's QC files."""
+    """Days listed in a station's QC files of finished chunks."""
     days = set()
     for path in (WORK / station / "qc").glob("*.json"):
-        days.update(json.loads(path.read_text())["days"])
+        qc = json.loads(path.read_text())
+        # Files written before the "complete" key existed count as finished.
+        if qc.get("complete", True):
+            days.update(qc["days"])
     return days
 
 

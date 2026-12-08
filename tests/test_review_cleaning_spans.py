@@ -61,7 +61,10 @@ def test_an_aftershock_does_not_shorten_the_span_of_its_mainshock(newest_first):
     if newest_first:  # the order in which the USGS returns a catalogue
         events = events[::-1]
     spans = cleaning.earthquake_spans(_catalog(events), 5.85, 1.5)
-    expected = [(T0, T0 + 1.5 * DAY * 2.15), (T0 + 20 * DAY, T0 + 20 * DAY + 1.5 * DAY * 0.65)]
+    expected = [
+        (T0, T0 + 1.5 * DAY * 2.15),
+        (T0 + 20 * DAY, T0 + 20 * DAY + 1.5 * DAY * 0.65),
+    ]
     assert len(spans) == 2
     for (start, end), (start_0, end_0) in zip(spans, expected):
         assert abs(start - start_0) < 1e-3 and abs(end - end_0) < 1e-3
@@ -79,14 +82,20 @@ def test_events_below_the_threshold_or_without_magnitude_give_no_span():
 
 def test_stage_b_avoids_the_union_of_earthquake_and_local_spans(stage_b):
     # a local-event span that starts inside an earthquake span, and a later span
-    pairs = [(T0, T0 + 3 * DAY), (T0 + 10 * DAY, T0 + 10.5 * DAY), (T0 + 600, T0 + 3600)]
+    pairs = [
+        (T0, T0 + 3 * DAY),
+        (T0 + 10 * DAY, T0 + 10.5 * DAY),
+        (T0 + 600, T0 + 3600),
+    ]
     spans = stage_b.as_timespans(pairs)
     assert spans.start_times == [T0, T0 + 10 * DAY]
     assert spans.end_times == [T0 + 3 * DAY, T0 + 10.5 * DAY]
     assert stage_b.as_timespans([]) is None
 
 
-def test_stage_b_stops_without_a_catalogue_that_covers_the_data(stage_b, tmp_path, monkeypatch):
+def test_stage_b_stops_without_a_catalogue_that_covers_the_data(
+    stage_b, tmp_path, monkeypatch
+):
     first, last = T0, T0 + 200 * DAY
     # (i) no file and no connection: stop, never continue without a mask
     import obspy.clients.fdsn
@@ -100,13 +109,17 @@ def test_stage_b_stops_without_a_catalogue_that_covers_the_data(stage_b, tmp_pat
         stage_b.earthquake_mask(first, last)
     # (ii) a catalogue that ends 100 days before the data end
     short = tmp_path / "short.qml"
-    _catalog([(T0 + k * DAY, 6.5) for k in range(0, 100, 5)]).write(str(short), format="QUAKEML")
+    _catalog([(T0 + k * DAY, 6.5) for k in range(0, 100, 5)]).write(
+        str(short), format="QUAKEML"
+    )
     monkeypatch.setattr(stage_b, "CATALOG", short)
     with pytest.raises(SystemExit, match="does not cover the data"):
         stage_b.earthquake_mask(first, last)
     # (iii) a catalogue that covers the data
     full = tmp_path / "full.qml"
-    _catalog([(T0 + k * DAY, 6.5) for k in range(0, 200, 5)]).write(str(full), format="QUAKEML")
+    _catalog([(T0 + k * DAY, 6.5) for k in range(0, 200, 5)]).write(
+        str(full), format="QUAKEML"
+    )
     monkeypatch.setattr(stage_b, "CATALOG", full)
     spans, record = stage_b.earthquake_mask(first, last)
     assert len(spans) == 40 and record["earthquake_spans"] == 40
@@ -130,7 +143,9 @@ def test_coherent_noise_removal_avoids_the_union_of_overlapping_spans(monkeypatc
     for channel in ("BHZ", "BH1", "BH2", "BDH"):
         header = dict(network="XX", station="OBS", channel=channel, sampling_rate=1.25,
                       starttime=T0)  # fmt: skip
-        stream.append(obspy.Trace(rng.standard_normal(int(6 * HOUR * 1.25)), header=header))
+        stream.append(
+            obspy.Trace(rng.standard_normal(int(6 * HOUR * 1.25)), header=header)
+        )
     # a long span, a short one inside it, and a separate one (not yet merged)
     starts = [T0 + 600, T0 + 900, T0 + 4 * HOUR]
     ends = [T0 + 3 * HOUR, T0 + 1200, T0 + 4.5 * HOUR]

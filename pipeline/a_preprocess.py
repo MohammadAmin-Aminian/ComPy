@@ -22,7 +22,8 @@ Choices (documented in the report):
     CLIP_COUNTS, or with a standard deviation below DEAD_STD_COUNTS, is bad on
     every channel, widened by QC_MARGIN_S. All channels are cut there before
     decimation, so response ringing stays inside the trimmed segment edges.
-    The cut spans are listed in work/<STA>/qc/<STA>.<YYYY.JJJ>.json.
+    The cut spans are listed in work/<STA>/qc/<STA>.<YYYY.JJJ>.json; its
+    "complete" key turns true once the chunk's daily files are written.
   * Raw traces whose sampling rate is not OUT_RATE times the product of
     config.FACTORS are left out and listed under "wrong_rate" in the QC file
     (ComPy 1.3.2.1; before, a day at another rate was appended to its neighbour
@@ -408,6 +409,9 @@ def process_chunk(station, chunk_days):
         "cut_hours": sum(b - a for a, b, _ in bad) / 3600,
         "rule": f"|counts| >= {CLIP_COUNTS:.0f} (24-bit) or {CLIP_COUNTS_32:.0f} (other channels), "
                 f"or std < {DEAD_STD_COUNTS} in {QC_BLOCK_S:.0f}-s blocks, +/- {QC_MARGIN_S:.0f} s",
+        # Set to true once the daily files are written; the drivers redo the
+        # days of a chunk that stopped before that.
+        "complete": False,
     }  # fmt: skip
     qc_file.write_text(json.dumps(qc, indent=1))
     counts, phys = Stream(), Stream()
@@ -503,6 +507,8 @@ def process_chunk(station, chunk_days):
             out.parent.mkdir(parents=True, exist_ok=True)
             part.write(str(out), format="MSEED", encoding="FLOAT32")
             written.append(str(out))
+    qc["complete"] = True
+    qc_file.write_text(json.dumps(qc, indent=1))
     if not written and qc.get("wrong_rate"):
         return station, written, "no data at the expected rate"
     return station, written, "ok"

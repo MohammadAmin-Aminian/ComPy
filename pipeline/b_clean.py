@@ -46,7 +46,8 @@ ROT_LIMIT_DEG = 20.0
 CLEAN_WINDOW_H = 24
 EQ_MINMAG = 5.85
 EQ_DAYS_PER_MAG = 1.5
-CATALOG_MARGIN_D = 30  # the catalogue must hold an event this close to each end of the data
+# the catalogue must hold an event this close to each end of the data
+CATALOG_MARGIN_D = 30
 
 
 def load_segments(station):

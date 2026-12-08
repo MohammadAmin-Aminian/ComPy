@@ -11,8 +11,9 @@ metadata corner differs from the true one, deconvolving the metadata leaves
 * an **amplitude** error that grows toward low frequency, largest at tidal
   periods, where the tide itself is a known signal (Doran et al. 2019).
 
-This module fits a factor ``k`` on the metadata poles below ``leak_hz`` to
-the residual phase (:func:`fit_leak_factor`), predicts from it the tidal
+This module fits a factor ``k`` on the lowest metadata pole (the leak; with
+``mode="all"``, on every pole below ``leak_hz``) to the residual phase
+(:func:`fit_leak_factor`), predicts from it the tidal
 amplitude ratio (:func:`predicted_ratio`), measures the tide in the raw counts
 (:func:`tidal_harmonics`) and gives the compliance bias the fitted response
 implies once a gain has been fitted in the Rayleigh-wave band
@@ -104,6 +105,8 @@ def fit_leak_factor(stages, f, residual_deg, *, ks=None, tolerance=1.5, **kw):
         ks (array or None): Trial factors (default 0.02-20, log spaced).
         tolerance (float): Factors with RMS within ``tolerance`` times the
             best (or best + 0.5 degree) are acceptable.
+        **kw: ``mode`` and ``leak_hz`` of :func:`analog_response`; by default
+            only the lowest pole is scaled.
 
     Returns:
         dict: ``k``, ``rms_deg``, ``k_low``, ``k_high`` (acceptable range),

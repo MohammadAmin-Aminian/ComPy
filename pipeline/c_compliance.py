@@ -16,11 +16,15 @@ Method (Aminian et al. 2025, section 4.2, with the 2.2 stacked estimator):
     Bendat & Piersol uncertainty, phase, per-window mean and scatter.
   * Monthly stacks with the same band and threshold test temporal stability.
   * Covariance of the stack from its own windows (compy.inversion.errors:
-    bootstrap over windows, slow level and tilt from 30-day blocks), saved with
-    the result as cov_rel for the inversion (ComPy 1.3).
+    bootstrap over windows, slow level and tilt from the longest of 30-, 5- or
+    1-day blocks that gives at least six blocks, none for records too short;
+    cov_block_days saves which), saved with the result as cov_rel for the
+    inversion (ComPy 1.3).
 
 Gains: 'pressure' from config.PRESSURE_GAINS; 'compy' from
 work/<STA>/calibration/compy_gain.json (Stage D). Missing gains are skipped.
+With --end, 'compy' is the median of the calibration events before the end if
+there are at least three, and is left out otherwise (summary: epoch_gain).
 """
 
 import argparse
@@ -79,6 +83,8 @@ GATE = getattr(config, "COMPLIANCE_GATE", "inclusive")
 SAVE_WINDOW_LEVELS = getattr(config, "SAVE_WINDOW_LEVELS", True)
 #: Gain label whose levels are saved, in this order of preference.
 LEVEL_LABELS = ("compy", "pressure", "nominal")
+#: Calibration events needed before ``--end`` for an epoch 'compy' gain (stage D's minimum).
+EPOCH_MIN_EVENTS = 3
 
 
 def gains_for(station):
@@ -154,6 +160,7 @@ def run_gain(windows, depth, gain, fc):
     """Threshold choice, coherence band and final stacked estimate."""
     initial = (INITIAL_BAND_LOW, INITIAL_BAND_HIGH_FRACTION * fc)
     attempts = {}
+    best = None
     for threshold in THRESHOLDS:
         criteria = SelectionCriteria(
             threshold, (10.0, 50.0), (-170.0, -150.0), f"gji2025_{threshold}"
@@ -179,6 +186,10 @@ def run_gain(windows, depth, gain, fc):
         attempts[threshold] = {"n_windows": final.n_windows, "band": band}
         if final.n_windows >= MIN_WINDOWS or threshold == THRESHOLDS[-1]:
             return final, threshold, attempts
+        best = (final, threshold)
+    if best is not None:
+        # A lower threshold failed: keep the earlier valid stack (best attempt).
+        return best[0], best[1], attempts
     return None, None, attempts
 
 
@@ -325,16 +336,29 @@ def main():
         # and the ComPy gain as the median of per-event gains in that epoch.
         end = UTCDateTime(args.end)
         windows = [w for w in windows if w[0].stats.endtime <= end]
-        cal = json.loads(
-            (WORK / station / "calibration" / "compy_gain.json").read_text()
-        )
-        before = [
-            g
-            for t, g in zip(cal["events_used"], cal["event_gains"])
-            if UTCDateTime(t) < end
-        ]
-        if before:
+        path = WORK / station / "calibration" / "compy_gain.json"
+        cal = json.loads(path.read_text()) if path.exists() else {}
+        before = []
+        if not cal.get("error"):
+            before = [
+                g
+                for t, g in zip(cal.get("events_used", []), cal.get("event_gains", []))
+                if UTCDateTime(t) < end
+            ]
+        # Stage D's minimum of three events; otherwise the whole-record gain would
+        # come (partly) from the excluded epoch, so the 'compy' label is dropped.
+        if len(before) >= EPOCH_MIN_EVENTS:
             gains["compy"] = float(np.median(before))
+            source = "epoch median"
+        elif "compy" in gains:
+            del gains["compy"]
+            gains = gains or {"nominal": 1.0}
+            source = "dropped"
+            print(f"{station}: {len(before)} calibration events before {args.end} "
+                  f"(< {EPOCH_MIN_EVENTS}); 'compy' gain dropped for the epoch", flush=True)  # fmt: skip
+        else:
+            source = None
+        epoch_gain = {"events_before_end": len(before), "compy_source": source}
         out = out / "epoch"
     out.mkdir(parents=True, exist_ok=True)
     summary = {"station": station, "depth_m": depth, "f_c_hz": fc,
@@ -342,6 +366,8 @@ def main():
                "window_s": WINDOW_S, "nseg": NSEG, "gains": gains, "gate": GATE,
                "paper_table1": PAPER_TABLE1.get(station), "results": {},
                "epoch_end": args.end}  # fmt: skip
+    if args.end:
+        summary["epoch_gain"] = epoch_gain
     for label, gain in gains.items():
         result, threshold, attempts = run_gain(windows, depth, gain, fc)
         entry = {"gain": gain, "attempts": {str(k): v for k, v in attempts.items()}}

@@ -34,7 +34,9 @@ def _band(depth, n=24):
 
 
 @pytest.mark.parametrize("depth", [50.0, 100.0, 150.0, 300.0])
-@pytest.mark.parametrize("model", [OCEANIC, CONTINENTAL], ids=["oceanic", "continental"])
+@pytest.mark.parametrize(
+    "model", [OCEANIC, CONTINENTAL], ids=["oceanic", "continental"]
+)
 def test_forward_models_agree_in_shallow_water(depth, model):
     freqs = _band(depth)
     reference = impedance.compliance_by_impedance(depth, freqs, model)
