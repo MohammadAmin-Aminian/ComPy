@@ -5,7 +5,8 @@ Order (Aminian et al. 2025, Fig. 2, adapted for unattended processing):
   1. Common coverage of the Z, 1, 2 and pressure channels; segments shorter than MIN_SEGMENT_H
      are skipped.
   2. Earthquake spans from the USGS catalogue, M >= 5.85, 1.5 days per
-     magnitude unit (Deen et al. 2017; thesis 3.1.3).
+     magnitude unit (Deen et al. 2017; thesis 3.1.3), as the union of the
+     spans of all events (an aftershock does not shorten its mainshock's span).
   3. Periodic-transient (glitch) detection per DEGLITCH_BLOCK_D-day block on
      each channel; a stacked template is subtracted only when the fold
      strength reaches DEGLITCH_MIN_STRENGTH.
@@ -13,7 +14,8 @@ Order (Aminian et al. 2025, Fig. 2, adapted for unattended processing):
      skipped), median smoothed over ROT_SMOOTH_H hours and applied per sample.
   5. Local events by recursive STA/LTA on the rotated vertical.
   6. Removal of horizontal-coherent noise from the vertical in equal windows of at most
-     CLEAN_WINDOW_H hours, transfer functions estimated outside event spans.
+     CLEAN_WINDOW_H hours, transfer functions estimated outside the union of
+     the earthquake and local-event spans.
 Pressure is never modified except by step 3 (if a transient is detected).
 
 Outputs in work/<STA>/clean/: segment MiniSEED files, spans.json,
@@ -27,7 +29,7 @@ import warnings
 
 import numpy as np
 from config import CATALOG, CHANNELS, COMPY, DEGLITCH, WORK, P, Z
-from obspy import Stream, UTCDateTime, read
+from obspy import Stream, UTCDateTime, read, read_events
 
 sys.path.insert(0, str(COMPY))
 
@@ -44,6 +46,7 @@ ROT_LIMIT_DEG = 20.0
 CLEAN_WINDOW_H = 24
 EQ_MINMAG = 5.85
 EQ_DAYS_PER_MAG = 1.5
+CATALOG_MARGIN_D = 30  # the catalogue must hold an event this close to each end of the data
 
 
 def load_segments(station):
@@ -98,8 +101,14 @@ def deglitch(seg, eq_spans):
         t0 = t_start
         while t0 < t_end:
             t1 = min(t0 + block, t_end)
+            if t_end - t1 < 3 * 86400:
+                t1 = t_end  # a tail shorter than 3 d is treated with this block
             part = tr.slice(t0, t1)
             if part.stats.npts * part.stats.delta < 3 * 86400:
+                # only a segment shorter than 3 d: too few cycles to stack
+                report.append({"channel": tr.stats.channel, "start": str(t0), "end": str(t1),
+                               "period_s": None, "strength": None, "applied": False,
+                               "reason": "shorter than 3 d: not tested"})  # fmt: skip
                 break
             detect = part.copy()
             detect.detrend("linear")
@@ -172,12 +181,62 @@ def hourly_tilt(seg, eq_spans, failures=None):
 
 
 def as_timespans(spans):
-    """TiSKitPy TimeSpans from pairs, or None if empty."""
+    """TiSKitPy TimeSpans covering the union of the pairs, or None if empty.
+
+    The pairs are merged first: TiSKitPy 2.x would end a span at the end of a
+    later, shorter span that lies inside it.
+    """
+    spans = cleaning.merge_spans(spans)
     if not spans:
         return None
     return tiskit.TimeSpans(
         start_times=[s for s, _ in spans], end_times=[e for _, e in spans]
     )
+
+
+def earthquake_mask(first, last):
+    """Earthquake spans for data from ``first`` to ``last`` and a record of the catalogue.
+
+    The catalogue is config.CATALOG (written by fetch_catalog.py). If that file
+    is missing, the events are requested from the USGS; if the request fails,
+    or if the catalogue does not reach both ends of the data, stage B stops:
+    it never continues without an earthquake mask.
+    """
+    longest = 86400 * EQ_DAYS_PER_MAG * (9.5 - EQ_MINMAG)
+    if CATALOG.is_file():
+        catalog, source = read_events(str(CATALOG), format="QUAKEML"), CATALOG.name
+    else:
+        from obspy.clients.fdsn import Client
+
+        print(f"{CATALOG} not found: requesting the events from the USGS",
+              file=sys.stderr, flush=True)  # fmt: skip
+        try:
+            catalog = Client("USGS").get_events(
+                starttime=first - longest, endtime=last, minmagnitude=EQ_MINMAG
+            )
+        except Exception as exc:
+            raise SystemExit(
+                f"no earthquake catalogue: {CATALOG} is missing and the USGS request "
+                f"failed ({exc!r}); run fetch_catalog.py"
+            ) from exc
+        source = "USGS request (not saved)"
+    spans = cleaning.earthquake_spans(catalog, EQ_MINMAG, EQ_DAYS_PER_MAG)
+    origins = [e.preferred_origin() or (e.origins or [None])[0] for e in catalog]
+    times = sorted(o.time for o in origins if o is not None)
+    record = {"catalog": source, "catalog_events": len(catalog),
+              "catalog_first_event": str(times[0]) if times else None,
+              "catalog_last_event": str(times[-1]) if times else None,
+              "earthquake_spans": len(spans)}  # fmt: skip
+    margin = CATALOG_MARGIN_D * 86400
+    if last - first >= margin and not (
+        times and times[0] <= first + margin and times[-1] >= last - margin
+    ):
+        raise SystemExit(
+            f"the earthquake catalogue ({source}: {len(catalog)} events, "
+            f"{record['catalog_first_event']} to {record['catalog_last_event']}) does not "
+            f"cover the data ({first} to {last}): set CATALOG_SPAN and run fetch_catalog.py"
+        )
+    return spans, record
 
 
 def main():
@@ -195,11 +254,7 @@ def main():
     if not segments:
         raise SystemExit(f"{station}: no usable segments")
     first, last = segments[0][0].stats.starttime, segments[-1][0].stats.endtime
-    eqs = tiskit.TimeSpans.from_eqs(
-        (first, last), minmag=EQ_MINMAG, days_per_magnitude=EQ_DAYS_PER_MAG,
-        eq_file=str(CATALOG), save_eq_file=False,
-    )  # fmt: skip
-    eq_spans = list(zip(eqs.start_times, eqs.end_times))
+    eq_spans, catalog_record = earthquake_mask(first, last)
     all_local, tilt_rows, glitch_rows, seg_info = [], [], [], []
     tilt_tried, tilt_failed, tilt_error, fallbacks = 0, 0, None, []
     for k, seg in enumerate(segments):
@@ -233,7 +288,7 @@ def main():
             )  # fmt: skip
         local = cleaning.sta_lta_spans(seg.select(channel=Z)[0])
         all_local += local
-        avoid = as_timespans(sorted(eq_spans + local))
+        avoid = as_timespans(eq_spans + local)
         print(f"  rotation + STA/LTA done {UTCDateTime() - clock:.0f} s", flush=True)
         cleaned = compy.remove_coherent_noise(
             seg, CLEAN_WINDOW_H, avoid_spans=avoid, cover_all=True, fallbacks=fallbacks
@@ -253,7 +308,8 @@ def main():
     (out_dir / "spans.json").write_text(json.dumps({
         "earthquakes": [[str(s), str(e)] for s, e in eq_spans],
         "local": [[str(s), str(e)] for s, e in all_local],
-        "rule": f"USGS M>={EQ_MINMAG}, {EQ_DAYS_PER_MAG} d per magnitude unit; STA/LTA 60/1800 s",
+        "rule": f"USGS M>={EQ_MINMAG}, {EQ_DAYS_PER_MAG} d per magnitude unit "
+                "(union of all events); STA/LTA 60/1800 s",
     }, indent=1))  # fmt: skip
     with open(out_dir / "tilt_hourly.csv", "w") as fh:
         fh.write("centre_utc,angle_deg,azimuth_deg,variance_reduction\n")
@@ -262,7 +318,9 @@ def main():
     (out_dir / "deglitch.json").write_text(json.dumps(glitch_rows, indent=1))
     summary = {"station": station, "segments": seg_info,
                "deglitch_applied": sum(r["applied"] for r in glitch_rows),
-               "deglitch_blocks": len(glitch_rows), "deglitch_enabled": DEGLITCH,
+               "deglitch_blocks": sum(r["strength"] is not None for r in glitch_rows),
+               "deglitch_untested": sum(r["strength"] is None for r in glitch_rows),
+               "deglitch_enabled": DEGLITCH, **catalog_record,
                "rotation_smoothing_h": ROT_SMOOTH_H, "clean_window_h": CLEAN_WINDOW_H,
                "tilt_hours_tried": tilt_tried, "tilt_hours_failed": tilt_failed,
                "tilt_first_error": tilt_error,

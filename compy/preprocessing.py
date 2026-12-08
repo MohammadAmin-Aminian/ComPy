@@ -15,6 +15,7 @@ import numpy as np
 import obspy
 import tiskitpy as tiskit
 
+from compy.cleaning import merge_spans
 from compy.numerics import positive
 from compy.streams import split_stream
 
@@ -199,7 +200,10 @@ def remove_coherent_noise(
         )
         t0, t1 = window[0].stats.starttime, window[0].stats.endtime
         # Clip spans to this window: TiSKitPy rejects spans crossing its edges.
-        inside = [(max(a, t0), min(b, t1)) for a, b in spans if a < t1 and b > t0]
+        # Merged here: TiSKitPy shortens a span that contains a later, shorter one.
+        inside = merge_spans(
+            (max(a, t0), min(b, t1)) for a, b in spans if a < t1 and b > t0
+        )
         attempts = [{"avoid_spans": tiskit.TimeSpans(spans=inside)}] if inside else []
         attempts.append({})  # fall back to TiSKitPy's z-score window rejection
         z = error = None

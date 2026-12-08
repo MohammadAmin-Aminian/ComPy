@@ -25,15 +25,14 @@ import compy.cleaning as cleaning
 
 
 def earthquake_spans(start, end, minmag, days_per_magnitude):
-    from tiskitpy import TimeSpans
+    """Spans to avoid after earthquakes (USGS catalogue), as their union."""
+    from obspy.clients.fdsn import Client
 
-    spans = TimeSpans.from_eqs(
-        (start, end),
-        minmag=minmag,
-        days_per_magnitude=days_per_magnitude,
-        save_eq_file=False,
+    longest = 86400 * days_per_magnitude * (9.5 - minmag)  # span of an M 9.5
+    catalog = Client("USGS").get_events(
+        starttime=start - longest, endtime=end, minmagnitude=minmag
     )
-    return list(zip(spans.start_times, spans.end_times))
+    return cleaning.earthquake_spans(catalog, minmag, days_per_magnitude)
 
 
 def remove_unattended(stream, args, eq_spans):
@@ -81,8 +80,9 @@ def remove_interactive(stream, args):
     if args.clip is None:
         raise SystemExit("--interactive needs --clip LOW HIGH")
     z = stream.select(component="Z")[0]
-    spans = TimeSpans.from_eqs((z.stats.starttime, z.stats.endtime), minmag=args.minmag,
-                               days_per_magnitude=0.5, save_eq_file=False)  # fmt: skip
+    spans = TimeSpans(
+        spans=earthquake_spans(z.stats.starttime, z.stats.endtime, args.minmag, 0.5)
+    )
     transient = PeriodicTransient(
         "periodic", args.period, args.period_step, args.clip, z.stats.starttime
     )

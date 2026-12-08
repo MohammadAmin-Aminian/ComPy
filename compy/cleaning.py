@@ -10,7 +10,11 @@ They follow Aminian et al. (2025, section 4.1) without interactive steps:
   hourly TiSKitPy angles, smoothed and interpolated per sample so no steps
   are introduced at window boundaries.
 * :func:`sta_lta_spans`: local-event time spans from a recursive STA/LTA.
+* :func:`earthquake_spans` / :func:`merge_spans`: the time spans to avoid
+  after earthquakes, as a union that does not depend on the catalogue order.
 """
+
+import warnings
 
 from dataclasses import dataclass
 
@@ -98,7 +102,9 @@ def periodic_template(
         denom = a - 2 * b + c
         if denom < 0:
             best += 0.5 * period_step * (a - c) / denom
-    index = np.minimum((np.mod(t - t[0], best) / best * n_bins).astype(int), n_bins - 1)
+    # Nearest template sample, so that bin i is centred on phase i * delta as
+    # PeriodicTemplate.evaluate assumes (truncation shifted it by half a sample).
+    index = np.rint(np.mod(t - t[0], best) / best * n_bins).astype(int) % n_bins
     order = np.argsort(index, kind="stable")
     groups = np.split(x[order], np.cumsum(np.bincount(index, minlength=n_bins))[:-1])
     template = np.array([np.median(g) if len(g) else 0.0 for g in groups])
@@ -207,9 +213,10 @@ def sta_lta_spans(
         off (float): Trigger-off ratio.
         pad_s (tuple): Seconds added before and after each trigger.
         band (tuple): Band-pass corners [Hz] applied before triggering. The
-            default stays above the microseism and infragravity bands, where
-            sea-state changes would trigger (tested on RR52: 0.02–0.2 Hz
-            flagged 10 % of the record, 0.1–0.5 Hz about 1 %).
+            default stays above the infragravity band and the primary
+            microseism (it lies in the secondary-microseism band); a band
+            that reaches lower triggers on sea-state changes (tested on RR52:
+            0.02–0.2 Hz flagged 10 % of the record, 0.1–0.5 Hz about 1 %).
 
     Returns:
         list of tuple: (start, end) UTCDateTime spans.
@@ -229,3 +236,62 @@ def sta_lta_spans(
         else:
             spans.append((start, end))
     return spans
+
+
+def merge_spans(spans):
+    """Union of time spans: sorted pairs, overlapping or touching ones merged.
+
+    TiSKitPy 2.x combines two overlapping spans by keeping the end of the one
+    that starts later, so a short span inside a long one cuts the long one
+    short. Spans merged here are sorted and disjoint, and TiSKitPy leaves
+    such spans unchanged.
+
+    Args:
+        spans (iterable of tuple): (start, end) pairs (UTCDateTime or numbers).
+
+    Returns:
+        list of tuple: (start, end) pairs in time order, none overlapping.
+    """
+    merged = []
+    for start, end in sorted((start, end) for start, end in spans):
+        if merged and start <= merged[-1][1]:
+            if end > merged[-1][1]:
+                merged[-1] = (merged[-1][0], end)
+        else:
+            merged.append((start, end))
+    return merged
+
+
+def earthquake_spans(catalog, minmag=5.85, days_per_magnitude=1.5):
+    """Time spans to avoid after the earthquakes of a catalogue.
+
+    An event of magnitude M above ``minmag`` gives the span from its origin
+    time to ``days_per_magnitude * (M - minmag)`` days later (Deen et al.
+    2017; the rule of TiSKitPy's ``TimeSpans.from_eqs``). The spans are
+    returned as their union (:func:`merge_spans`): the result does not depend
+    on the order of the catalogue, and an aftershock does not shorten the
+    span of its mainshock.
+
+    Args:
+        catalog (obspy Catalog): Events with an origin time and a magnitude.
+        minmag (float): Magnitude at which the span length is zero.
+        days_per_magnitude (float): Days per magnitude unit above ``minmag``.
+
+    Returns:
+        list of tuple: (start, end) UTCDateTime pairs in time order.
+    """
+    spans, skipped = [], 0
+    for event in catalog:
+        magnitude = event.preferred_magnitude() or (event.magnitudes or [None])[0]
+        origin = event.preferred_origin() or (event.origins or [None])[0]
+        if magnitude is None or magnitude.mag is None or origin is None:
+            skipped += 1
+            continue
+        length = (magnitude.mag - minmag) * 86400.0 * days_per_magnitude
+        if length > 0:
+            spans.append((origin.time, origin.time + length))
+    if skipped:
+        warnings.warn(
+            f"{skipped} catalogue events without an origin or a magnitude were ignored"
+        )
+    return merge_spans(spans)
