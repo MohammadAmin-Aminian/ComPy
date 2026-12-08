@@ -144,6 +144,9 @@ python -m pip install "seafloor-compy[pressure,groups] @ https://github.com/Moha
 
 The wheel holds the packages and the commands. The network pipeline
 (`pipeline/`) and the examples are scripts of the repository and need the clone.
+So do four review tools of `compy_pressure`, which read their policy and source
+lists from `pressure/docs/` by default: the quality review, the coverage plan,
+the microseism campaign and the approved noise model.
 
 ## Quick start
 

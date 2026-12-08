@@ -10,6 +10,10 @@ history in [history/VALIDATION_1.2.1.md](history/VALIDATION_1.2.1.md).
 `MPLBACKEND=Agg python -m pytest -q`, from a clone installed with
 `.[dev,pressure,groups]`: 1337 tests passed on 8 December 2026
 (Python 3.12, macOS).
+With the wheel installed in an empty environment and the package sources removed
+from the clone, 1317 of them pass; the other 20 need files that only the clone
+holds (the policy and source lists of `pressure/docs/`, or the source files
+themselves).
 The tests use synthetic or small stored data; no test needs a waveform archive.
 CI runs the suite on Linux (Python 3.10 to 3.13) and on macOS (Python 3.12),
 checks lint and format with the pinned ruff, builds the wheel, uses it outside
