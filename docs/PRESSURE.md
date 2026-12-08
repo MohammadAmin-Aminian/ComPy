@@ -10,7 +10,7 @@ its 846-channel campaign are not distributed with ComPy.
 | Where | What |
 |---|---|
 | `compy_pressure/` | the package (installed with ComPy) |
-| `pressure/tests/` | its 503 tests, run by ComPy's `pytest` |
+| `pressure/tests/` | its 568 tests, run by ComPy's `pytest` |
 | `pressure/scripts/` | PressureQC's run and review scripts |
 | `pressure/docs/` | PressureQC's methods, validation notes, reviews, policies and their data; the results report is [`pressure/docs/REPORT.md`](../pressure/docs/REPORT.md) |
 | [`pressure/README.md`](../pressure/README.md) | what the folder holds and how to run it |

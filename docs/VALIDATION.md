@@ -8,7 +8,7 @@ history in [history/VALIDATION_1.2.1.md](history/VALIDATION_1.2.1.md).
 ## Automated tests
 
 `MPLBACKEND=Agg python -m pytest -q`, from a clone installed with
-`.[dev,pressure,groups]`: 1113 tests passed on 7 December 2026
+`.[dev,pressure,groups]`: 1337 tests passed on 8 December 2026
 (Python 3.12, macOS).
 The tests use synthetic or small stored data; no test needs a waveform archive.
 CI runs the suite on Linux (Python 3.10 to 3.13) and on macOS (Python 3.12),

@@ -1,8 +1,10 @@
 # Changelog
 
-## 1.3.5.1 — 2026-12-07
+## 1.3.5.1 — 2026-12-08
 
-Corrections and documentation. No stored result of an earlier release was recomputed.
+Corrections and documentation. The whole code was read line by line before this release; the defects found are
+corrected, each code defect with a test. "Check before upgrading" lists every change after which the same command on
+the same data can give another result. No stored result of an earlier release was recomputed.
 
 ### Check before upgrading
 
@@ -22,10 +24,131 @@ Corrections and documentation. No stored result of an earlier release was recomp
   left out. A floor label that the fit has not seen gets the mean of the constrained floors only, and
   `atlas.swell.depth_of_loss_m` returns NaN for a NaN loss (before, an error).
 - `pipeline/b_clean.py` ends with an error, after writing its outputs, when the tilt estimate failed in every hour it tried.
+- Stage B: the earthquake mask is the union of the spans of all events (`compy.cleaning.earthquake_spans`,
+  `merge_spans`). Before, an event whose span ended inside the span of an earlier, larger event ended that span early,
+  so windows inside a large earthquake's span were kept; local-event spans inside an earthquake span did the same in
+  `compy.preprocessing.remove_coherent_noise`. Stage B and C outputs change for a record with overlapping spans.
+- Stage B deglitching: a tail shorter than 3 d is treated with the block before it (before, the last days of a segment
+  were not treated); a segment shorter than 3 d is reported as not tested (`deglitch_untested` in `summary.json`, and
+  `deglitch_blocks` counts tested blocks only). The periodic-glitch template is no longer shifted by half a sample.
+- Stage B stops when the earthquake catalogue is missing and cannot be requested from the USGS, or when it does not
+  reach within 30 d of both ends of the data (before, it went on with whatever spans it got). `summary.json` records the
+  catalogue.
+- `compy.inversion.dram` and `compy.inversion.propagator`: no overflow for a deep layer stack in shallow water. Before,
+  in water shallower than a few hundred metres, models whose half-space lay deeper than about 350/k (26 km at 300 m of
+  water, 9 km at 100 m) gave a compliance of 0 or an error and were silently dropped by the samplers. Finite results are
+  bit-identical, so deep-water stations do not change; shelf stations of an archive inversion change if rerun (not
+  recomputed here). A compliance that is not positive is refused.
+- `compy.cleaning.periodic_template` builds the template from the unclipped data (the 6-MAD clip is kept for the period
+  search only), so a glitch larger than about 6 MAD is removed whole instead of being cut. Only stage B with
+  `DEGLITCH=True` and example 1 change, in blocks with such glitches: the stored YV run (the only one with `DEGLITCH`)
+  was not recomputed; its cleaned traces, `template_rms` and all compliance and inversion results downstream would
+  change where glitches exceed 6 MAD.
+- Exclusive gate: a bin that no accepted window kept has compliance NaN (before, the gravity term alone);
+  `ComplianceResult.to_csv` leaves such bins out with a warning. Stages E and G leave out a monthly stack with a NaN
+  bin; the stage C summary (`median_relative_uncertainty`, median coherence and phase) and its leak-factor fit use only
+  measured bins; `compy-invert` leaves such bins of a stage C `.npz` out and prints their number (before, it stopped
+  with "eta must be finite and positive"). The default inclusive gate is unchanged.
+- `estimate_compliance` and `calculate_compliance`: `uncertainty_theory` is the error of the measured part only, as in
+  `stacked_compliance`; it is smaller by eta/measured (about 1.1 above 15 mHz, 1.2 to 2.5 at 5-7 mHz, more below).
+- Stage C `run_gain`: when the 0.9 stack is valid with fewer than 500 windows and the 0.8 attempt fails, the 0.9 stack
+  is returned (before, no result), so such stations get a compliance file for that gain.
+- Stage C `--end`: the epoch `compy` gain needs at least three calibration events before the end (`EPOCH_MIN_EVENTS`);
+  with fewer the epoch falls back to the PressureQC or nominal gain and a line is printed. New summary key `epoch_gain`.
+  A rerun of a stable-epoch result that had one or two events writes no `compy` epoch file.
+- `pipeline/f_figures.py`: `gain_sampled` of `stations.json` and `table1.csv` uses the gain of the inverted stage C
+  result (before, the Rayleigh gain or 1), which changes stations inverted on the PressureQC gain. `n_windows` and the
+  500-window minimum use the inverted result, so a station whose `compy` result has fewer than 500 windows is now
+  rejected.
+- `compy-invert --band` on a stage C `.npz` keeps the measured bootstrap covariance whenever the selected bins lie
+  inside the measured frequencies (before, a band typed with fewer digits lost it); a band beyond them falls back to the
+  default covariance with a warning.
+- `minimum_structure.crawford_thin_layers` moves the nearest growth edge onto each interface of the reference, so each
+  thin layer takes the Vp and density of the one layer it lies in (edges now hold the interfaces, e.g. 500 m instead of
+  474.4 m). The minimum-structure results of the YV table in `docs/ALTERNATIVE_INVERSIONS.md` change if rerun (not
+  rerun).
+- `invert_occam` bounds Vs by Vp/sqrt(2) (before, 0.98 Vp, which allowed a negative bulk modulus); new keys
+  `target_chi2`, `reached_target`. The Occam cross-check of `examples/deep_crust_inversion.py` changes (chi2 13.64/16 to
+  12.13/16, largest Vs change 418 m/s), and so does its curve in `examples/plot_deep_posterior.py`.
+- `rayleigh_calibration` with `tilt_method='tiskitpy'`: quiet intervals at about 6-10 degrees of oblique tilt are no
+  longer refused as "Invalid CleanRotator projection" (norm tolerance 1e-3). Accepted events are unchanged, but a
+  station median can change, or a gain appear, at stations with such tilts.
+- Atlas day screen: a band's same-day peer median uses only peers whose usable band covers that band, and only they
+  count towards `min_peers`; with too few, a deep gauge falls back to the 30 dB self test and a shallow gauge is not
+  tested. A rebuilt atlas differs in `screen_days.csv`, `screen_days_summary.csv` and the screened products of gauges
+  with blind peers.
+- `atlas.native.process_channel` decides the location code over all chunks of a call: windows of chunks that hold only
+  another code are left out (`windows_other_location`), and several codes without the seed id's raise the `ValueError`
+  even across chunks. The 1-Hz branch divides out the high-pass correctly: levels rise by 1.2e-4 dB at 1260 s, under
+  1e-5 dB below 1000 s.
+- Atlas: a blank or text `pa_units` cell no longer passes the unit check (channel removed, "StationXML input units not
+  pressure"). In `atlas.classify` short sensor and brand keys must not follow a letter ("precision" no longer matches
+  "sio"). The stored builds give the same result.
+- `atlas.thresholds.best_split_groups` and `split_by_period` leave out gauges without a group, with a warning (before,
+  they entered the threshold but not its interval). `atlas.groups.order_groups_by_depth` leaves gauges without a depth
+  out of the medians (before, their group was numbered deepest); a group with no depth is an error.
+- `atlas.swell.fit_wave_plus_floor(free_slope=True)`: `threshold_loss_db` is (surface - mean floor) / slope, and NaN for
+  a slope that is not positive; it grows by 1/slope against 1.3.5.0. The fixed-slope default is unchanged.
+- `compy_pressure.tilt`: a 1 Hz trace off the whole-second grid by more than 1 ms is interpolated onto it (before,
+  dropped silently), so tilt PPSDs can gain days. `tilt/summary.json` carries a fingerprint; summaries without one are
+  recomputed once on the next `compy-pressure-tilt` run.
+- `archive.discover_waveforms(seed_ids=...)` also finds a file named with location 00 whose header has a blank location,
+  when the blank id is asked. The `ppsd` module command and calls without records gain such channels (before, skipped or
+  `FileNotFoundError`).
+- Nearby test: a day is common to two stations only if both cover at least `minimum_daily_coverage_hours` (12 h) at the
+  same time. Common days, the daily, frequency and pair tables, `nearby_median_difference_db` and possibly the status
+  change for gauges with partial days at different hours.
+- `compy-pressure-approved-noise-model` leaves out windows of constant data (a bin below the PPSD floor) with a warning;
+  a range of only such windows stops with the existing error (before, a model at about -3077 dB).
+- `compy.anomaly`: the common-mode permutation test shuffles stations in sorted order (an unsorted caller can see p move
+  by Monte Carlo noise); the `monthly_drift` slope is fitted on calendar months (with a gap the rate was inflated, 1.58
+  %/month for a true 1 %); `Changepoint.index` points into the caller's arrays when NaN samples precede the step
+  (before, off by one per NaN).
+- `local_p_check`: an event is not screened out by its own entry in `--screening-catalog`. A band's polarity is 0 when
+  the onset difference turns the phase by more than `polarity_tolerance_deg` (`polarity_timing_limited`) or when the
+  phase resultant is below 0.5 (`phase_resultant`). Stored polarity counts and majorities change on rerun; gains and
+  outcomes do not.
+- `local_p_check` without `--water-depth` uses the depth and position of the vertical epoch that covers the event; an
+  event whose epoch has no depth is rejected (`no_water_depth_for_epoch`). Identical when all epochs share one position
+  and depth.
+- Microseism diagnostic: a UTC day with fewer than 12 windows cannot pass the Saikia daily reference (it stays in the
+  daily table). `selected_days`, the selected stack and station-day totals can change for stations without about 24
+  windows a day.
+- Coverage plans: the sample rate is compared per epoch (a rate change at an epoch boundary no longer blocks every
+  epoch); an interrupted product with no finished chunk covers nothing; relative registry cells resolve against the
+  source root; an interval that holds no PSD window is a sub-window remainder (before, a supplement that failed, and
+  `ok=False` on every rerun).
+- Coverage supplements that start at a product's end start at its last window + step, so a merged PPSD has the windows
+  of one computation over all data (1-2 more windows per boundary). Supplement task ids change, so a campaign recomputes
+  them once.
+- `coverage_channels.csv` has the `check_*` columns whenever any channel has checks (before, missing when the first
+  channel was a seismometer). `quality_review` sorts conflict issues, so rows with two or more conflicts get a new,
+  stable `evidence_fingerprint`; a decisions file made against such a row must be remade.
+- `table_audit.method_disagreement` also compares the local-P and peer-offset multipliers: on the shipped table the
+  count rises from 61 to 74.
+- Legacy `plot_psd_windows`, `plot_psd_windows_processing_stages`, `plot_coherogram`, `plot_coherogram_thresholds` no
+  longer taper each window before Welch: vertical PSDs rise by about 3.3 to 4.3 dB (now level with pressure and the
+  Peterson models), the coherogram shading against -170 dB and 25 dB moves with them, and coherence changes slightly.
+- Legacy `plot_autocorrelation` returns Neff with Gelman's truncation for every layer (white noise of 2000 draws: about
+  1800-1930, before about 100). Legacy `plot_inversion_density` builds its heat map only from draws after burn-in.
+- `Posterior.save` and `InversionResult.save` keep the whole stem: `site.v1` writes `site.v1.npz` and `site.v1.json`
+  (before, `site.npz`, overwritten by the next dotted run); `run.npz` gives `run_profile.csv`. The same holds for
+  `LiteratureMCMCResult.save` and for the figure of `compy-invert` (`XE.CC05_auto.png`; before, `XE.png`). Earlier
+  dotted outputs are not renamed.
+- `examples/1_Transients_EQ.py --interactive` uses `--days-per-magnitude` (default 1.5, as stage B) instead of 0.5 d, so
+  its earthquake spans are three times longer; `--no-eqs` skips the USGS query there too.
+- New keys only, existing values unchanged: `complete` in stage A QC files; `windows_other_location` in native product
+  meta and in `compy-pressure-atlas native` status rows; `common_day` and `partial_reference_set_days` in nearby
+  `comparison.json`; coherence noise levels in paired `comparison.json`; `catalogue_excluded_counts` and
+  `vertical_epoch_water_depths_m` in local-P `summary.json` (`events_file` is null when no event row was written);
+  `master_epochs_without_ppsd_or_evidence` in `review.json`.
 
 ### New
 
 - `examples/8_Young_ORCA_real_data.py`: from open FDSN data (XE.CC05, 39 days) to a Vs profile.
+- `examples/notebooks/ComPy_raw_to_profile.ipynb`: the same run step by step, with a figure and a check at each step,
+  then the comparison with published studies, the bias test, the effect of settings, the use across an archive and the
+  screening of pressure gauges. Its outputs are stored.
 - `ComplianceResult.to_csv` writes the curve of the gate band as the CSV that `compy-invert` reads.
 - `compy-invert --allow-vs-decrease` drops the rule that Vs never decreases with depth.
 
@@ -39,6 +162,24 @@ Corrections and documentation. No stored result of an earlier release was recomp
 - The "no valid prior draw" error says that the ordering rule may admit no model and how to drop it.
 - Documented: the resolution bias of the stacked estimate (docs/INVERSION.md) and the comparison with two published
   studies (docs/VALIDATION.md). The comment on the gain prior no longer calls its two estimates independent.
+- `invert_compliance` and `invert_compliance_broad_bounds` with explicit `vs_bounds` and no `initial_state` raise
+  `ValueError` when the starting model lies outside the bounds (before, a chain frozen at the start with acceptance 0).
+- `water_layer.gain_bias` warns when a model bin is past the resonance guard that `rayleigh_calibration` refuses.
+- `compy_pressure.tilt`: a vertical epoch that overlaps more than one horizontal epoch gives a warning and is listed
+  under `unused_horizontal_epochs` in `_workflow/tilt.json`.
+- `ppsd.response_handling` warns, naming the channel and the ratio, when the response at the sensitivity frequency
+  differs from the declared sensitivity by more than 5 %.
+- `network.run_stage`: pressure channels in multiples of the pascal (hPa, kPa, mbar, dbar, psi ...) are printed and
+  listed under `unsupported_pressure_units`; they are still not processed.
+- `anomaly`: a phase residual with unknown `n_averages` says that 1e4 was assumed and that the significance may be too
+  high (`n_averages_assumed`), with a warning.
+- `microseism_campaign.run_station` warns when `start`, `days`, `master_dir` or `data_dir` are given but a saved paired
+  run is reused, and points to `--fresh-pair`.
+- `diagnostics.error_budget` warns with fewer than 3 monthly stacks and returns `months_available`; the confidence and
+  multistation figures then say "no monthly term".
+- `examples/0_Download_data.py` stops with an error naming the channels and first gaps when the interval has a gap or
+  overlap (before, traces entirely NaN). `examples/2_Rotation.py` prints the span left out when the input is not a whole
+  number of windows.
 
 ### Fixes
 
@@ -55,6 +196,57 @@ Corrections and documentation. No stored result of an earlier release was recomp
 - Dependence analysis: missing labels and non-finite values are left out with a warning instead of emptying a table; a NaN score
   is no longer an improvement in `forward_selection`; the permutation test counts ties; `plot_skill_by_period` leaves untested
   periods blank and works with one period. `find_swell_peak` has an optional `reach_s`.
+- `pipeline/run_inversions.py`: the station lock is an `flock` released by the system, so a leftover lock file no longer
+  blocks a station; stations held by another queue and failed inversions are listed and retried by the next call, and a
+  station that another queue just finished is not redone; `ready()` waits for a stage C rerun instead of inverting the
+  old summary. Reruns after an interrupted queue can therefore invert more stations.
+- Stage A: a chunk that stopped part-way is marked `"complete": false`; `a_fast.py` and `a_download.py` redo its days on
+  a rerun (before, the station was marked done with days missing), and `run_bdc.py` does not start later stages for it.
+- `pipeline/f_figures.py`: Fig. 3 shades the stored band of the reference station's result; the Fig. 8 frequency axis
+  and the Fig. 7 compliance axis grow to show every inverted bin (shallow stations).
+- `station_starting_model` fills the deepest row for RR28, RR29, RR34, RR36 and RR38 with the deepest Vs (before, 0
+  m/s).
+- `rayleigh_calibration`: the title of panel b of the comparison figure shows the station gain (median of event gains)
+  or "unresolved"; the dashed curve's legend gives the gain it uses.
+- `nearby_test.run_nearby_test` and `infragravity_test.run_infragravity_test`: a target or epoch that fails is skipped
+  with a printed line, the others are saved, and the first error is then raised. A single-target call raises as before.
+- `anomaly.to_markdown` escapes `|` in the text, so rows with `|Z/P|` keep their columns. `compy-pressure-tilt` reads
+  daily `NET.STA.LOC.CHA.YYYYMMDD.mseed` files (before, every triplet failed).
+- `group_noise_model`: heat maps with no group of 3 stations are drawn empty instead of raising; depth labels not in
+  `DEPTH_ORDER` form their own groups instead of being dropped (a table of only such labels no longer divides by zero).
+- `microseism_compare.markdown_report` builds its sentences from the rows: without RR52 or a C07W difference those
+  clauses are left out (before, `StopIteration`), the RR52 sentence gives the network median, and a single phase family
+  is not called a split.
+- `table_audit`: the network gain summary says "rise with depth" for a positive coefficient.
+  `audit_plots.plot_infragravity_residuals` draws every basin with data and no longer raises when the four main ones are
+  absent.
+- Legacy spectra figures: the PSD and coherence images run forward in time; axes say "Squared coherence"; stage labels
+  follow the order of stage B; the pressure panel of `plot_spectrogram` is "BDH", its colour bars carry units, each
+  channel uses its own sampling rate; `plot_transfer_function` says P/Z.
+- Legacy spectra figures: `plot_psd_processing_stages` runs with current SciPy/ObsPy;
+  `plot_psd_windows_processing_stages` works with fewer than 51 windows and warns when windows are dropped;
+  `plot_coherence_windows` gives a clear error when a window is shorter than `nseg`.
+- Legacy figures in `compy.plotting.spectra` and `compy.plotting.inversion` no longer change the session: colour maps
+  are set per image and font sizes inside `rc_context`; `plot_inversion_density` no longer draws bars into the caller's
+  axes.
+- `diagnostics.plot_window_levels` shows the exact percent change (+30 % instead of +26.2 %); `plot_periodicity` plots
+  the quantity named by `value` or raises; `plot_tilt`'s colour bar says "Windows".
+- `diagnostics.plot_phase_diagnostic` names the stations it leaves out and widens the bias axis to show every range;
+  `plot_compliance_stability` keeps a month with one NaN bin and its legend says what the bar measures.
+- `auto.station_figure`: the default depth range reaches the deepest allowed Moho below the seafloor (`moho_bounds[1]` +
+  `sediment_max` + 500 m; before, 2000 m shallower with the default).
+- Legacy `plot_inversion_summary` draws instead of always crashing; `plot_inversion`, `plot_inversion_with_start` and
+  `plot_inversion_density` work with fewer than 1000 draws and raise a clear error when no model is below the threshold;
+  `plot_inversion_density_all` works on Matplotlib 3.9 and later.
+- Legacy serpentinization figures: the band is the plotted Vs band mapped through `serpentinization()` (2.5 times wider
+  than before), axes are labelled in m/s and m, and the fresh-peridotite line is at 4200 m/s (before, 4500 m/s, also in
+  `plot_publication_figure`). Empty depth rows of the density figures are 0 and the colour bar says "Relative
+  probability".
+- `examples/5_Pressure_QC.py` takes `COMPY_PRESSURE_INVENTORY_DIR` and stops with a usage message when no inventory
+  folder is given (before, a traceback). `examples/plot_deep_posterior.py` no longer uses the deprecated shim.
+- `pipeline/fetch_catalog.py --help` prints the help and exits (before, it started the download). The message of
+  `compy_pressure.rayleigh_dispersion` for a missing `disba` no longer names an extra that does not exist; the install
+  lines of four pages of `pressure/docs` no longer name such extras either.
 
 ### Documentation, packaging and tests
 
@@ -68,6 +260,35 @@ Corrections and documentation. No stored result of an earlier release was recomp
 - CI also runs on macOS and runs the end-to-end example. The development status is "Beta". The source distribution no longer
   holds `docs/images`, `docs/results` and the figures of `pressure/`.
 - New tests in `tests/test_fixes_1_3_5_1.py` and `tests/test_new_user_1_3_5_1.py`.
+- Docstrings say what the code does: the free-air constant of releases before 1.2.0 in
+  `legacy_wave_attraction_correction` (also in the user guide), the lowest-pole default of `response_check`, the model
+  cut at `max_depth` in `dram`, the bounds of `metropolis`, class edges in `atlas.dependence`, skipped networks in
+  `atlas.groups`.
+- `pipeline/README.md` and stage E give the gain prior of the default inversion (Gaussian 5 %, 20 % for the nominal
+  response); the ±15 % and 0.6-1.4 bounds belong to the 1.2.x variants. `docs/INVERSION.md` gives the block length of
+  the slow terms.
+- `docs/PRESSURE.md`: station gains include accepted Mw 6-7 events. The tilt module says that tilt PPSDs of non-L bands
+  read 1 to 6 dB low between 2.5 and 4 s. The local-P method page states how many band gains rest on less than one
+  resolution cell.
+- `docs/ALTERNATIVE_INVERSIONS.md` says that its minimum-structure column and the Occam comparison were computed with an
+  earlier release; `pressure/docs/rayleigh_paper_figure.md` that its stored figures show the older title. The anomaly
+  module states the null of its synchronous-step significance; `examples/README.md` gives the run time of example 4.
+- Tests that could not fail now can: relative tolerances in place of absolute ones that passed a wrong answer, expected
+  values not taken from the function under test, inputs that reach the branch the test is named after (atlas band rule,
+  leak-corner correction, gravity limits, pressure tests); a missing `disba` is an error, not a skip; one test no longer
+  needs numpy 2.
+- Eight public functions that no test ran have a test with an independent answer
+  (`tests/test_review_untested_public.py`). New tests for the stage B spans, the shallow-water forward model and each
+  corrected module.
+- README, user guide and method pages state what the code does: the clipping rule of stage A, the README block of step 3
+  (earthquake and local-event spans merged, as in stage B), the coherence thresholds of stage C, the bootstrap
+  covariance of the default inversion, `compy-invert` under `compy.inversion.cli`, the station-service request made
+  when no water depth is given, the tilt term and the chain starts in `docs/INVERSION.md`, the gauge counts behind the
+  group models in `docs/PRESSURE_ATLAS.md`, and which atlas build each kH value of `docs/COMPLIANCE_BAND.md` comes from.
+- `welch_averages` says that it uses the large-number limit of Welch's formula: the count is 1.3 % low for the four
+  segments of a default window, so the Bendat and Piersol error is 0.7 % too large (the safe side). The value is
+  unchanged.
+
 
 ## 1.3.5.0 — 2026-12-04
 
