@@ -12,7 +12,7 @@ Figure                             Reveals
 :func:`plot_coherogram`            when Z-P coherence (compliance) or Z-H (tilt)
                                    dominates; coherence drops after events
 :func:`plot_compliance_confidence` the error budget: formal B&P vs month-to-month
-                                   scatter vs model floor
+                                   scatter vs an illustrative floor
 :func:`plot_compliance_stability`  steps, drifts and seasonal changes of compliance
 :func:`plot_tilt`                  tilt orientation/strength vs time and tide
 :func:`plot_noise_models`          PSD levels against Peterson / Webb references
@@ -32,6 +32,7 @@ one blue ramp for magnitude, blue <-> red through grey for signed deviations.
 
 from __future__ import annotations
 
+import warnings
 from datetime import datetime, timezone
 
 import matplotlib.dates as mdates
@@ -162,19 +163,32 @@ def error_budget(s, *, floor_rel=0.01, shrinkage=0.5, min_windows=30):
     ``random`` is the Bendat & Piersol error, ``months`` the standard error
     of the monthly stacks (their covariance divided by their number, shrunk
     to its diagonal by ``shrinkage`` as in ``ComplianceData.build``),
-    ``floor`` the relative model floor and ``total`` their quadrature sum.
+    ``floor`` a per-bin floor ``floor_rel * eta`` and ``total`` their
+    quadrature sum. The floor is illustrative: 1 % is the floor of the
+    ComPy 1.2.x inversion; the default 1.3 inversion
+    (``compy.inversion.auto.compliance_data``) has none (docs/INVERSION.md).
+
+    With fewer than 3 monthly stacks of ``min_windows`` windows the monthly
+    term cannot be estimated: ``months`` is then zero, ``months_available``
+    is False and a warning is issued, so ``total`` leaves that term out.
     """
     sel = s.in_band
     eta = s.compliance[sel]
     out = {"freqs": s.freqs[sel], "eta": eta, "random": s.uncertainty[sel],
            "floor": floor_rel * eta}  # fmt: skip
     _, _, months = s.monthly_matrix(min_windows)
+    out["months_available"] = len(months) >= 3
     if len(months) >= 3:
         c = np.cov(months, rowvar=False) / len(months)
         c = (1 - shrinkage) * c + shrinkage * np.diag(np.diag(c))
         out["months"] = np.sqrt(np.diag(c))
         out["month_curves"] = months
     else:
+        warnings.warn(
+            f"{getattr(s, 'station', 'station')}: {len(months)} monthly stacks with >= {min_windows} windows; "
+            "the monthly term is left out of the total error",
+            stacklevel=2,
+        )
         out["months"] = np.zeros_like(eta)
     out["total"] = np.sqrt(out["random"] ** 2 + out["months"] ** 2 + out["floor"] ** 2)
     return out
@@ -184,10 +198,19 @@ def plot_compliance_confidence(s, *, floor_rel=0.01, title=None):
     """Compliance with nested confidence bands and its error budget.
 
     Purpose: shows how small the formal (Bendat & Piersol) error is next to
-    the month-to-month scatter and the 1 % model floor that the inversion
-    adds, and whether monthly stacks stay inside the total band.
+    the month-to-month scatter and an illustrative per-bin floor
+    (``floor_rel``; 1 % as in the ComPy 1.2.x inversion, while the default
+    1.3 inversion, ``compy.inversion.auto.compliance_data``, has no floor;
+    see docs/INVERSION.md), and whether monthly stacks stay inside the total
+    band. This is not the error model of the 1.3 inversion. With fewer than
+    3 monthly stacks the monthly term is left out and the legend says so.
     """
     b = error_budget(s, floor_rel=floor_rel)
+    parts = (
+        "random + months + floor"
+        if b["months_available"]
+        else "random + floor; no monthly term"
+    )
     f, eta = b["freqs"], b["eta"]
     fig, (ax, ax2) = plt.subplots(2, 1, figsize=(7, 6.5), sharex=True,
                                   gridspec_kw={"height_ratios": [2, 1]},
@@ -197,7 +220,7 @@ def plot_compliance_confidence(s, *, floor_rel=0.01, title=None):
     ax.fill_between(f, eta - 2 * b["total"], eta + 2 * b["total"], color="#cde2fb",
                     label="±2σ total", lw=0)  # fmt: skip
     ax.fill_between(f, eta - b["total"], eta + b["total"], color="#86b6ef",
-                    label="±1σ total (random + months + floor)", lw=0)  # fmt: skip
+                    label=f"±1σ total ({parts})", lw=0)  # fmt: skip
     ax.fill_between(f, eta - b["random"], eta + b["random"], color="#1c5cab",
                     label="±1σ Bendat & Piersol", lw=0)  # fmt: skip
     ax.plot(f, eta, color=INK, lw=1.6, marker="o", ms=3, label="stacked compliance")
@@ -208,6 +231,8 @@ def plot_compliance_confidence(s, *, floor_rel=0.01, title=None):
                               ("months", CATEGORICAL[1], "monthly SEM"),
                               ("floor", CATEGORICAL[2], f"floor {100 * floor_rel:.0f} %"),
                               ("total", INK, "total")):  # fmt: skip
+        if key == "months" and not b["months_available"]:
+            continue  # not estimated: a line at zero would read as no scatter
         ax2.plot(f, 100 * b[key] / eta, color=color, lw=1.6 if key == "total" else 1.2,
                  marker="o", ms=3, label=label)  # fmt: skip
     ax2.set_xlabel("Frequency [Hz]", fontsize=9)
@@ -226,7 +251,10 @@ def plot_compliance_stability(s, *, min_windows=30, steps=None, title=None):
 
     Purpose: steps (sensor sensitivity changes), drifts and seasonal
     behaviour; frequency-dependent changes (a low-frequency-only change
-    points to tilt or the DPG leak, a flat one to gain).
+    points to tilt or the DPG leak, a flat one to gain). The bar on each
+    band mean is the s.d. of that month's deviation across the in-band bins
+    divided by sqrt(N): it shows how far the change varies with frequency
+    and is not a standard error (it is zero for a flat gain change).
 
     Args:
         s (StationProducts): Station products.
@@ -246,10 +274,13 @@ def plot_compliance_stability(s, *, min_windows=30, steps=None, title=None):
     ax.set_ylabel("Frequency [Hz]", fontsize=9)
     fig.colorbar(mesh, ax=ax, label="Month − full stack [%]", pad=0.01)
     x = np.arange(len(keys)) + 0.5
-    sem = 100 * np.array([np.nanstd(d / 100) for d in dev]) / np.sqrt(dev.shape[1])
+    # The bar is the spread of the deviation across bins / sqrt(N): a measure of
+    # spectral shape change, not the random error of the band mean.
+    n_ok = np.maximum(np.isfinite(dev).sum(axis=1), 1)
+    sem = 100 * np.array([np.nanstd(d / 100) for d in dev]) / np.sqrt(n_ok)
     ax2.axhline(0, color=MUTED, lw=0.8)
-    ax2.errorbar(x, dev.mean(axis=1), yerr=sem, color=CATEGORICAL[0], marker="o", ms=4,
-                 lw=1.2, capsize=2, label="band mean")  # fmt: skip
+    ax2.errorbar(x, np.nanmean(dev, axis=1), yerr=sem, color=CATEGORICAL[0], marker="o", ms=4,
+                 lw=1.2, capsize=2, label="band mean (bar: s.d. across bins / √N)")  # fmt: skip
     ax2.plot(
         x,
         dev[:, 0],
@@ -310,7 +341,7 @@ def plot_tilt(
     Purpose: a stable azimuth means a fixed instrument tilt; azimuth that
     flips with the tide means current-driven tilt (Corela et al. 2023);
     jumps in angle mean re-levelling or sinking. The right panel folds
-    the azimuth on ``period_h`` (M2 by default).
+    the azimuth on ``period_h`` (M2 by default) and counts windows.
 
     Args:
         times (array): POSIX times [s].
@@ -334,7 +365,8 @@ def plot_tilt(
     h = ax3.hist2d(phase, az % 360, bins=(24, 36), cmap=SEQUENTIAL)
     ax3.set_xlabel(f"Phase of {period_h:.2f} h cycle", fontsize=9)
     ax3.set_ylabel("Azimuth [°]", fontsize=9)
-    fig.colorbar(h[3], ax=ax3, label="Hours")
+    # One count per window; the window length is not known here.
+    fig.colorbar(h[3], ax=ax3, label="Windows")
     if strength is not None:
         fig.colorbar(sc, ax=[ax1, ax2], label=strength_label, pad=0.01)
     for a in (ax1, ax2, ax3):
@@ -402,6 +434,10 @@ def plot_multistation(stations, *, ncols=6, floor_rel=0.01, title=None):
 
     Purpose: compare shape and level across a network; a station whose
     curve bends differently or whose coherence collapses stands out.
+    The total error is that of :func:`error_budget` (its floor is
+    illustrative, not the 1.3 inversion's error). Panels marked
+    "no monthly term" had fewer than 3 monthly stacks, so their band is
+    narrower than it would be with that term.
     """
     codes = sorted(stations)
     nrows = int(np.ceil(len(codes) / ncols))
@@ -417,7 +453,8 @@ def plot_multistation(stations, *, ncols=6, floor_rel=0.01, title=None):
         a.fill_between(f, 1e11 * (bud["eta"] - bud["total"]), 1e11 * (bud["eta"] + bud["total"]),
                        color="#86b6ef", lw=0)  # fmt: skip
         a.plot(f, 1e11 * bud["eta"], color=CATEGORICAL[0], lw=1.4)
-        a.set_title(f"{code} ({s.label})", fontsize=8)
+        note = "" if bud["months_available"] else "\nno monthly term"
+        a.set_title(f"{code} ({s.label}){note}", fontsize=8)
         b.plot(s.freqs, s.coherence, color=CATEGORICAL[1], lw=1.2)
         b.set_ylim(0.5, 1.0)
         _band(b, s.band)
@@ -447,6 +484,11 @@ def plot_phase_diagnostic(models, *, groups=None, title=None):
     compliance bias at each station's lowest band frequency allowed by the
     acceptable fits of the DPG-corner and seismometer-corner models.
 
+    Stations whose residual phase reaches 45° or more (``phase_inconsistent``
+    in ``compy.anomaly``: a failed channel or a wrong response) are left out
+    and named in a note above the right panel. The bias axis widens to show every
+    range in full.
+
     Args:
         models (dict): ``{station: compy.anomaly.phase_models(...)}``.
         groups (dict): ``{station: group label}`` (e.g. network) for colour.
@@ -454,6 +496,7 @@ def plot_phase_diagnostic(models, *, groups=None, title=None):
     codes = [
         c for c in sorted(models) if np.max(np.abs(models[c]["residual_deg"])) < 45
     ]
+    omitted = [c for c in sorted(models) if c not in codes]
     labels = sorted({(groups or {}).get(c, "") for c in codes})
     color = {g: CATEGORICAL[i % 8] for i, g in enumerate(labels)}
     fig, (ax, ax2) = plt.subplots(1, 2, figsize=(12, 5.2), constrained_layout=True,
@@ -491,7 +534,17 @@ def plot_phase_diagnostic(models, *, groups=None, title=None):
                      lw=3, solid_capstyle="butt",
                      label=None if i else ("DPG-corner fits" if k == 0 else "seismometer-corner fits"))  # fmt: skip
     ax2.axvline(0, color=MUTED, lw=0.8)
-    ax2.set_xlim(-25, 15)
+    # At least -25..15 %, wider when a bias range goes beyond it.
+    ends = [models[c][k][b][0] for c in codes for k in ("dpg_corner", "seismometer_corner")
+            for b in ("bias_low_pct", "bias_high_pct")]  # fmt: skip
+    ends = np.asarray(ends, float)
+    ends = ends[np.isfinite(ends)]
+    left = min(-25.0, ends.min() - 2.0) if ends.size else -25.0
+    right = max(15.0, ends.max() + 2.0) if ends.size else 15.0
+    ax2.set_xlim(left, right)
+    if omitted:
+        ax2.set_title("Not shown (residual phase ≥ 45°, phase_inconsistent): "
+                      + ", ".join(omitted), fontsize=7, color=MUTED, loc="left")  # fmt: skip
     ax2.set_yticks(y, codes, fontsize=7)
     ax2.invert_yaxis()
     ax2.set_xlabel("Implied compliance bias at band bottom [%]", fontsize=9)
@@ -518,7 +571,8 @@ def plot_window_levels(s, info=None, *, title=None):
     fig, axes = plt.subplots(
         3, 1, figsize=(10, 6.5), sharex=True, constrained_layout=True
     )
-    series = ((r - np.median(r)) * np.log(10) * 100, p_db, a_db)
+    # Exact percent change, as in the anomaly table (not the ln10 linearisation).
+    series = (100 * (10 ** (r - np.median(r)) - 1), p_db, a_db)
     labels = ("|Z/P| − median [%]", "Pressure [dB re 1 Pa²/Hz,\nnominal]",
               "Vertical acc. [dB re 1 (m/s²)²/Hz]")  # fmt: skip
     keys = ("transfer function", "pressure level", "vertical level")
@@ -546,8 +600,13 @@ def plot_periodicity(results, *, value="modulation", title=None):
     Args:
         results (dict): ``{station: rayleigh_periodicity(...) or periodicity(...)}``.
         value (str): "modulation" (2R, accepted-window clustering, %) or
-            "amplitude" (log10 amplitude, shown in %).
+            "amplitude" (log10 amplitude, shown in %). "modulation" needs
+            ``rayleigh_periodicity`` results and "amplitude" needs
+            ``periodicity`` results; other pairs raise ValueError.
     """
+    key = {"modulation": "R", "amplitude": "amplitude"}.get(value)
+    if key is None:
+        raise ValueError('value must be "modulation" or "amplitude"')
     codes = sorted(results)
     names = list(next(iter(results.values())))
     grid = np.zeros((len(codes), len(names)))
@@ -555,7 +614,14 @@ def plot_periodicity(results, *, value="modulation", title=None):
     for i, c in enumerate(codes):
         for j, n in enumerate(names):
             v = results[c][n]
-            grid[i, j] = 200 * v["R"] if "R" in v else 100 * np.log(10) * v["amplitude"]
+            # The plotted quantity must match the colour-bar label.
+            if key not in v:
+                raise ValueError(
+                    f'value="{value}" needs "{key}" in the results ({c}, {n})'
+                )
+            grid[i, j] = (
+                200 * v["R"] if key == "R" else 100 * np.log(10) * v["amplitude"]
+            )
             sig[i, j] = v["p_value"] <= 0.01 and v.get("p_tail", 0) <= 0.01
     fig, ax = plt.subplots(figsize=(1.0 * len(names) + 2.5, 0.28 * len(codes) + 1.4),
                            constrained_layout=True)  # fmt: skip

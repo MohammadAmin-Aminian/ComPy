@@ -5,13 +5,16 @@ The layouts reproduce the figures of Aminian et al. (2025); heat-map rows
 use the fixed depth sampling of those figures (``LEGACY_HEATMAP_ROW_M``).
 """
 
+import warnings
+
+import matplotlib
 import matplotlib.pyplot as plt
 import numpy as np
 
 from compy._deprecation import renamed
 from mpl_toolkits.axes_grid1.inset_locator import inset_axes
 
-from compy.inversion.dram import serpentinization
+from compy.inversion.dram import VS_PERIDOTITE, serpentinization
 from compy.inversion.models import (
     reference_models,
     station_starting_model,
@@ -47,6 +50,20 @@ def _legacy_depth_ticks(max_depth_m=14000.0, step_m=2000.0):
     return list(depths / LEGACY_HEATMAP_ROW_M), [int(-d) for d in depths]
 
 
+_NO_ACCEPTED_MESSAGE = (
+    "no model after burn-in has a misfit below mis_fit_trsh; "
+    "lower burnin or raise mis_fit_trsh"
+)
+
+
+def _require_accepted(n_accepted):
+    """Stop when no model after burn-in is below the misfit threshold."""
+    if n_accepted == 0:
+        raise ValueError(_NO_ACCEPTED_MESSAGE)
+
+
+# The font size set inside does not outlive the call.
+@matplotlib.rc_context()
 def plot_inversion_summary(
     starting_model,
     vs,
@@ -81,6 +98,7 @@ def plot_inversion_summary(
             N = N + 1
             vs_filtered.append(vs[i])
     vs_filtered = np.array(vs_filtered)
+    _require_accepted(N)
 
     Vs_final = Vs_final / N
 
@@ -97,7 +115,7 @@ def plot_inversion_summary(
     dd = np.zeros([len(vs[0]), 1000])
 
     for i in range(0, len(vs[0])):
-        dd[i] = np.histogram(vs_filtered[:, i], bins=5000, range=([0, 5000]))[0]
+        dd[i] = np.histogram(vs_filtered[:, i], bins=1000, range=([0, 5000]))[0]
         dd[i] = dd[i] / np.max(dd[i])
     plt.rcParams.update({"font.size": 40})
     nn = (
@@ -152,7 +170,8 @@ def plot_inversion_summary(
 
     plt.subplot(122)
     plt.title(sta)
-    plt.imshow(dd, aspect="auto")
+    # Columns are 5-m/s bins of 0-5000 m/s, rows are 1-m depth samples.
+    plt.imshow(dd, aspect="auto", extent=[0, 5000, len(vs[0]), 0])
     plt.colorbar()
 
     # Add labels, legend, and colorbar as in your code
@@ -206,6 +225,8 @@ def plot_inversion_summary(
     plt.tight_layout()
 
 
+# The font size set inside does not outlive the call.
+@matplotlib.rc_context()
 def plot_inversion(
     starting_model,
     vs,
@@ -237,26 +258,31 @@ def plot_inversion(
             # if starting_model[layer_number][3][i] < 50000:
             Vs_final = Vs_final + vs[i]
             N = N + 1
-
-    Vs_final = Vs_final / N
+    # The trace figures still show why nothing passed: warn, do not stop.
+    if N == 0:
+        warnings.warn(_NO_ACCEPTED_MESSAGE, UserWarning)
 
     plt.figure(dpi=300, figsize=(15, 25))
     plt.title(sta)
 
-    plt.plot(Vs_final, depth, color="black", label="Final Result", linewidth=3)
+    if N > 0:
+        Vs_final = Vs_final / N
+        plt.plot(Vs_final, depth, color="black", label="Final Result", linewidth=3)
 
     plt.xlabel("Shear Velocity [m/s]")
     plt.ylabel("Depth [m Below Seafloor]")
     plt.ylim([-12000, 0])
     plt.grid(True)
-    plt.legend(loc="lower left")
+    if N > 0:
+        plt.legend(loc="lower left")
     plt.tight_layout()
 
     # for i in range(burnin, vs.shape[0], nn):
     #     if mis_fit[0][i] < mis_fit_trsh:
 
     plt.rcParams.update({"font.size": 40})
-    nn = int((iteration - burnin) / 1000)  # I want to see just 1000 points of the data
+    # At most 1000 compliance curves; step 1 for chains shorter than that.
+    nn = max(1, int((iteration - burnin) / 1000))
     plt.figure(dpi=300, figsize=(35, 25))
     plt.suptitle(
         "Sigma V = "
@@ -374,6 +400,8 @@ def plot_inversion(
     plt.tight_layout()
 
 
+# The font size set inside does not outlive the call.
+@matplotlib.rc_context()
 def plot_inversion_with_start(
     starting_model,
     vs,
@@ -406,20 +434,24 @@ def plot_inversion_with_start(
             # if starting_model[layer_number][3][i] < 50000:
             Vs_final = Vs_final + vs[i]
             N = N + 1
-
-    Vs_final = Vs_final / N
+    # The trace figures still show why nothing passed: warn, do not stop.
+    if N == 0:
+        warnings.warn(_NO_ACCEPTED_MESSAGE, UserWarning)
 
     plt.figure(dpi=300, figsize=(15, 25))
     plt.title(sta)
 
-    plt.plot(Vs_final, depth, color="black", label="Final Result", linewidth=3)
+    if N > 0:
+        Vs_final = Vs_final / N
+        plt.plot(Vs_final, depth, color="black", label="Final Result", linewidth=3)
 
     plt.xlabel("Shear Velocity [m/s]")
     plt.ylabel("Depth [m Below Seafloor]")
     plt.ylim([-12000, 0])
     plt.xlim([0, 5000])
     plt.grid(True)
-    plt.legend(loc="lower left")
+    if N > 0:
+        plt.legend(loc="lower left")
     plt.tight_layout()
 
     # for i in range(burnin, vs.shape[0], nn):
@@ -427,7 +459,8 @@ def plot_inversion_with_start(
 
     plt.rcParams.update({"font.size": 40})
 
-    nn = int((iteration - burnin) / 1000)  # I want to see just 1000 points of the data
+    # At most 1000 compliance curves; step 1 for chains shorter than that.
+    nn = max(1, int((iteration - burnin) / 1000))
     plt.figure(dpi=300, figsize=(35, 25))
     plt.suptitle(
         "Sigma V = "
@@ -555,22 +588,24 @@ def plot_inversion_with_start(
 def plot_inversion_density(
     vs, vs0, mis_fit, Data, s, freq, sta, burnin, ncompl, iteration, mis_fit_trsh=8
 ):
-    """Posterior Vs probability versus depth for one station, with the measured and predicted compliance."""
+    """Posterior Vs density versus depth (max 1 at each depth) for one station, with the measured and predicted compliance."""
     bins = 100
     jj = 0
     vs_good = []
 
-    for ii in range(0, len(mis_fit[0])):
+    # Burn-in draws are stored too; leave them out as plot_hist does.
+    for ii in range(burnin, len(mis_fit[0])):
         if mis_fit[0][ii] < mis_fit_trsh:
             # if vs[ii][9000][0] < vs[ii][6000][0]:
 
             vs_good.append(vs[ii])
             jj = jj + 1
+    _require_accepted(jj)
 
     vs_good = np.array(vs_good)
 
     linewidth_compliance = 0.5
-    nn = int((iteration - burnin) / 1000)
+    nn = max(1, int((iteration - burnin) / 1000))
 
     # for i in range(0,len(vs[0])):
 
@@ -588,13 +623,15 @@ def plot_inversion_density(
     vs_downsampled = vs_reshaped.mean(axis=2)
 
     c = np.zeros([bins, bins])
-    b = plt.hist(vs_reshaped[:, 10, 0], bins=bins, range=([0, 5000]))[1]
+    b = np.histogram(vs_reshaped[:, 10, 0], bins=bins, range=([0, 5000]))[1]
 
     for i in range(0, len(vs_downsampled[0])):
-        c[i] = plt.hist(
-            vs_downsampled[:, i], bins=bins, range=([0, 5000]), density=True, log=False
+        c[i] = np.histogram(
+            vs_downsampled[:, i], bins=bins, range=([0, 5000]), density=True
         )[0]
-        c[i] = c[i] / np.max(c[i])
+        # A row with every Vs outside 0-5000 m/s stays 0 instead of 0/0.
+        peak = np.max(c[i])
+        c[i] = c[i] / peak if peak > 0 else 0.0
 
     from matplotlib.colors import LinearSegmentedColormap
 
@@ -654,7 +691,7 @@ def plot_inversion_density(
     plt.yticks(ticks=selected_indices_y, labels=selected_labels_y)
     plt.xlabel("Shear Velocity [m/s]")
     plt.ylabel("Depth [m]")
-    cbar.set_label("Probability")
+    cbar.set_label("Relative probability (max 1 per depth)")
     plt.legend(loc="lower left", fontsize=35)
     plt.ylim(_legacy_rows(10000), 0)
     plt.tight_layout()
@@ -662,7 +699,7 @@ def plot_inversion_density(
 
 
 def plot_inversion_density_all(Inversion_container):
-    """Posterior Vs probability versus depth for every station in ``Inversion_container``."""
+    """Posterior Vs density versus depth (max 1 at each depth) for every station in ``Inversion_container``."""
 
     plt.figure(dpi=300, figsize=(40, 25))
 
@@ -703,13 +740,16 @@ def plot_inversion_density_all(Inversion_container):
             c[i] = np.histogram(
                 vs_downsampled[:, i], bins=bins, range=(0, 5000), density=True
             )[0]
-            c[i] = c[i] / np.max(c[i])
+            # A row with every Vs outside 0-5000 m/s stays 0 instead of 0/0.
+            peak = np.max(c[i])
+            c[i] = c[i] / peak if peak > 0 else 0.0
 
         from matplotlib.colors import LinearSegmentedColormap
 
         # Define the colors for the colormap (from white to red to black)
         colors = ["white", "red", "black"]
-        viridis = plt.cm.get_cmap("viridis", 256)
+        # matplotlib.cm.get_cmap was removed in Matplotlib 3.9.
+        viridis = matplotlib.colormaps["viridis"].resampled(256)
 
         # Sample the colormap
         colors = [
@@ -762,7 +802,7 @@ def plot_inversion_density_all(Inversion_container):
         if ii == 4 or ii == 5 or ii == 6 or ii == 7:
             plt.xlabel("Shear Velocity [m/s]")
         if ii == 3 or ii == 7:
-            cbar.set_label("Probability")
+            cbar.set_label("Relative probability (max 1 per depth)")
         if ii == 7:
             plt.legend(loc="lower left", fontsize=30)
 
@@ -983,9 +1023,17 @@ def plot_publication_figure(Inversion_container, *, image_dir):
 
         depth = np.arange(0, 100, 1)
 
-        plt.vlines(90, 0, 100, linestyles="dashed", colors="grey", linewidth=3)
+        # 0 % end member of serpentinization(), in 50-m/s columns.
+        plt.vlines(
+            VS_PERIDOTITE / 50,
+            0,
+            100,
+            linestyles="dashed",
+            colors="grey",
+            linewidth=3,
+        )
         plt.text(
-            95,
+            VS_PERIDOTITE / 50 + 5,
             25,
             "Fresh peridotite",
             fontsize=35,
@@ -1358,9 +1406,17 @@ def plot_inversion_serpentinization(Inversion_container):
 
         ax_main = plt.subplot(2, len(Inversion_container), ii + 1)
         plt.title(str("YV.") + sta)
-        plt.vlines(90, 0, 100, linestyles="dashed", colors="grey", linewidth=3)
+        # 0 % end member of serpentinization(), in 50-m/s columns.
+        plt.vlines(
+            VS_PERIDOTITE / 50,
+            0,
+            100,
+            linestyles="dashed",
+            colors="grey",
+            linewidth=3,
+        )
         plt.text(
-            95,
+            VS_PERIDOTITE / 50 + 5,
             25,
             "Fresh peridotite",
             fontsize=35,
@@ -1384,6 +1440,9 @@ def plot_inversion_serpentinization(Inversion_container):
             depth, medians - std_dev, medians + std_dev, color="gray", alpha=0.5
         )
         plt.grid(True)
+        # Columns are 50 m/s and rows 100 m: label them in m/s and m.
+        ax_main.xaxis.set_major_formatter(lambda x, pos: f"{50 * x:.0f}")
+        plt.yticks(*_legacy_depth_ticks())
         plt.ylim(100, 0)
         plt.xlabel("Shear Velocity [m/s]")
         plt.ylabel("Depth [m]")
@@ -1403,15 +1462,17 @@ def plot_inversion_serpentinization(Inversion_container):
             linewidth=5,
             linestyle="solid",
         )
+        # std_dev is in 50-m/s columns: map the Vs band itself to per cent.
         ax_inset.fill_betweenx(
             depth,
-            serpentinization_percentage - std_dev,
-            serpentinization_percentage + std_dev,
+            serpentinization(50 * (medians + std_dev)),
+            serpentinization(50 * (medians - std_dev)),
             color="blue",
             alpha=0.5,
         )
         ax_inset.set_xlabel("Serpentinization [%]")
         ax_inset.set_ylabel("Depth [m]")
+        ax_inset.set_yticks(*_legacy_depth_ticks())
         ax_inset.set_ylim(100, 0)
         ax_inset.grid(True)
 
@@ -1477,9 +1538,17 @@ def plot_inversion_serpentinization_panels(Inversion_container):
 
         depth = np.arange(0, 100, 1)
 
-        plt.vlines(90, 0, 100, linestyles="dashed", colors="grey", linewidth=3)
+        # 0 % end member of serpentinization(), in 50-m/s columns.
+        plt.vlines(
+            VS_PERIDOTITE / 50,
+            0,
+            100,
+            linestyles="dashed",
+            colors="grey",
+            linewidth=3,
+        )
         plt.text(
-            95,
+            VS_PERIDOTITE / 50 + 5,
             25,
             "Fresh peridotite",
             fontsize=35,
@@ -1540,10 +1609,11 @@ def plot_inversion_serpentinization_panels(Inversion_container):
         medians = np.median(vs_downsampled, axis=0) / 50
         std_dev = np.std(vs_downsampled, axis=0) / 50
 
+        # std_dev is in 50-m/s columns: map the Vs band itself to per cent.
         plt.fill_betweenx(
             depth,
-            serpentinization_percentage - std_dev,
-            serpentinization_percentage + std_dev,
+            serpentinization(50 * (medians + std_dev)),
+            serpentinization(50 * (medians - std_dev)),
             color="blue",
             alpha=0.5,
         )
@@ -1563,6 +1633,8 @@ def plot_inversion_serpentinization_panels(Inversion_container):
     plt.tight_layout()
 
 
+# The font size set inside does not outlive the call.
+@matplotlib.rc_context()
 def plot_hist(starting_model, burnin, mis_fit, mis_fit_trsh):
     """Histograms of each layer's Vs and thickness for models below the misfit threshold after burn-in."""
 
@@ -1611,6 +1683,8 @@ def plot_hist(starting_model, burnin, mis_fit, mis_fit_trsh):
         plt.tight_layout()
 
 
+# The font size set inside does not outlive the call.
+@matplotlib.rc_context()
 def plot_hist2d(starting_model, burnin, mis_fit, mis_fit_trsh):
     """2-D Vs-thickness histograms per layer for models below the misfit threshold after burn-in."""
 
@@ -1640,13 +1714,26 @@ def plot_hist2d(starting_model, burnin, mis_fit, mis_fit_trsh):
         plt.tight_layout()
 
 
+# The font size set inside does not outlive the call.
+@matplotlib.rc_context()
 def plot_autocorrelation(starting_model, N):
-    """Autocorrelation of each layer's thickness over ``N`` lags and the effective sample size (Gelman et al. 2013)."""
+    """Autocorrelation of each layer's Vs and the effective sample size (Gelman et al. 2013).
+
+    ``starting_model`` is [layer, parameter, iteration] with Vs in column 3;
+    ``N`` must equal the number of iterations. Returns Neff for every layer;
+    it is NaN for a Vs that never varies (the fixed half-space of the legacy
+    sampler).
+    """
 
     cc = np.zeros([len(starting_model), len(starting_model[0, 3, :])])
+    fixed = np.zeros(len(cc), dtype=bool)
 
-    for i in range(0, len(cc) - 1):
+    for i in range(0, len(cc)):
         s = starting_model[i, 3, :]
+        # A Vs that never changes has no autocorrelation (0/0): Neff is NaN.
+        if np.ptp(s) == 0:
+            fixed[i] = True
+            continue
         dd = np.correlate(s - np.mean(s), s - np.mean(s), "full") / np.sum(
             (s - np.mean(s)) ** 2
         )
@@ -1654,13 +1741,18 @@ def plot_autocorrelation(starting_model, N):
         cc[i] = dd[N - 1 :]
 
     # Estimate of the effective sample size (Gelman et al., 2013).
+    # Sum from lag 1 up to the last odd lag T before the first negative
+    # pair rho_{T+1} + rho_{T+2} (Gelman et al. 2013, section 11.5).
     Neff = np.zeros([len(starting_model)])
     for i in range(0, len(cc)):
-        for j in range(N - 1):
-            if cc[i][j] + cc[i][j + 1] > 0.0:
-                Neff[i] += cc[i][j]
+        Neff[i] = cc[i][1]
+        for j in range(2, N - 1, 2):
+            if cc[i][j] + cc[i][j + 1] < 0.0:
+                break
+            Neff[i] += cc[i][j] + cc[i][j + 1]
 
     Neff = N / (1.0 + 2.0 * Neff)
+    Neff[fixed] = np.nan
     # for i in range(0,len(cc)):
 
     # Plot autocorrelation function.
