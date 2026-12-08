@@ -42,6 +42,15 @@ python examples/8_Young_ORCA_real_data.py --output young_orca_example
 
 It shows how the software is used and is not a study of the station.
 
+The notebook [`notebooks/ComPy_raw_to_profile.ipynb`](notebooks/ComPy_raw_to_profile.ipynb) goes through the same
+run step by step: raw records and metadata, response removal, windows and rejection, tilt removal, coherence,
+compliance with its uncertainty, gain calibration, the inversion and the profile. Each step has a figure and a line
+that says what to check in it. Five short sections follow: the comparison with published studies, the bias with the
+segment length, the effect of settings, the use across an archive and the screening of pressure gauges. The outputs
+are stored in the file, so it can be read without running it. To run it, install Jupyter
+(`python -m pip install jupyter`) in the environment that holds ComPy and open it from a clone; the download goes to
+`examples/notebooks/data/`, which git ignores, and the small tables it loads are in `examples/notebooks/tables/`.
+
 ## Real data, in workflow order
 
 | Step | Script | Input | Extra |

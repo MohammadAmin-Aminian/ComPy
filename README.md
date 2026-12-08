@@ -484,7 +484,7 @@ ComPy/
 ├── compy_pressure/          # DPG QC, Rayleigh/microseism/local-P calibration, noise models
 │   └── atlas/               #   global pressure-noise atlas: native-rate spectra, screens, models (compy-pressure-atlas)
 ├── pipeline/                # end-to-end network pipeline (stages A–G)
-├── examples/                # offline synthetic examples and per-step scripts
+├── examples/                # offline synthetic examples, per-step scripts, the step-by-step notebook
 ├── tests/                   # pytest suite
 ├── docs/
 │   ├── USER_GUIDE.md        # API reference
@@ -510,6 +510,7 @@ ComPy/
 | [User guide](docs/USER_GUIDE.md) | Input conventions, estimators, inversion API, pressure QC, plotting |
 | [Pipeline guide](pipeline/README.md) | Running a whole network, stages and configuration |
 | [Examples](examples/README.md) | Offline synthetic examples and per-step scripts |
+| [Notebook](examples/notebooks/ComPy_raw_to_profile.ipynb) | Step by step on open data: from the raw records of one station (XE.CC05) to its Vs profile, with a figure and a check at each step |
 | [Inversion notes](docs/INVERSION.md) | Parameterization, sampler and validation |
 | [Alternative inversions](docs/ALTERNATIVE_INVERSIONS.md) | The Moho rule, published Monte Carlo setups, Crawford's minimum-structure inversion |
 | [Pressure tools](docs/PRESSURE.md) | `compy_pressure` commands and outputs |

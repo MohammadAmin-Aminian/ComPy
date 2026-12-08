@@ -1,0 +1,22 @@
+# One-way shear-wave travel time from the seafloor to the sediment base of Ruan et al. (2014,
+# doi:10.1002/2014JB011162, Table 3) at Cascadia stations (network 7D): published value against ComPy 1.3.5.0.
+# t_p16_s, t_p50_s, t_p84_s: posterior percentiles; prior_p50_s: prior median; ratio = t_p50_s / published_s;
+# prior_ratio = prior_p50_s / published_s; group: calibrated gauge or nominal gain; quality: label of ComPy.
+# Units: times in seconds, depth_m (water depth) in metres.
+# Source: data of the ComPy software paper (SoftwareX, in preparation), file data/fig03_validation/validation_A2_stime.csv.
+station,group,depth_m,published_s,t_p16_s,t_p50_s,t_p84_s,prior_p50_s,ratio,prior_ratio,quality
+7D.J30A,calibrated,2824.0,0.56,0.3273,0.3992,0.501,0.403,0.713,0.72,good
+7D.J55A,calibrated,2800.0,0.7,0.357,0.4669,0.605,0.5471,0.667,0.782,good
+7D.J54A,calibrated,2662.0,0.72,0.3979,0.4704,0.5833,0.5625,0.653,0.781,good
+7D.J63A,nominal,2882.0,0.83,0.6761,0.7488,0.8554,0.6647,0.902,0.801,good
+7D.J28A,calibrated,2867.0,0.84,0.6585,0.8044,0.9338,0.7934,0.958,0.945,good
+7D.J38A,calibrated,2734.0,1.0,0.8333,0.9265,1.0051,0.8384,0.926,0.838,good
+7D.J53A,nominal,2686.0,1.22,1.1378,1.2553,1.3925,1.2731,1.029,1.044,good
+7D.J29A,calibrated,2849.0,1.41,1.2085,1.2457,1.2867,1.2573,0.883,0.892,good
+7D.J52A,calibrated,2613.0,1.55,1.8271,1.9524,2.0882,1.7521,1.26,1.13,poor
+7D.J45A,calibrated,2757.0,1.6,1.3607,1.4385,1.5466,1.827,0.899,1.142,good
+7D.J36A,calibrated,2821.0,1.62,1.3975,1.4573,1.5443,1.7054,0.9,1.053,good
+7D.J44A,calibrated,2724.1,1.79,2.2197,2.3686,2.5268,2.0096,1.323,1.123,good
+7D.J67A,calibrated,2612.0,1.86,1.5317,1.6176,1.7152,2.0154,0.87,1.084,good
+7D.J43A,nominal,2654.4,2.06,1.7427,1.8908,2.0695,2.2105,0.918,1.073,good
+7D.J35A,calibrated,2662.0,2.09,0.9595,0.9807,1.0043,2.1514,0.469,1.029,poor

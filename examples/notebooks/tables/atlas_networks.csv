@@ -1,0 +1,26 @@
+# Pressure gauges of the pressure-noise atlas per network (FDSN code): channels with at least 28 kept
+# windows of three hours. Atlas run of 24 November 2026, frequency limits by band rule V (numbers of the
+# paper, data/tables/use_and_validation_numbers.json: atlas_band_rule V, atlas_min_windows 28).
+# Source: data of the ComPy software paper (SoftwareX, in preparation), file data/tables/atlas_networks.csv; one closed network is left out.
+network,gauges
+1L,6
+1T,1
+2D,8
+5F,3
+7B,27
+7D,101
+7K,6
+XE,23
+XI,13
+XO,47
+YF,9
+YI,5
+YO,9
+YR,24
+YV,37
+Z3,18
+ZM,16
+ZS,2
+ZU,10
+ZX,14
+ZZ,6
