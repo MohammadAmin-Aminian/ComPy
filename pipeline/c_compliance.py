@@ -106,8 +106,8 @@ def gains_for(station):
         if not info.get("error") and info.get("gain"):
             gains["compy"] = float(info["gain"])
     if not gains:
-        # No calibration: nominal response (g = 1), flagged; stage E samples
-        # the gain over a wide range (e_invert.GAIN_BOUNDS["nominal"]).
+        # No calibration: nominal response (g = 1), flagged; stage E gives the
+        # gain a Gaussian prior of 20 % (compy.inversion.auto.GAIN_SIGMA["nominal"]).
         gains["nominal"] = 1.0
     return gains
 
@@ -375,6 +375,8 @@ def main():
             summary["results"][label] = entry
             continue
         in_band = (result.freqs >= result.band[0]) & (result.freqs <= result.band[1])
+        # A bin no window kept (NaN compliance, exclusive gate) has no uncertainty.
+        measured = in_band & np.isfinite(result.compliance)
         entry.update({
             "threshold": threshold, "band_hz": result.band,
             "n_windows": result.n_windows, "n_averages": result.n_averages,
@@ -382,7 +384,7 @@ def main():
             "median_coherence_in_band": float(np.median(result.coherence[in_band])),
             "median_phase_deg_in_band": float(np.median(np.abs(result.phase_deg[in_band]))),
             "median_relative_uncertainty": float(np.median(
-                result.uncertainty[in_band] / result.compliance[in_band])),
+                result.uncertainty[measured] / result.compliance[measured])),
             "monthly": monthly(windows, result, depth, gain),
             "response_check": response_check(
                 result, stages, getattr(config, "CALIBRATION_BAND", (0.02, 0.06))),

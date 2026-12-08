@@ -260,10 +260,13 @@ def normalized_compliance(depth, freq, model):
 def resample_model(model, dz, max_depth=None):
     """Split a layered model into slices of at most ``dz`` (m) down to ``max_depth``.
 
-    Slice edges include every model interface, so the resampled model is the
-    same Earth and has the same compliance. The half-space is sliced as well
-    when ``max_depth`` exceeds the finite thickness, and a half-space with its
-    properties is kept below. Returns the sliced model and slice mid-depths (m).
+    Slice edges include every model interface above ``max_depth``. The model is
+    cut at ``max_depth`` with its half-space below, so the resampled model is
+    the same Earth, with the same compliance, only when ``max_depth`` is at or
+    below the last interface (as with the default, the finite thickness); a
+    layer reaching deeper is replaced by the half-space there. The half-space
+    is sliced as well when ``max_depth`` exceeds the finite thickness. Returns
+    the sliced model and slice mid-depths (m).
     """
     model = _validate_model(model)
     dz = positive(dz, "dz")

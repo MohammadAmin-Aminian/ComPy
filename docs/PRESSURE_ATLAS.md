@@ -46,7 +46,10 @@ A channel with several response epochs is computed once per epoch; the day files
 with both responses and each window keeps the response of the epoch that contains its start. Traces whose sampling
 rate is not the rate of the plan are left out and counted (`traces_other_rate`); a channel with no window at the
 plan's rate fails with that reason. Where the day files hold several location codes under one channel code, only
-the code of the `seed_id` is read; a single code is read as it is, because data and metadata often disagree on it.
+the code of the `seed_id` is read, decided once for the whole channel across its epochs when the SDS file names
+(NET.STA.LOC.CHA.D.YYYY.DDD) carry several codes; with other file names it is decided from the data headers of each
+response epoch separately; a single code is read as it is, because data and metadata
+often disagree on it. `windows_other_location` counts the windows of another location code read and left out.
 
 Periods shorter than 4 s come from the native samples; periods of 4 s and longer from the same window decimated to
 1 Hz (zero-phase polyphase filter, flat to 0.4 Hz) and high-passed at 0.2 mHz over 6 h of context on each side,
@@ -81,8 +84,10 @@ StationXML does not describe. They are used from 4 s (`population.one_hz_min_per
 2. **Window screens**: no level, clipped (99 % of 24-bit full scale, or 32-bit where most windows exceed 24 bits),
    dead (30 dB below the channel median), deployment edges (days at either end whose 1-10 s level departs by more
    than 15 dB; searched over the first and last 20 days and never over more than a third of the record).
-3. **Day screen**: day levels against the same-day median of network peers of the same depth class (20 dB after the
-   gauge's usual offset); deep gauges without peers against their own median (30 dB).
+3. **Day screen**, in each band inside the gauge's usable band: day levels against the same-day median of the network
+   peers of the same depth class whose usable band covers the band (at least three; 20 dB after the gauge's usual
+   offset); gauges at 1000 m or deeper with fewer such peers against their own median (30 dB), shallower ones not at
+   all in that band.
 4. **Band screen**, gauges at 1000 m or deeper: a band median more than 25 dB from peers removes that band.
 
 ## Two limits per channel (`band_rule`, rule W)

@@ -134,8 +134,10 @@ def load_data(station, gain_rel=0.05, estimator="h1"):
         stored["freqs"] <= stored["band"][1] + 1e-12
     )
     months = summary["results"][label]["monthly"]
+    # A month with a bin no window kept (NaN, exclusive gate) gives no covariance.
     subsets = np.array([m["compliance"] for m in months.values()
-                        if len(m["compliance"]) == int(keep.sum()) and m["n"] >= MIN_MONTH_WINDOWS])  # fmt: skip
+                        if len(m["compliance"]) == int(keep.sum()) and m["n"] >= MIN_MONTH_WINDOWS
+                        and np.isfinite(np.asarray(m["compliance"], float)).all()])  # fmt: skip
     if estimator == "h2":
         stored, scale = h2_result(stored)
         subsets = subsets * scale[keep] if len(subsets) else subsets
@@ -210,17 +212,21 @@ def load_auto_data(station, phase_corrected=False):
     lo, hi = d["band"]
     if "cov_rel" in d:  # saved by stage C since ComPy 1.3
         f = d["cov_freqs"]
-        keep = d["cov_usable"].astype(bool)
         eta = np.interp(f, d["freqs"], d["compliance"])
+        # A bin no window kept (NaN, exclusive gate) has no datum; it is not a noisy bin.
+        noisy = ~d["cov_usable"].astype(bool)
+        keep = ~noisy & np.isfinite(eta)
         cov, source = d["cov_rel"], "bootstrap of the windows"
     else:  # result of an earlier stage C: errors from the stored uncertainties
         sel = (d["freqs"] >= lo - 1e-12) & (d["freqs"] <= hi + 1e-12)
+        sel &= np.isfinite(d["compliance"])  # a bin no window kept has no datum
         f, eta = d["freqs"][sel], d["compliance"][sel]
         cov = default_covariance(f, eta, d["uncertainty"][sel])
         keep, source = (
             np.ones(len(f), bool),
             "default structure from stored uncertainties",
         )
+        noisy = ~keep
     response = getattr(config, "PRESSURE_RESPONSE", RESPONSE)
     leak = None
     if phase_corrected:
@@ -235,7 +241,7 @@ def load_auto_data(station, phase_corrected=False):
     info = dict(file=str(path.relative_to(ROOT)), gain_source=label, gain=float(d["gain"]),
                 band=[float(data.freqs[0]), float(data.freqs[-1])], stage_c_band=[float(lo), float(hi)],
                 n_windows=summary["results"][label]["n_windows"], covariance=source,
-                noisy_bins_cut=int((~keep).sum()), response=response,
+                noisy_bins_cut=int(noisy.sum()), response=response,
                 leak_factor=leak["k"] if leak else None)  # fmt: skip
     return data, info
 

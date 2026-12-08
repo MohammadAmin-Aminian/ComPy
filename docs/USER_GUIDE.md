@@ -389,8 +389,10 @@ The propagator agrees with an independent Aki & Richards solver to about 1e-6.
 Compliance senses structure to roughly λmax/6 of the longest water wave
 (Crawford et al. 1991): about 9 km at 4.2 km water depth and 3.5 mHz. Compare
 posterior and prior-only widths to see which depths the data resolve.
-Compliance measured with ComPy before 1.2.0 lacks the wave-attraction term; apply
-`compy.numerics.legacy_wave_attraction_correction` before inverting it.
+Compliance measured with ComPy before 1.2.0 lacks the wave-attraction term and
+used the free-air constant 3.07e-5 instead of 3.07e-6. Before inverting it,
+multiply it by (ω² + 3.07e-5)/(ω² + 3.07e-6), then add
+`compy.numerics.legacy_wave_attraction_correction` (see its docstring).
 
 ```bash
 python examples/deep_crust_inversion.py --output deep-crust   # ~25 min, 2 cores

@@ -118,9 +118,10 @@ m = ((W J)^T W J + mu D^T D)^-1 (W J)^T W (d - F(m0) + J m0)
 ```
 
 The model m is Vs, D holds second differences and W = diag(1/sigma). Layers start at
-50 m and grow by a factor of 1.1. Vp, density and the half-space are fixed, and the
-target is chi2 = N. Each iteration keeps the best fit until the target is reached,
-then the smoothest fitting model.
+50 m and grow by a factor of 1.1. The nearest layer edge moves onto each interface of the
+reference model, so every layer takes the Vp and density of one reference layer. Vp,
+density and the half-space are fixed, and the target is chi2 = N. Each iteration keeps
+the best fit until the target is reached, then the smoothest fitting model.
 
 Differences from the paper:
 
@@ -129,6 +130,9 @@ Differences from the paper:
 - The starting Vp/Vs of 1.87 is from Crawford (1994).
 
 `invert_occam` remains for ln(Vs) smoothing, and the two can differ by a median of 3-29 %.
+It also bounds Vs at Vp/√2, and its result has `reached_target` (False when no model
+fits) and `target_chi2`. The median was computed with an earlier release, in which
+`invert_occam` allowed Vs up to 0.98 Vp and the thin layers did not keep the interfaces.
 
 ## Eight YV stations
 
@@ -154,6 +158,11 @@ the Vp assumption and the method, often with fits of similar quality. A fixed CR
 cannot fit RR34 and RR50 in stage E or RR29, RR34, RR50 and RR52 in the minimum-structure
 inversion, and at RR34, RR50 and RR52 stage E pushes the gain factor to its lower bound
 of 0.95. Mantle Vs is weakly constrained by these data.
+
+The minimum-structure column was computed with the layering of the earlier release, and
+from 1.3.5.1 the thin layers keep the interfaces of the reference model; a rerun moves Vs
+at 2 km by up to about 140 m/s, changes chi2 at RR29 from 293 to 18 and at RR34 from 390
+to 795, and leaves the same four stations unfitted.
 
 ## Use
 

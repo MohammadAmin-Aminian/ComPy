@@ -56,6 +56,13 @@ dependencies. Python 3.10 to 3.13 is supported and tested.
 | Campaign tools | Whole-drive coverage runs, quality review, raw-data Godin pilot | `python -m compy_pressure.coverage`, `.quality_review`, `compy-pressure pilot` | `coverage*`, `quality_review`, `godin_pilot` |
 | Figures | Network PPSD medians by depth, sensor and basin; station maps | — | `plot_network_ppsd`, `maps` |
 
+The tilt stage brings channels above 1 Hz to 1 Hz through a 0.4 Hz anti-alias
+low-pass that is not removed, so both of their tilt PPSDs (before and after
+cleaning) read low at periods shorter than about 4 s: about 1 dB at 3.9 s, 3 dB
+at 3.2 s and 6 dB at 2.5 s. When several horizontal epochs overlap one vertical
+epoch, only the first of each is used, and `_workflow/tilt.json` lists the case
+under `unused_horizontal_epochs`.
+
 Nothing is applied silently. The calibration checks estimate a gain and record
 it; they never change a response or the data. Each stage writes its inputs,
 settings and code fingerprint next to its result. Reruns reuse a finished

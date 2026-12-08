@@ -76,6 +76,16 @@ def _native_one(task):
         local = [
             str(cdir / f"{i:06d}_{Path(f).name}") for i, f in enumerate(task["files"])
         ]
+        # Decide the location code once for the channel, from the SDS names (NET.STA.LOC.CHA.D.YYYY.DDD):
+        # an epoch whose days hold only another sensor's files must not be read as this channel.
+        fields = [Path(f).name.removesuffix(".mseed").split(".") for f in task["files"]]
+        if all(len(p) == 7 for p in fields) and len({p[2] for p in fields}) > 1:
+            named = {p[2] for p in fields}
+            if loc not in named:
+                raise ValueError(
+                    f"location codes {sorted(named)} in the file names and none is '{loc}'"
+                )
+            local = [x for x, p in zip(local, fields) if p[2] == loc]
         day = {p: nv.file_day(p) for p in local}
         zs, parts, limits = [], [], []
         for k, c in enumerate(epochs):
@@ -119,7 +129,8 @@ def _native_one(task):
             raise RuntimeError(f"{errors} day files could not be read")
         res.update(status="ok", windows=len(rows), epochs=len(zs), units=zs[0]["input_units"],
                    tried=sum(z["meta"]["windows_tried"] for z in zs), gap=sum(z["meta"]["windows_gap"] for z in zs),
-                   read_errors=sum(z["meta"]["read_errors"] for z in zs), traces_other_rate=other_rate)  # fmt: skip
+                   read_errors=sum(z["meta"]["read_errors"] for z in zs), traces_other_rate=other_rate,
+                   windows_other_location=sum(z["meta"].get("windows_other_location", 0) for z in zs))  # fmt: skip
     except Exception as e:
         res.update(
             status="failed",

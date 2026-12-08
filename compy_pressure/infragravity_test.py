@@ -455,22 +455,29 @@ def run_infragravity_test(
     ].drop_duplicates(EPOCH_COLUMNS + ["inventory_file"])
     if rows.empty:
         raise ValueError(f"No saved pressure PPSDs for {network}.{station}")
-    summaries, updates, figures = [], [], []
+    summaries, updates, figures, failures = [], [], [], []
     for _, row in rows.iterrows():
-        depth = positive(
-            depth_m if depth_m is not None else row.get("Profondeur", ""), "Water depth"
-        )
-        source = Path(row.ppsd_npz_file).expanduser().resolve()
-        ppsd = PPSD.load_npz(str(source))
-        values = validate_pressure(ppsd, row)
-        snapshot = source.parent / "inventory.xml"
-        band, _, _ = response_band(
-            ppsd,
-            snapshot,
-            sensor_min=sensor_min,
-            sensor_max=sensor_max,
-            loss_db=loss_db,
-        )
+        # One unusable epoch must not drop the master entries of the others.
+        try:
+            depth = positive(
+                depth_m if depth_m is not None else row.get("Profondeur", ""),
+                "Water depth",
+            )
+            source = Path(row.ppsd_npz_file).expanduser().resolve()
+            ppsd = PPSD.load_npz(str(source))
+            values = validate_pressure(ppsd, row)
+            snapshot = source.parent / "inventory.xml"
+            band, _, _ = response_band(
+                ppsd,
+                snapshot,
+                sensor_min=sensor_min,
+                sensor_max=sensor_max,
+                loss_db=loss_db,
+            )
+        except (ValueError, TypeError, OSError) as exc:
+            print(f"{row.Seed_id}: infragravity=failed; {exc}", flush=True)
+            failures.append(exc)
+            continue
         diagnostics, percentiles = compare_spectra(
             ppsd,
             values,
@@ -608,13 +615,15 @@ def run_infragravity_test(
         )
         for path in plot_paths.values():
             print(f"Saved {path}", flush=True)
-    if update_master:
+    if update_master and updates:
         update_infragravity_test_results(master_dir, updates)
     if show:
         plt.show()
     else:
         for figure in figures:
             plt.close(figure)
+    if failures:
+        raise failures[0]
     return (summaries, updates) if return_updates else summaries
 
 

@@ -54,9 +54,13 @@ def station_record(s, c):
     d = np.load(RESULTS / s / f"{s}_compliance_{label}.npz")
     m = (d["freqs"] >= d["band"][0] - 1e-9) & (d["freqs"] <= d["band"][1] + 1e-9)
     full = d["compliance"][m]
+    # Bins no window kept (NaN, exclusive gate) have no deviation: a month with
+    # one is left out, and a bin empty in the full stack is empty in every month.
+    ok = np.isfinite(full)
     months = [np.array(v["compliance"]) for v in r["monthly"].values()
-              if len(v["compliance"]) == m.sum() and v["n"] >= 30]  # fmt: skip
-    dev = [float(np.median(x / full) - 1) for x in months]
+              if len(v["compliance"]) == m.sum() and v["n"] >= 30
+              and np.isfinite(np.asarray(v["compliance"], float)[ok]).all()]  # fmt: skip
+    dev = [float(np.median(x[ok] / full[ok]) - 1) for x in months]
     rec.update(gain_source=label, gain_used=r["gain"], band=r["band_hz"], threshold=r["threshold"],
                coherence=r["median_coherence_in_band"], rel_error=r["median_relative_uncertainty"],
                months=len(months), monthly_dev=[min(dev), max(dev)] if dev else None,

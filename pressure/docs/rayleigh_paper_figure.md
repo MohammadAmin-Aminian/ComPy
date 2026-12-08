@@ -14,18 +14,21 @@ red dashed lines mark the actual fit band. Coherence here is magnitude-squared,
 as in the original code. No extra smoothing has been introduced.
 
 The lower panel retains `Frequency [Hz]`, `Spectral ratio / ρh`, the −1–10
-vertical range and the gain-factor title. Green curves show measured event
-ratios; blue is their median; purple is the homogeneous-water prediction;
-black dashed is the gain-adjusted median ratio. The STIX font family, panel
-letters, legend labels/positions and colors follow the original presentation.
-A small footer identifies the candidate count, assumed sign and provisional
-status. The curve labeled `Corrected P/a ratio` is a plotted comparison only;
-it does not modify any pressure data or response.
+vertical range and the gain-factor title. The title gives the station gain, the
+median of the event gains (as in `compy_gain.json`), or `unresolved` with fewer
+than `--min-events` accepted events. Green curves show measured event ratios;
+blue is their median; purple is the homogeneous-water prediction; black dashed
+is the median ratio adjusted by the gain fitted to it, which its legend gives.
+The STIX font family, panel letters, legend labels/positions and colors follow
+the original presentation. A small footer identifies the candidate count,
+assumed sign and provisional status. The curve labeled `Corrected P/a ratio` is
+a plotted comparison only; it does not modify any pressure data or response.
 
-The figure fits a gain to the **median event spectral ratio**, reproducing the
-original aggregate objective. This differs from the station summary's **median
-of individually fitted gains**; both quantities are saved. Only QC-accepted
-events enter the figure, so the overlapping Santa Cruz packet is excluded.
+The dashed curve uses a gain fitted to the **median event spectral ratio**,
+reproducing the original aggregate objective. This differs from the station gain
+in the title, the **median of individually fitted gains**; both are saved. Only
+QC-accepted events enter the figure, so the overlapping Santa Cruz packet is
+excluded.
 
 Display spectra span 0.005–0.1 Hz and are saved as `paper_*` fields in the event
 NPZ. Fit/phase/acceptance calculations remain on the explicitly selected band.
@@ -79,6 +82,10 @@ is 0.004715; this is not total uncertainty or a confidence interval.
 The band comparison was made because the original figure marks 0.03–0.07 Hz;
 it was not obtained by scanning bands for a desired gain. Broader window,
 mode-isolation, depth/reference and uncertainty review remains necessary.
+
+The two stored plots were drawn before the title showed the station gain: their
+title gives the gain fitted to the median ratio (0.67), and the dashed curve's
+legend gives no gain.
 
 [Paper-band plot](figures/rr52/rayleigh_paper_figure5.png) ·
 [Default-band plot](figures/rr52/rayleigh_paper_figure5_default_band.png) ·

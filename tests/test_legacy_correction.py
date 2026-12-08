@@ -7,12 +7,14 @@ from compy.numerics import legacy_wave_attraction_correction, wavenumber
 
 
 def _estimators(f, depth, ratio, gamma):
-    """Old (pre-1.2.0) and new (1.2.0) compliance from the same spectra."""
+    """Old (pre-1.2.0 term order) and new (1.2.0) compliance from the same spectra."""
     w2 = (2 * np.pi * f) ** 2
     k = wavenumber(2 * np.pi * f, depth)
     kh = k * depth
     pa = 2 * np.pi * (6.6743e-11 / 9.8) * (1 + np.exp(-2 * kh)) / 2
-    old = k * gamma * w2 / (w2 + 3.07e-6) * (pa + ratio)  # compy.py before 1.2.0
+    # Term order of compy.py before 1.2.0; released versions also used 3.07e-5,
+    # which the function does not undo (see its docstring).
+    old = k * gamma * w2 / (w2 + 3.07e-6) * (pa + ratio)
     new = k * gamma * (w2 * ratio + pa) / (w2 + 3.07e-6)  # compy_processing 1.2.0
     return old, new
 

@@ -156,8 +156,9 @@ The pressure of a linear surface gravity wave of period `T` falls between the su
 `S` is the level the waves have at the surface and `F` a floor: everything that does not fall with depth in that way
 (microseisms, instrument noise). With `slope = 1` the dependence on depth has no free parameter; it is linear wave theory.
 `fit_wave_plus_floor(loss_db, level_db, floor_class=None, free_slope=False)` fits `S` and `F` (one floor per label of
-`floor_class`, for example the sensor type) and returns also `threshold_loss_db = S - F`, the loss at which the waves sink to
-the floor (with several floors, `S` minus their mean). `depth_of_loss_m(T, S - F)` is then the depth where that happens.
+`floor_class`, for example the sensor type) and returns also `threshold_loss_db = (S - F) / slope`, the loss at which the
+waves sink to the floor (with several floors, `F` is their mean); with the fixed slope it is `S - F`.
+`depth_of_loss_m(T, threshold_loss_db)` is then the depth where that happens.
 
 ```python
 from compy_pressure.atlas import swell
