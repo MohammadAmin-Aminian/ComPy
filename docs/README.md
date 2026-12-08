@@ -19,7 +19,7 @@
 | [Dependence analysis](PRESSURE_DEPENDENCE.md) | What controls the noise of the gauges: dependence matrix, tests on networks left out, depth limits, wave theory as a model |
 | [Compliance band](COMPLIANCE_BAND.md) | Why the band ends at 0.8 f_c (kH = 4): papers, data, effect |
 | [Pressure-gauge audit (November 2026)](../pressure/docs/audit_2026-11/REPORT.md) | QC tests and calibrations audited, anomaly scan of the 846-channel table, physical tests, roadmap and decisions |
-| [Validation](VALIDATION.md) | Test coverage and scientific references |
+| [Validation](VALIDATION.md) | What is checked in this release, and what is not (the 1.2.1 record is in [history](history/VALIDATION_1.2.1.md)) |
 | [Reproducible runs](REPRODUCIBLE_RUNS.md) | Run records, array shapes and chain diagnostics |
 | [Compliance audit (October 2026)](AUDIT_2026-10.md) | Review of the compliance chain against the literature and the fixes it led to |
 | [ComPy 1.3 audit (November 2026)](audit_2026-11/REPORT.md) | Severity-ranked findings, diagnostic figures, ranked anomalies, physical tests, ComPy 1.3 roadmap and decisions |
@@ -44,4 +44,5 @@ distributed.
 ## Releases
 
 - [Changelog](../CHANGELOG.md)
+- [Third-party material](../THIRD_PARTY_NOTICES.md)
 - [Release notes 1.2.5](RELEASE_1_2_5.md)

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Stage 0: StationXML with the seismometer and pressure responses.
 
 Requests level=response metadata for config.NETWORK, config.STATIONS and the

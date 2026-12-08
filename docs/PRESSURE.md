@@ -1,24 +1,23 @@
 # Pressure gauges: QC, calibration and noise models (`compy_pressure`)
 
-ComPy 1.2.5 holds all of
-[PressureQC](https://github.com/MohammadAmin-Aminian/bruit-fm). PressureQC checks
-and calibrates ocean-bottom pressure gauges across a whole waveform archive.
-It starts from an SDS archive and its StationXML and ends with one master
-table that scores every pressure channel. PressureQC 1.3.0 was its last
-release; that repository is kept as a backup and holds the dated reports of
-its 846-channel campaign.
+Since 1.2.5, ComPy holds all of PressureQC, which checks and calibrates
+ocean-bottom pressure gauges across a whole waveform archive. It starts from an
+SDS archive and its StationXML and ends with one master table of every pressure
+channel, which records the results of its tests; pass or fail is the reviewer's
+decision. PressureQC 1.3.0 was its last release. The dated reports of
+its 846-channel campaign are not distributed with ComPy.
 
 | Where | What |
 |---|---|
 | `compy_pressure/` | the package (installed with ComPy) |
-| `pressure/tests/` | its 503 tests, run by ComPy's `pytest` |
+| `pressure/tests/` | its 568 tests, run by ComPy's `pytest` |
 | `pressure/scripts/` | PressureQC's run and review scripts |
 | `pressure/docs/` | PressureQC's methods, validation notes, reviews, policies and their data; the results report is [`pressure/docs/REPORT.md`](../pressure/docs/REPORT.md) |
-| [`pressure/README.md`](../pressure/README.md) | the PressureQC → ComPy name table |
+| [`pressure/README.md`](../pressure/README.md) | what the folder holds and how to run it |
 
 `compy_pressure`'s Rayleigh-wave calibration replaces ComPy's old
-`Pressure_calibration.py`, which was removed after ComPy 1.2.4.0. The README section "Pressure
-calibration" has a migration table.
+`Pressure_calibration.py`, which was removed after ComPy 1.2.4.0. The user guide has a
+[migration table](USER_GUIDE.md#migrating-from-pressure_calibration-compy--1240).
 
 ## Installation
 
@@ -57,6 +56,13 @@ dependencies. Python 3.10 to 3.13 is supported and tested.
 | Campaign tools | Whole-drive coverage runs, quality review, raw-data Godin pilot | `python -m compy_pressure.coverage`, `.quality_review`, `compy-pressure pilot` | `coverage*`, `quality_review`, `godin_pilot` |
 | Figures | Network PPSD medians by depth, sensor and basin; station maps | — | `plot_network_ppsd`, `maps` |
 
+The tilt stage brings channels above 1 Hz to 1 Hz through a 0.4 Hz anti-alias
+low-pass that is not removed, so both of their tilt PPSDs (before and after
+cleaning) read low at periods shorter than about 4 s: about 1 dB at 3.9 s, 3 dB
+at 3.2 s and 6 dB at 2.5 s. When several horizontal epochs overlap one vertical
+epoch, only the first of each is used, and `_workflow/tilt.json` lists the case
+under `unused_horizontal_epochs`.
+
 Nothing is applied silently. The calibration checks estimate a gain and record
 it; they never change a response or the data. Each stage writes its inputs,
 settings and code fingerprint next to its result. Reruns reuse a finished
@@ -66,6 +72,11 @@ The pressure gain follows ComPy's convention:
 `calibrated_pressure = gain * nominal_pressure`.
 
 ## Quick start
+
+No command has a built-in data folder. Give the waveform archive with
+`--data-dir` and the StationXML folder with `--inventory-dir`, or set
+`COMPY_PRESSURE_DATA_DIR` and `COMPY_PRESSURE_INVENTORY_DIR`. The local-P and
+network-figure tools refuse to write inside these two folders.
 
 ```bash
 DATA=/path/to/SDS
@@ -106,8 +117,13 @@ Two examples run from Python:
 The method has five steps:
 
 - **Events.** Teleseisms at most 150 km deep from the catalogue, by magnitude
-  level, largest first. Smaller levels, down to Mw 6, are used only when too
-  few events are accepted.
+  level: Mw > 7, then Mw ≥ 6.5, then Mw ≥ 6. By default
+  (`event_sampling="all"`) every eligible event of every level is tried
+  (except one within 24 h of an event already tried), and
+  every accepted one enters the station median, so station gains include
+  Mw 6–7 events. With `event_sampling="bounded"` the lower levels are searched
+  only while fewer than `min_events` are accepted. `--no-magnitude-fallback`
+  keeps Mw > 7 only.
 - **Windows.** One window per event, centred on the Rayleigh-wave group
   arrival predicted by the dispersion file.
 - **Spectra.** The full responses are removed from the native-rate pressure
@@ -137,11 +153,14 @@ disba.
 `pipeline/d_calibrate.py` (stage D of the end-to-end pipeline) runs this
 calibration on the station's SDS waveforms (`config.SDS`) and StationXML
 (`config.INVENTORY`). It first converts the saved USGS QuakeML catalogue to
-GeoJSON. It writes the same outputs as in 2.4:
+GeoJSON. It writes the same outputs as in 1.2.4:
 
 - `work/<STA>/calibration/compy_gain.json`: `gain`, `gain_std`,
   `event_gains`, `events_used`, `band_hz`, `depth_m`, or `error`;
-- `<STA>_compy_calibration.npz` and `.png`.
+- `<STA>_compy_calibration.npz` and `.png`. The figure title gives the
+  station gain (median of the event gains, as in `compy_gain.json`); the
+  dashed curve is the median event ratio scaled by its own fitted gain,
+  which can differ by about 1 %.
 
 Stages C and G are therefore unchanged; stage F's calibration figure accepts
 the new frequency grid. Three settings in `config.py`
@@ -167,8 +186,11 @@ in separate folders:
 
 The new gains are consistently 1.4–1.9 % higher. That is within the ±5 % gain
 prior of the inversion (stage E); RR52's published gain is 0.67. Fewer RR52
-events pass than in 2.4: the method refuses records whose sample grids do not
-line up (11 events) and tilt corrections beyond 10° (10 events). The likely cause is the Rayleigh phase
+events pass than in 1.2.4: the method refuses records whose sample grids do not
+line up (11 events) and tilt corrections beyond 10° (10 events). That run's
+check of the TiSKitPy projection also refused oblique tilts of about 6–10°;
+the check is now corrected, so some of those 10 events may pass on a rerun.
+The likely cause of the higher gains is the Rayleigh phase
 velocity behind the water-layer prediction: RR52's dispersion here, against
 the old module's own model. PressureQC's microseism method gave 0.702, 0.778 and
 1.159 for these gauges. These XE gauges are PressureQC's first Rayleigh-wave
@@ -203,8 +225,9 @@ python -m pytest pressure/tests        # from the ComPy checkout
 
 The shell scripts expect the conda environment named in each file. The
 documents in `pressure/docs/` are PressureQC's, unchanged apart from their
-links, and still use PressureQC's names; `pressure/README.md` maps them to
-ComPy's.
+links. The run scripts in `pressure/scripts/` are the record of that campaign
+and are not part of the installed package: several keep its folder paths as
+defaults or constants.
 
 ## Origin
 
@@ -214,8 +237,8 @@ record the source. The export:
 
 - renamed the package to `compy_pressure`;
 - adapted the paths to this layout;
-- pointed the Markdown links at their new places, or at PressureQC v1.3.0 for
-  the dated reports;
+- pointed the Markdown links at their new places (the dated reports are not
+  distributed with ComPy);
 - copied data files byte for byte;
 - formatted and linted the copy with ComPy's ruff settings.
 

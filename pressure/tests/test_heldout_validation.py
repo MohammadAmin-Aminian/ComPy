@@ -1,5 +1,7 @@
 """Leakage prevention and frozen predictions on independent analytic cases."""
 
+import itertools
+
 import numpy as np
 import pytest
 from obspy import UTCDateTime
@@ -100,3 +102,25 @@ def test_conditional_bootstrap_does_not_claim_absolute_calibration_confidence():
     result = summarize_errors(events)
     assert result["event_resampling_interval_of_median_error_percent"] == [5.0, 5.0]
     assert "not calibration confidence" in result["interval_note"]
+
+
+def test_bootstrap_interval_matches_exact_resampling_quantiles():
+    """Spread values, so the interval depends on the resampling and percentiles."""
+    values = [1.0, 2.0, 3.0, 4.0, 50.0, 60.0]
+    events = [
+        {"reflected": {"status": "qc_usable", "median_error_percent": v}}
+        for v in values
+    ]
+    # Exact bootstrap distribution of the median: all 6**6 equally likely draws.
+    draws = np.sort(
+        np.array(list(itertools.product(values, repeat=len(values)))), axis=1
+    )
+    medians = np.sort(0.5 * (draws[:, 2] + draws[:, 3]))
+    cdf = np.arange(1, medians.size + 1) / medians.size
+    low = medians[np.searchsorted(cdf, 0.025)]
+    high = medians[np.searchsorted(cdf, 0.975)]
+    assert (low, high) == (1.5, 55.0)
+    interval = summarize_errors(events)[
+        "event_resampling_interval_of_median_error_percent"
+    ]
+    assert interval == pytest.approx([low, high])

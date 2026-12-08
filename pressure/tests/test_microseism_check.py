@@ -3,6 +3,8 @@ import json
 from importlib.resources import files
 from pathlib import Path
 
+# Required dependency: a missing or broken install must fail, not skip.
+import disba  # noqa: F401
 import numpy as np
 import pytest
 from scipy.integrate import solve_ivp
@@ -94,7 +96,6 @@ def test_phase_velocity_inversion_round_trip_and_refusals():
 
 
 def test_disba_water_layer_matches_independent_secular_equation():
-    pytest.importorskip("disba")
     depth, vp, vs, rho_s = 2000.0, 6000.0, 3500.0, 2700.0
 
     def secular(c, f):
@@ -120,7 +121,6 @@ def test_disba_water_layer_matches_independent_secular_equation():
 
 
 def test_dry_model_reproduces_bundled_reference_dispersion():
-    pytest.importorskip("disba")
     from compy_pressure.microseism_check import load_layers
 
     table = np.loadtxt(
@@ -218,7 +218,6 @@ def digest(paths):
 
 
 def test_run_check_recovers_synthetic_gain_and_preserves_inputs(tmp_path):
-    pytest.importorskip("disba")
     run, reference = write_synthetic_run(tmp_path / "saved", g_true=0.8, g_ref=0.8)
     layers = REFERENCE / "rr52_historical_rayleigh_layers.csv"
     protected = [*run.iterdir(), reference]
@@ -250,7 +249,6 @@ def test_run_check_recovers_synthetic_gain_and_preserves_inputs(tmp_path):
 
 
 def test_run_check_flags_reference_above_structure_free_bound(tmp_path):
-    pytest.importorskip("disba")
     run, reference = write_synthetic_run(tmp_path / "saved", g_true=0.5)
     layers = REFERENCE / "rr52_historical_rayleigh_layers.csv"
     result = run_check(run, reference, layers, tmp_path / "out")
@@ -261,7 +259,6 @@ def test_run_check_flags_reference_above_structure_free_bound(tmp_path):
 
 
 def test_run_check_refuses_convention_drift_and_output_beside_inputs(tmp_path):
-    pytest.importorskip("disba")
     run, reference = write_synthetic_run(
         tmp_path / "saved", g_true=0.8, transfer_direction="displacement_to_pressure"
     )
@@ -275,7 +272,6 @@ def test_run_check_refuses_convention_drift_and_output_beside_inputs(tmp_path):
 
 
 def test_run_check_without_reference_uses_caller_water(tmp_path):
-    pytest.importorskip("disba")
     run, _ = write_synthetic_run(tmp_path / "saved", g_true=0.8)
     layers = REFERENCE / "rr52_historical_rayleigh_layers.csv"
     water = (DEPTH, DENSITY, SPEED)

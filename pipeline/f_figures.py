@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Stage F: figures and tables in the style of Aminian et al. (2025, GJI).
 
 Usage: python f_figures.py [STATION_FOR_PROCESSING_FIGURES]
@@ -150,11 +151,10 @@ MIN_WINDOWS = (
 
 
 def n_windows(station):
-    """Largest number of accepted windows of a station."""
+    """Accepted windows of the stage C result that stages E, F and G use (0 without one)."""
     summ = compliance_summary(station)
-    if not summ:
-        return 0
-    return max((r.get("n_windows", 0) for r in summ["results"].values()), default=0)
+    label = result_label(summ)
+    return summ["results"][label]["n_windows"] if label else 0
 
 
 def usable(station):
@@ -306,8 +306,15 @@ def fig03_psd(station):
         axes[0].semilogx(
             *nlnm, color="0.3", ls="--", lw=1, label="NLNM / NHNM" if k == 0 else None
         )
+    # Shade the band stage C used; without a result, the usual 5-15 mHz.
+    summ = compliance_summary(station)
+    label = result_label(summ)
+    span = summ["results"][label]["band_hz"] if label else (0.005, 0.015)
     axes[0].axvspan(
-        0.005, 0.015, color="palegreen", alpha=0.35, label="compliance band"
+        *span,
+        color="palegreen",
+        alpha=0.35,
+        label="compliance band" if label else "typical compliance band",
     )
     axes[0].set(xlim=(0.002, 0.6), ylim=(-200, -90), xlabel="Frequency [Hz]",
                 ylabel="PSD [dB re 1 (m/s²)²/Hz]", title=f"(a) {station} vertical, median and 10–90 %")  # fmt: skip
@@ -315,8 +322,6 @@ def fig03_psd(station):
     _, praw = _psd_windows(phys, "BDH", starts)
     # The gain of the stage C result (what compliance and inversion used); without
     # one, the Rayleigh-wave gain of stage D; otherwise the nominal response.
-    summ = compliance_summary(station)
-    label = result_label(summ)
     cal_path = WORK / station / "calibration" / "compy_gain.json"
     cal_gain = (
         json.loads(cal_path.read_text()).get("gain") if cal_path.exists() else None
@@ -338,7 +343,7 @@ def fig03_psd(station):
     axes[1].fill_between(
         f, *np.percentile(db, [10, 90], axis=0), color="tab:purple", alpha=0.2
     )
-    axes[1].axvspan(0.005, 0.015, color="palegreen", alpha=0.35)
+    axes[1].axvspan(*span, color="palegreen", alpha=0.35)
     axes[1].set(xlim=(0.002, 0.6), xlabel="Frequency [Hz]", ylabel="PSD [dB re 1 Pa²/Hz]",
                 title="(b) Pressure" + (" (uncalibrated)" if source == "nominal" else ""))  # fmt: skip
     axes[1].legend(fontsize=10)
@@ -576,6 +581,10 @@ def fig07_windows(station, summ):
     inb = (d["freqs"] >= band[0]) & (d["freqs"] <= band[1])
     axes[1, 1].errorbar(d["freqs"][inb], d["compliance"][inb], yerr=d["window_std"][inb], fmt="o",
                         color="red", capsize=4, label="Stacked (error bars: window scatter)")  # fmt: skip
+    # Paper scale up to 1e-10 1/Pa, raised when the stack and its error bars exceed it.
+    top = max(
+        1e-10, 1.2 * np.nanmax(d["compliance"][inb] + d["window_std"][inb], initial=0)
+    )
     axes[1, 0].axhline(summ["results"][label]["threshold"], color="black", ls="--")
     for ax in axes.ravel():
         for x in band:
@@ -592,7 +601,7 @@ def fig07_windows(station, summ):
     )
     axes[1, 0].set(ylabel="Coherence", title="(c) Coherence", ylim=(0, 1))
     axes[1, 1].set(
-        ylabel="Normalized compliance [1/Pa]", title="(d) Compliance", ylim=(0, 1e-10)
+        ylabel="Normalized compliance [1/Pa]", title="(d) Compliance", ylim=(0, top)
     )
     axes[1, 1].legend(fontsize=10)
     fig.suptitle(f"{station}: {len(pick)} of {len(starts)} selected 35-min windows")
@@ -644,6 +653,10 @@ def fig08_compliance(store, c):
         set(groups) - set(GROUPS.values())
     )
     fig, axes = plt.subplots(1, len(order), figsize=(5 * len(order), 6), sharey=True)
+    # Paper axis 4-17 mHz, widened so that the inverted bins of shallow stations show.
+    f_hi = max(
+        0.017, 1.05 * max(float(np.max(v[0].data.freqs)) for v in store.values())
+    )
     for ax, g in zip(np.atleast_1d(axes), order):
         for s in groups[g]:
             d = store[s][0].data
@@ -651,7 +664,7 @@ def fig08_compliance(store, c):
             ax.fill_between(d.freqs, (d.eta - d.sigma) * 1e9, (d.eta + d.sigma) * 1e9,
                             color=line.get_color(), alpha=0.25, lw=0)  # fmt: skip
         ax.set_yscale("log")
-        ax.set_xlim(0.004, 0.017)
+        ax.set_xlim(0.004, f_hi)
         ax.set_title(g)
         ax.set_xlabel("Frequency [Hz]")
         ax.legend(loc="lower right", fontsize=9)
@@ -883,9 +896,9 @@ def tables(c, store):
                     flat[:, names.index("sediment_thickness")]
                 ).tolist()
             if "gain" in names:
-                row["gain_sampled"] = (
-                    q3(flat[:, names.index("gain")]) * (row.get("gain_compy") or 1)
-                ).tolist()
+                # The sampled factor is relative to the gain of the result inverted.
+                used = summ["results"][label]["gain"] if label else 1
+                row["gain_sampled"] = (q3(flat[:, names.index("gain")]) * used).tolist()
             vs = post.vs_draws(np.array([250.0, 500, 1000, 2000, 3000, 5000]), 6000)
             for k, zz in enumerate((250, 500, 1000, 2000, 3000, 5000)):
                 row[f"vs_{zz}"] = q3(vs[:, k]).tolist()

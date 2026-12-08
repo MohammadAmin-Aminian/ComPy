@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Vs inversion of a compliance curve with compy.inversion.auto (ComPy 1.3).
 
 Usage (repository root):
@@ -14,7 +15,7 @@ With a stage C result (``.npz``) the script does what ``compy-invert`` does:
 the covariance saved by stage C, the CRUST1.0 model of the station as the
 reference, and the default priors (docs/INVERSION.md).
 
-About 2 minutes on 8 cores for the synthetic case (shorter with --quick).
+Under a minute on 8 cores for the synthetic case (shorter with --quick).
 """
 
 import argparse

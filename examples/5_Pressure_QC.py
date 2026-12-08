@@ -1,9 +1,11 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Pressure-gauge QC with compy_pressure: master table, PPSDs, plots and QC tests.
 
 Without arguments, this writes a small synthetic SDS archive and StationXML
 (one pressure gauge and one vertical, eight hours of white noise) to --output
 and runs every step offline in a few seconds. With --data-dir, --inventory-dir and --network
-it runs the same steps on real data:
+it runs the same steps on real data (without --inventory-dir, the folder named
+by COMPY_PRESSURE_INVENTORY_DIR is used):
 
     python examples/5_Pressure_QC.py --output qc_run \
         --data-dir /path/to/SDS --inventory-dir /path/to/stationxml --network YV
@@ -22,6 +24,7 @@ from obspy.core.inventory import Channel, Inventory, Network, Site, Station
 from obspy.core.inventory.response import Response
 
 from compy_pressure import network
+from compy_pressure.common import INVENTORY_DIR_VARIABLE, input_folder
 from compy_pressure.inventory import load_master_dataset, synchronize_inventory
 from compy_pressure.ppsd import is_pressure_unit
 
@@ -104,7 +107,13 @@ def main():
     args = parser.parse_args()
     output = args.output.resolve()
     if args.data_dir:
-        data, inventories, networks = args.data_dir, args.inventory_dir, args.network
+        data, networks = args.data_dir, args.network
+        try:  # as the compy-pressure commands: the option, else the variable
+            inventories = input_folder(
+                args.inventory_dir, INVENTORY_DIR_VARIABLE, "--inventory-dir"
+            )
+        except ValueError as exc:
+            parser.error(str(exc))
         # ComPy's defaults: 3 h windows with 50 % overlap, down to 1 mHz.
         ppsd = dict(ppsd_length=10800, minimum_frequency=0.001, chunk_seconds=86400)
         ppsd["overlap"] = 0.5

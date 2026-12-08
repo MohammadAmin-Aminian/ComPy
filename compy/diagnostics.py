@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Multiple-chain diagnostics and portable run records for ComPy.
 
 Diagnostics use ArviZ's rank-normalized, folded split-Rhat and bulk/tail ESS.

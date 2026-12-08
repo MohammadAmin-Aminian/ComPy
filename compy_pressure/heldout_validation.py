@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Frozen-gain checks on unused events, with no calibration refitting."""
 
 import numpy as np

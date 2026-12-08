@@ -206,7 +206,8 @@ def test_dry_run_preserves_inputs_and_all_six_scientific_limits(review_case):
         == 3
     )
     assert not report["production_master_updated"]
-    assert set(row[k] for k in review.KEYS)  # full identities survive.
+    # Full identities survive into the report row.
+    assert {k: item[k] for k in review.KEYS} == {k: row[k] for k in review.KEYS}
     with pytest.raises(FileExistsError):
         run_review(review_case)
 

@@ -3,7 +3,6 @@
 **Quality control and calibration of ocean-bottom pressure gauges, from a raw
 SDS waveform archive and its StationXML to a scored table of every channel.**
 
-[![Checks](https://github.com/MohammadAmin-Aminian/bruit-fm/actions/workflows/checks.yml/badge.svg)](https://github.com/MohammadAmin-Aminian/bruit-fm/actions/workflows/checks.yml)
 ![Version](https://img.shields.io/badge/version-1.3.0-2b6cb0)
 ![Python](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)
 ![ObsPy](https://img.shields.io/badge/built%20on-ObsPy-276749)
@@ -12,9 +11,8 @@ SDS waveform archive and its StationXML to a scored table of every channel.**
 > **PressureQC is now part of [ComPy](https://github.com/MohammadAmin-Aminian/ComPy)**
 > The code is ComPy's `compy_pressure` package and its
 > commands are `compy-pressure*`. The tests, scripts and documentation are in
-> ComPy's `pressure/` folder. This repository is kept as a backup and holds the
-> dated reports (`docs/reports/`). Version 1.3.0 is the last release; see
-> [integration/README.md](https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/integration/README.md).
+> ComPy's `pressure/` folder. The dated reports (`docs/reports/`) are not
+> distributed with ComPy. Version 1.3.0 was the last release.
 
 PressureQC finds every network, station and channel in a seismic data archive.
 It computes response-corrected noise spectra (PPSDs) and runs three spectral
@@ -23,12 +21,7 @@ channel. Every result is written back to one master table. The runs are
 restartable, parallel and checkpointed, so a whole 18 TB drive can be
 processed unattended on one workstation.
 
-<p align="center">
-  <img src="https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/docs/reports/2026-10-26_all_station_qc/report/img/class_map.png?raw=true" width="85%"
-       alt="Map of 846 ocean-bottom pressure channels coloured by QC class">
-  <br><em>846 pressure channels from 30 networks, coloured by QC class
-  (v1.0.0 run, provisional thresholds). See the <a href="docs/REPORT.md">results report</a>.</em>
-</p>
+*846 pressure channels from 30 networks, coloured by QC class (v1.0.0 run, provisional thresholds). See the [results report](docs/REPORT.md).* (Figure not distributed with ComPy.)
 
 ## What it does
 
@@ -58,8 +51,7 @@ get ObsPy and Cartopy:
 ```bash
 conda create -n compy -c conda-forge python=3.13 obspy cartopy
 conda activate compy
-git clone https://github.com/MohammadAmin-Aminian/bruit-fm.git
-cd pressure-qc
+# in a checkout of PressureQC (not public; the code is now part of ComPy)
 pip install -e '.[all]'          # core + Rayleigh (TiSKitPy), dispersion, maps
 ```
 
@@ -179,7 +171,7 @@ scripts that built them, are in [`docs/reports/`](docs/reports/).
 | Rayleigh / microseism / local P methods | [docs/rayleigh_calibration_review.md](docs/rayleigh_calibration_review.md), [docs/microseism_pressure_vertical_check.md](docs/microseism_pressure_vertical_check.md), [docs/local_p_method.md](docs/local_p_method.md) |
 | Tilt correction | [docs/tilt_methods.md](docs/tilt_methods.md) |
 | Calibration assumptions | [docs/calibration_assumptions.md](docs/calibration_assumptions.md) |
-| Moving the core into ComPy (handoff, questions, steps) | [integration/README.md](https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/integration/README.md) |
+| Moving the core into ComPy (handoff, questions, steps) | integration/README.md |
 | Full development history | [docs/development_log.md](docs/development_log.md), [CHANGELOG.md](HISTORY_CHANGELOG.md) |
 | References | [docs/references.bib](docs/references.bib) |
 
@@ -202,18 +194,18 @@ ruff check . && ruff format --check .
 ```
 
 GitHub Actions runs the same checks, builds the wheel and smoke-tests it outside
-the checkout. See [CONTRIBUTING.md](https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/CONTRIBUTING.md).
+the checkout. See CONTRIBUTING.md.
 
 ## Citing
 
-If you use PressureQC, please cite it using [CITATION.cff](https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/CITATION.cff) (GitHub's
+If you use PressureQC, please cite it using CITATION.cff (GitHub's
 "Cite this repository" button), along with the methods it implements: Webb (1998),
 Brown et al. (2014), Godin et al. (2013) and the calibration papers listed in
 [docs/references.bib](docs/references.bib).
 
 ## License and relation to ComPy
 
-PressureQC is released under the [GNU General Public License v3.0](https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/LICENSE), the
+PressureQC is released under the GNU General Public License v3.0, the
 same license as [ComPy](https://github.com/MohammadAmin-Aminian/ComPy). It
 started as ComPy's pressure-calibration component and was developed here on
 its own. Version 1.3.0 moved all of it back into ComPy, replacing ComPy's old
@@ -225,7 +217,7 @@ its own. Version 1.3.0 moved all of it back into ComPy, replacing ComPy's old
 The move was done by `integration/export_to_compy.py` and checked against
 PressureQC's outputs. Development continues in ComPy; this repository is kept
 as a backup and as the home of the dated reports. The details are in
-[integration/README.md](https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/integration/README.md).
+integration/README.md.
 
 ## Acknowledgements
 

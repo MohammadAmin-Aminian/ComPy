@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """P/H1/H2/Z conditional spectra: diagnostic projections, NOT tilt correction.
 
 Horizontal seismic motion may be a physical part of the same Rayleigh wave.

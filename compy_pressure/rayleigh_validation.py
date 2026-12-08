@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Independent count-domain Welch audit; never writes scientific products."""
 
 import numpy as np

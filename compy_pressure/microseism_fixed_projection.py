@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Out-of-training sensitivity to an already saved quiet-data projection.
 
 No fitting, pressure reference or new physical rotation is performed here.

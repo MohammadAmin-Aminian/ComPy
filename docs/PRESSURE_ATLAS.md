@@ -3,10 +3,9 @@
 `compy-pressure-atlas` turns an archive of seafloor pressure gauges (differential pressure gauges, absolute
 pressure gauges and hydrophones) into station-balanced noise models from 0.02 to 1260 s, stratified by water
 depth, distance to the coast and to the shelf break, sensor type and brand, basin, latitude and season. It
-replaces the analysis scripts of the November 2026 atlas (branch `analysis/pressure-atlas`, kept as an archive)
-with one tested package.
+replaces the analysis scripts of the November 2026 atlas with one tested package.
 
-## Three commands
+## Four commands
 
 ```bash
 # 1. native-rate spectra of every channel (one sequential reader of the archive, N workers; resumable)
@@ -15,7 +14,11 @@ compy-pressure-atlas native plan.csv --out native/ --cache /fast/disk/sds_cache 
 # 2. distance of every gauge to the coastline and to the shelf break (Natural Earth 1:10 m, needs cartopy)
 compy-pressure-atlas distances channels.csv --out channels_with_distances.csv
 
-# 3. selection, screens, models and figures
+# 3. optional: the two frequency limits of rule W or V in a copy of the table (`build` applies them itself
+#    when the settings name the rule)
+compy-pressure-atlas band-rule channels_with_distances.csv --out channels_with_limits.csv --config atlas.json
+
+# 4. selection, screens, models and figures
 compy-pressure-atlas build channels_with_distances.csv --out atlas/ --config atlas.json --workers 4
 ```
 
@@ -43,7 +46,10 @@ A channel with several response epochs is computed once per epoch; the day files
 with both responses and each window keeps the response of the epoch that contains its start. Traces whose sampling
 rate is not the rate of the plan are left out and counted (`traces_other_rate`); a channel with no window at the
 plan's rate fails with that reason. Where the day files hold several location codes under one channel code, only
-the code of the `seed_id` is read; a single code is read as it is, because data and metadata often disagree on it.
+the code of the `seed_id` is read, decided once for the whole channel across its epochs when the SDS file names
+(NET.STA.LOC.CHA.D.YYYY.DDD) carry several codes; with other file names it is decided from the data headers of each
+response epoch separately; a single code is read as it is, because data and metadata
+often disagree on it. `windows_other_location` counts the windows of another location code read and left out.
 
 Periods shorter than 4 s come from the native samples; periods of 4 s and longer from the same window decimated to
 1 Hz (zero-phase polyphase filter, flat to 0.4 Hz) and high-passed at 0.2 mHz over 6 h of context on each side,
@@ -78,25 +84,31 @@ StationXML does not describe. They are used from 4 s (`population.one_hz_min_per
 2. **Window screens**: no level, clipped (99 % of 24-bit full scale, or 32-bit where most windows exceed 24 bits),
    dead (30 dB below the channel median), deployment edges (days at either end whose 1-10 s level departs by more
    than 15 dB; searched over the first and last 20 days and never over more than a third of the record).
-3. **Day screen**: day levels against the same-day median of network peers of the same depth class (20 dB after the
-   gauge's usual offset); deep gauges without peers against their own median (30 dB).
+3. **Day screen**, in each band inside the gauge's usable band: day levels against the same-day median of the network
+   peers of the same depth class whose usable band covers the band (at least three; 20 dB after the gauge's usual
+   offset); gauges at 1000 m or deeper with fewer such peers against their own median (30 dB), shallower ones not at
+   all in that band.
 4. **Band screen**, gauges at 1000 m or deeper: a band median more than 25 dB from peers removes that band.
 
-## Two limits per window (`band_rule`, rule W)
+## Two limits per channel (`band_rule`, rule W)
 
 The usable band of a channel can be the one of the channel table (response 20-dB limit and validated hydrophone
 cut-off; the atlas of November 2026) or rule W, selected with `population.band_rule = "W"` or the command
 `compy-pressure-atlas band-rule TABLE --out TABLE_W.csv`. Rule W needs the native-rate file of each channel (column
-`product`) for its response, and gives every window a low and a high frequency with a stated reason. A bin is kept when
-its centre lies in `[f_lo, f_hi]` of its window; in the models the band has hard edges (no taper over the outer octave).
+`product`) for its response, and gives every channel a low and a high frequency with a stated reason; for a channel
+with several response epochs the most restrictive limits are kept. A bin is kept when its centre lies in
+`[f_lo, f_hi]`; in the models the band has hard edges (no taper over the outer octave). The functions
+`window_limits` and `band_mask` give the limits of each 3-h window (the epoch of the window, and the context below)
+for analyses that need them; `build` and the command line do not call them. A channel whose response is nowhere
+within 3 dB of the nominal sensitivity gets an empty band and a warning.
 
 | Limit | Value | Source |
 |---|---|---|
 | high | `0.4 fs / 2^(1/8)` | sampling rate: the 1/4-octave bin stays under 0.8 Nyquist |
-| high | frequency where the response of the epoch of the window is 3 dB under the nominal sensitivity | StationXML |
+| high | frequency where the response is 3 dB under the nominal sensitivity | StationXML |
 | high | self-noise cap by sensor type: highest frequency where the median of the type stays within 6 dB of the hydrophones (gauges deeper than 1000 m): APG 0.745 Hz, DPG 13 Hz, hydrophone none | the gauges (`empirical_caps`) |
 | low | the 1/4-octave band holds one Welch bin of the 2700-s segment: a period of 468 s | estimator |
-| low | a window without 6 h of context on each side has no level beyond 300 s | window |
+| low | a window with less than 3 h of context on one side (6 h are used when present) has no level beyond 300 s; applied by `native` to each window | window |
 | low | hydrophone: the cut-off validated on the pressure-vertical phase, else the response (-3 dB) | phase, StationXML |
 | low | DPG: the response (-3 dB) and a period of at most 300 s (time constant implied by the data 241 s against 80 s in the metadata) | StationXML, gauges |
 | low | APG: none | flat to DC |
@@ -122,13 +134,21 @@ the networks whose response was checked against absolute gauges (table column `d
 intercomparison, phase, data). Records shorter than `population.min_windows` are dropped; 28 windows (42 h) is advised and such
 gauges should be flagged as short records.
 
+**Columns that must be supplied for rule V.** ComPy does not compute `dpg_validated` or `f_hi_data_hz`: they come from the
+analysis of each archive and have to be in the channel table. `dpg_validated` counts only when it is explicitly true; a missing
+column or an empty cell means unverified. A DPG without `f_hi_data_hz` has no noise-floor limit and, unlike under rule W, no
+type-wide cap, so its band reaches the sampling or response limit. `add_limits` warns and lists the channels in both cases.
+Consequently the rule V build of the November 2026 archive (418 gauges, below) cannot be rebuilt from ComPy alone.
+
 ## Models
 
 Each gauge counts once. Its histogram of window levels, shifted by its gain, is normalised at each period and
 weighted by its usable band (cos² taper over the outer octave). Percentiles of the sum give the group's 1-99 %
 curves; a continuous piecewise-linear fit in log period with the fewest segments reaching 1 dB RMS gives the low
 (5 %), median and high (95 %) models in the form of Peterson (1993), P = A + B log10 T. Curves are drawn only where
-8 gauges count at full weight (3 for thin groups, flagged), and fitted only where a quarter of the group's gauges
+at least 8 gauges count (3 for thin groups, flagged); a gauge counts at a period where its band weight is above one
+half, so over the inner half of its taper octave it counts as a whole gauge. Models are fitted only where at least
+8 gauges and a quarter of the largest number of counting gauges at any period (below 0.5 s, half of that largest)
 count. Groups: all, deeper than 200 m, sensor type, depth class, sensor x depth, brand, basin, distance to the
 coast, distance to the shelf break, latitude (each also restricted to gauges deeper than 1 km), season, hemisphere
 and season, month by hemisphere, and the paired winter-minus-summer difference of each gauge.
@@ -140,6 +160,9 @@ numbers; they read and write no files. The groups need scikit-learn (`pip instal
 
 What controls the noise of the gauges (links between their properties, tests on networks left out, wave theory as a
 model) is on its own page: [PRESSURE_DEPENDENCE.md](PRESSURE_DEPENDENCE.md).
+
+The numbers quoted in this section and on that page come from the 418-gauge build of the November 2026 archive: rule V with
+`population.min_windows = 28`. The models under [Results](#results) are the build with the default band rule (381 gauges).
 
 ### Swell bump (`compy_pressure.atlas.swell`)
 
@@ -195,7 +218,7 @@ window levels at each period of 3-28 s (`quantiles_from_histogram`), shifted by 
 a Gaussian mixture and HDBSCAN on the same features. `predict_group_from_variable` measures how well one site variable
 alone predicts the group, with a logistic regression fitted on all networks but one and tested on the one left out.
 
-On the archive of November 2026, 306 gauges of 16 networks have the three bands (the other 111, mostly hydrophones with short
+On the archive of November 2026, 306 gauges of 16 networks have the three bands (the other 112, 105 hydrophones and 7 DPGs with short
 bands, do not). Three groups of 50, 133 and 123 gauges; the second method puts 275 of 306 in the same group (adjusted Rand
 index 0.69); the groups are stable under resampling (0.98) and when one network is left out (0.85 at worst, without network
 7D); with two groups the stability without network 7D is about 0. Ward clustering agrees at 0.97, a Gaussian mixture at 0.56,
@@ -235,7 +258,7 @@ water depth or sensor type; the long class holds only 4 networks.
 ## Results
 
 The archive of November 2026: 975 pressure channels of 35 networks, recomputed at native rate (run of 18 to 20
-November 2026, ComPy 1.3.2.0). The cascade and the screens leave 381 gauges of 21 networks in the models: 186
+November 2026, ComPy 1.3.2.0, default band rule `"atlas"`). The cascade and the screens leave 381 gauges of 21 networks in the models: 186
 DPGs, 62 APGs and 133 hydrophones, between 52 and 5788 m of water, with 1.6 million 3-h windows. Against the
 merged product used before (1-octave PPSDs joined to a 1.25 Hz product) the band levels of the common gauges
 differ by 0.04 to 0.22 dB at the median between 3 and 170 s, and 376 of the 379 earlier gauges are kept.

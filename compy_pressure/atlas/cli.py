@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """``compy-pressure-atlas``: the global pressure-noise atlas from an SDS archive.
 
 Subcommands:
@@ -6,6 +7,8 @@ Subcommands:
                sequential reader of the archive (slow disks collapse under
                parallel reads) and a pool of workers; resumable.
 ``distances``  distance to the coastline and to the shelf break of every channel.
+``band-rule``  two frequency limits per channel (rule W, or V when the settings
+               say so), written into a copy of the channel table.
 ``build``      selection, screens, models and figures from the native-rate spectra.
 
 Plan table for ``native`` (CSV): ``seed_id``, ``fs``, ``xml`` (StationXML with
@@ -16,8 +19,9 @@ nothing, in which case the files are found under ``--sds`` as
 
 Examples::
 
-    compy-pressure-atlas native plan.csv --out native/ --cache /tmp/sds --workers 12
+    compy-pressure-atlas native plan.csv --out native/ --cache /tmp/sds --workers 4
     compy-pressure-atlas distances channels.csv --out distances.csv
+    compy-pressure-atlas band-rule channels.csv --out channels_V.csv --config atlas.json
     compy-pressure-atlas build channels.csv --out atlas/ --config atlas.json --workers 10
 """
 
@@ -72,6 +76,16 @@ def _native_one(task):
         local = [
             str(cdir / f"{i:06d}_{Path(f).name}") for i, f in enumerate(task["files"])
         ]
+        # Decide the location code once for the channel, from the SDS names (NET.STA.LOC.CHA.D.YYYY.DDD):
+        # an epoch whose days hold only another sensor's files must not be read as this channel.
+        fields = [Path(f).name.removesuffix(".mseed").split(".") for f in task["files"]]
+        if all(len(p) == 7 for p in fields) and len({p[2] for p in fields}) > 1:
+            named = {p[2] for p in fields}
+            if loc not in named:
+                raise ValueError(
+                    f"location codes {sorted(named)} in the file names and none is '{loc}'"
+                )
+            local = [x for x, p in zip(local, fields) if p[2] == loc]
         day = {p: nv.file_day(p) for p in local}
         zs, parts, limits = [], [], []
         for k, c in enumerate(epochs):
@@ -115,7 +129,8 @@ def _native_one(task):
             raise RuntimeError(f"{errors} day files could not be read")
         res.update(status="ok", windows=len(rows), epochs=len(zs), units=zs[0]["input_units"],
                    tried=sum(z["meta"]["windows_tried"] for z in zs), gap=sum(z["meta"]["windows_gap"] for z in zs),
-                   read_errors=sum(z["meta"]["read_errors"] for z in zs), traces_other_rate=other_rate)  # fmt: skip
+                   read_errors=sum(z["meta"]["read_errors"] for z in zs), traces_other_rate=other_rate,
+                   windows_other_location=sum(z["meta"].get("windows_other_location", 0) for z in zs))  # fmt: skip
     except Exception as e:
         res.update(
             status="failed",
@@ -253,7 +268,7 @@ def main(argv=None):
     b.add_argument("--out", required=True)
     r = sub.add_parser(
         "band-rule",
-        help="rule W: two limits per channel (and window) from the response, sampling, sensor type and phase",
+        help="rule W or V: two limits per channel from the response, sampling, sensor type and phase",
     )
     r.add_argument("table")
     r.add_argument("--out", required=True)
@@ -293,10 +308,14 @@ def main(argv=None):
     elif args.cmd == "band-rule":
         from . import band_rule
 
-        t = band_rule.add_limits(
-            pd.read_csv(args.table, low_memory=False),
-            cfgmod.load(args.config).get("band_rule") or None,
-        )
+        cfg = cfgmod.load(args.config)
+        overrides = dict(cfg.get("band_rule") or {})
+        rule = cfgmod.band_rule_name(cfg)
+        if (
+            rule != "atlas"
+        ):  # as in ``build``; "atlas" leaves the rule to band_rule.rule (default W)
+            overrides["rule"] = rule
+        t = band_rule.add_limits(pd.read_csv(args.table, low_memory=False), overrides)
         t.to_csv(args.out, index=False)
         print(
             t.groupby("type")[["f_lo_hz", "f_hi_hz"]].median().to_string(),

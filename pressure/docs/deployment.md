@@ -16,7 +16,7 @@ an existing environment or user directory):
 
 ```bash
 python3.13 -m venv .venv
-.venv/bin/python -m pip install -e '.[dev,rayleigh,dispersion]'
+.venv/bin/python -m pip install -e '.[dev]'
 .venv/bin/python -m compy_pressure.network --help
 .venv/bin/python -m compy_pressure.coverage --help
 ```

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Posterior Vs-depth heat map, data fit, marginals and chain traces.
 
 Usage: python examples/plot_posterior_heatmap.py <run directory of converged_inversion.py>

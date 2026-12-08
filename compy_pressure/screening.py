@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Identify PSD windows computed from constant (dead or zero-filled) data."""
 
 import numpy as np

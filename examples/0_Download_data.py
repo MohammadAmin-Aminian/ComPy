@@ -1,13 +1,17 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Download a chosen station interval, decimate and remove channel responses.
 
 Example: python examples/0_Download_data.py YV RR52 2012-12-01 2012-12-02 output.mseed
 Review the decimation factors for your input sampling rate before running.
+The interval must have no gap or overlap on any channel: the decimation and
+the response removal would spread one gap as NaN over the whole trace.
 """
 
 import argparse
 from copy import deepcopy
 from pathlib import Path
 
+import numpy as np
 from obspy import UTCDateTime
 from obspy.core.inventory import Inventory
 from obspy.clients.fdsn import Client
@@ -99,7 +103,19 @@ def main():
         level="response",
     )
     stream = client.get_waveforms(args.network, args.station, "*", "*", start, end)
+    gaps = stream.get_gaps()
     stream.merge(method=0)
+    # A masked span becomes NaN in the FIR filter and the FFT of
+    # remove_response spreads it over the whole trace.
+    broken = [trace.id for trace in stream if np.ma.is_masked(trace.data)]
+    if broken:
+        listed = "; ".join(
+            f"{'.'.join(gap[:4])} {gap[4]} to {gap[5]}" for gap in gaps[:5]
+        )
+        raise ValueError(
+            f"gaps or overlaps in {', '.join(broken)} ({len(gaps)} in all: {listed}); "
+            "choose a gap-free interval, or use the pipeline (stage A splits at gaps)"
+        )
     stream, inventory = decimate_with_responses(stream, inventory, args.factors)
     for trace in stream:
         # No water level: obspy's default 60 dB level is relative to the

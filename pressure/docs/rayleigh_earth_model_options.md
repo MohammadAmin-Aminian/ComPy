@@ -36,7 +36,7 @@ solver is not an independently verified regional model.
 Optional installation on another environment:
 
 ```bash
-python -m pip install -e '.[dispersion]'
+python -m pip install -e .
 ```
 
 The active environment now has disba 0.7.0 and Numba 0.68.0, with the existing

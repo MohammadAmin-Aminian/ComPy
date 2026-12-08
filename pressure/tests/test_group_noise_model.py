@@ -51,10 +51,10 @@ def test_band_selection_keeps_whole_bins_with_display_edges():
         gnm.band_selection(FakePPSD(), 10.0, 20.0)
 
 
-def state(level, seed):
+def state(level, seed, windows=200):
     f = np.array([0.1, 0.2, 0.4])
     edges = np.array([0.07, 0.14, 0.28, 0.56])
-    values = level + np.random.default_rng(seed).normal(0, 1, (200, 3))
+    values = level + np.random.default_rng(seed).normal(0, 1, (windows, 3))
     s = {}
     accumulate_histogram(s, f, values, edges)
     return s
@@ -86,6 +86,21 @@ def test_build_models_weights_stations_equally_and_groups_by_column():
     assert abs(basins["Pacific"].curves[50][0] - 20) <= 1.5
     seasons = gnm.build_models(results, rows, "season")
     assert list(seasons) == ["winter", "summer"]
+
+
+def test_build_models_median_follows_station_majority_not_window_majority():
+    """Unequal window counts, so pooling windows and weighting stations differ."""
+    results = [
+        {"Seed_id": "XX.A..BDH", "states": {"all": state(0, 1, windows=2000)}},
+        {"Seed_id": "XX.B..BDH", "states": {"all": state(20, 2)}},
+        {"Seed_id": "XX.C..BDH", "states": {"all": state(20, 3)}},
+    ]
+    rows = pd.DataFrame({"Seed_id": [r["Seed_id"] for r in results]})
+    model = gnm.build_models(results, rows, "all")["all"]
+    assert model.stations == 3 and model.windows == 2400
+    # Each station weighs 1/3: 1/3 + 2/3 * Phi(x - 20) = 1/2 gives x = 20 - 0.674 dB.
+    # Pooling windows would put the median near 0 dB (5/6 of the windows).
+    assert np.all(np.abs(model.curves[50] - (20 - 0.674)) <= 1.0)
 
 
 def test_heatmap_and_line_figures_are_written(tmp_path):

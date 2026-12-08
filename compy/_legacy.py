@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Where every name of the pre-package modules lives now.
 
 Generated when ComPy was restructured into a package. Maps a legacy module

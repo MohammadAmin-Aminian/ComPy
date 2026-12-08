@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Frozen frequency-consistency rule for conditional microseism estimates.
 
 Version 1 is transcribed from Claude's 15 October handoff (b603948). YL was

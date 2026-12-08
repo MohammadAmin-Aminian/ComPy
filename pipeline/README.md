@@ -56,8 +56,8 @@ run manifest under `logs/`. Omit `--fetch` when the inventory and catalogue
 already exist. `--start-at D` resumes at calibration; `--stop-after C` ends
 after compliance. Existing stage checkpoints are reused. Every selected
 station must finish each requested stage. Missing calibration is recorded as
-an explicit fallback to the alternative or nominal gain, with the existing
-wider inversion prior; failed preprocessing or empty compliance stops the
+an explicit fallback to the alternative or nominal gain, with the gain prior
+of that source (see below); failed preprocessing or empty compliance stops the
 run with a nonzero exit code. Figures and report tables use the same selected
 stations. R-hat, ESS and χ² are saved with every inversion.
 
@@ -81,7 +81,7 @@ Stage E spawns processes. Run it from these scripts, not from stdin.
 - `DEGLITCH`: on for instruments with a periodic transient (e.g. the hourly
   mass-position glitch of the INSU-IPGP BBOBS). The fold strength in
   `clean/deglitch.json` shows whether one is present.
-- **Gain source.** Stage E inverts the ComPy Rayleigh gain where it exists. Otherwise it uses the PressureQC gain with a wider prior (±15 %).
+- **Gain source.** Stage E inverts the ComPy Rayleigh gain where it exists. Otherwise it uses the PressureQC gain. The default `auto` inversion samples a gain factor with a Gaussian prior of 5 % for either gain (bounded at 0.80–1.20, `compy.inversion.auto.GAIN_SIGMA`). The ±5 % and ±15 % bounds of `e_invert.GAIN_BOUNDS` apply only to the 1.2.x variants (`final`, `final_h2`, ...).
 - **Stage D settings** (`CALIBRATION_BAND`, `CALIBRATION_TILT`, `CALIBRATION_DISPERSION`):
   - `CALIBRATION_TILT = "tiskitpy"` removes tilt noise from the vertical but
     needs horizontals with valid StationXML orientations;
@@ -90,7 +90,7 @@ Stage E spawns processes. Run it from these scripts, not from stdin.
   - the default dispersion is RR52's, PressureQC's default for every network.
 
   After ComPy 1.2.4.0, stage D is no longer `Pressure_calibration`'s method,
-  so gains of new runs can differ from those of 2.4 runs.
+  so gains of new runs can differ from those of 1.2.4 runs.
 - **Clipping thresholds** (`a_preprocess.CLIP_COUNTS`, `DEAD_STD_COUNTS`) assume 24-bit digitizers.
-- **Stations without any calibration** are computed with the nominal response (`nominal`), and stage E samples the gain over 0.6–1.4. Report them separately.
-- **The 500-window minimum** of the paper is applied when the results are collected (`f_figures.MIN_WINDOWS`). Stage C itself always returns its best attempt.
+- **Stations without any calibration** are computed with the nominal response (`nominal`), and stage E `auto` samples the gain factor with a Gaussian prior of 20 % (bounded at 0.20–1.80; 0.6–1.4 in the 1.2.x variants). Report them separately.
+- **The 500-window minimum** of the paper is applied when the results are collected (`f_figures.MIN_WINDOWS`), to the windows of the result that stage E inverted. Stage C itself always returns its best attempt.

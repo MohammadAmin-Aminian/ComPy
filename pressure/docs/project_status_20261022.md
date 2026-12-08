@@ -20,10 +20,10 @@ response correction.
 
 | PR | Content |
 |---|---|
-| [#2](https://github.com/MohammadAmin-Aminian/bruit-fm/pull/2) | Official response confirmation for RR17, RR18, RR22, RR56; saved-spectrum response pilot |
-| [#3](https://github.com/MohammadAmin-Aminian/bruit-fm/pull/3) | Plots: network median PSD with limits; pooled PPSD by sensor type; four-panel station PPSD |
-| [#4](https://github.com/MohammadAmin-Aminian/bruit-fm/pull/4) | YV all-methods runner (reproducible, code-safe) and the 21–22 October run report |
-| [#5](https://github.com/MohammadAmin-Aminian/bruit-fm/pull/5) | Rayleigh code hash recorded at import, not at write time (provenance only) |
+| #2 | Official response confirmation for RR17, RR18, RR22, RR56; saved-spectrum response pilot |
+| #3 | Plots: network median PSD with limits; pooled PPSD by sensor type; four-panel station PPSD |
+| #4 | YV all-methods runner (reproducible, code-safe) and the 21–22 October run report |
+| #5 | Rayleigh code hash recorded at import, not at write time (provenance only) |
 
 CI (Ruff, full test suite and wheel smoke test) passed on every PR. The last
 local full suite, at #5, gave 469 passed.

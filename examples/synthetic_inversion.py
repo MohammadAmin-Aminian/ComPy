@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Small offline numerical example: python examples/synthetic_inversion.py."""
 
 import numpy as np

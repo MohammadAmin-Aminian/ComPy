@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Stage D: ComPy's teleseismic DPG gain for one station (gain 'compy').
 
 Runs the Rayleigh-wave calibration of compy_pressure (from PressureQC; the same code as ``compy-pressure rayleigh``):

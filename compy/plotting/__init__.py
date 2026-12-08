@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Figures for ComPy: ``style``, ``spectra`` (PSD/coherence), ``inversion`` (posteriors), ``qc``.
 
 Submodules are imported on demand so that computation never pulls in

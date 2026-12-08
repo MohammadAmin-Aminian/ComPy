@@ -1,6 +1,7 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Water-column pressure/vertical relations and multitaper transfer estimates.
 
-Pure functions for the local-P check (docs/local_p_method.md). SI units; z and
+Pure functions for the local-P check (pressure/docs/local_p_method.md). SI units; z and
 vertical motion positive upward; pressure is compression-positive excess
 pressure. Gains follow the repository multiplier convention: g * p_nominal =
 p_model, so g = |H_model| / |H_observed|.

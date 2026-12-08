@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Helpers that keep pre-package names importable, with a DeprecationWarning."""
 
 import importlib

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """What a description of the gauges says about their noise, tested on deployment networks that were left out.
 
 Gauges of one network share the sensor type, the region, the years and often the depth range, so they are not
@@ -24,6 +25,7 @@ the level differences that lies between networks, and the comparison of two clas
 
 from __future__ import annotations
 
+import warnings
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 
@@ -80,6 +82,7 @@ def hinge_columns(values, n_pieces: int = 3, knots=None) -> np.ndarray:
     """
     x = np.asarray(values, dtype=float)
     finite = np.isfinite(x)
+    x = np.where(finite, x, np.nan)  # one infinity would turn a whole column into NaN
     if finite.sum() < n_pieces + 1:
         raise ValueError("not enough finite values")
     if knots is None:
@@ -122,18 +125,28 @@ def _rows(x, y, groups):
     return x, y, groups
 
 
+def _present(values, what: str) -> np.ndarray:
+    """Mask of the rows that have a ``what`` (not NaN or None); warns with the number that have none."""
+    ok = np.asarray(pd.notna(np.asarray(values, dtype=object)), dtype=bool)
+    if not ok.all():
+        warnings.warn(
+            f"{int((~ok).sum())} row(s) without a {what} are left out", stacklevel=3
+        )
+    return ok
+
+
 # -------------------------------------------------------------------------------------------------- tests
 def level_skill(
     x, y, groups, alpha: float = 1.0, predict: Callable | None = None
 ) -> Skill:
     """Leave-one-group-out skill of the columns ``x`` for a level ``y`` (dB).
 
-    Rows with a value that is not finite in ``y`` or ``x`` are left out. ``x = None`` (or no column) tests the
-    mean. ``predict(x_train, y_train, x_test)`` replaces the ridge regression when given.
+    Rows with a value that is not finite in ``y`` or ``x``, or without a group, are left out. ``x = None`` (or no
+    column) tests the mean. ``predict(x_train, y_train, x_test)`` replaces the ridge regression when given.
     """
     x, y, groups = _rows(x, y, groups)
     y = y.astype(float)
-    ok = np.isfinite(y) & np.isfinite(x).all(axis=1)
+    ok = np.isfinite(y) & np.isfinite(x).all(axis=1) & _present(groups, "group")
     x, y, groups = x[ok], y[ok], groups[ok]
     names = pd.unique(groups)
     if len(names) < 2:
@@ -157,11 +170,11 @@ def level_skill(
 def class_skill(x, labels, groups, c: float = 1.0, max_iter: int = 3000) -> Skill:
     """Leave-one-group-out skill of the columns ``x`` for a class (multinomial logistic regression).
 
-    Items whose label is NaN or None, or with a value that is not finite in ``x``, are left out. With no column
-    the prediction is the most frequent class of the other groups (skill 0).
+    Items whose label or group is NaN or None, or with a value that is not finite in ``x``, are left out. With no
+    column the prediction is the most frequent class of the other groups (skill 0).
     """
     x, labels, groups = _rows(x, np.asarray(labels, dtype=object), groups)
-    ok = pd.notna(labels) & np.isfinite(x).all(axis=1)
+    ok = pd.notna(labels) & np.isfinite(x).all(axis=1) & _present(groups, "group")
     x, groups = x[ok], groups[ok]
     y = pd.factorize(labels[ok])[0]
     names = pd.unique(groups)
@@ -224,7 +237,8 @@ def wave_plus_floor_skill(
 
     At one period: the level the waves have at the surface and a floor (one per ``floor_class`` label when given)
     are fitted on the other groups; the levels of the left-out group follow from the theoretical loss of each of
-    its gauges. With ``free_slope = False`` the depth dependence has no free parameter.
+    its gauges. With ``free_slope = False`` the depth dependence has no free parameter. Gauges without a
+    ``floor_class`` or a group are left out.
     """
     from . import swell
 
@@ -232,7 +246,9 @@ def wave_plus_floor_skill(
     if floor_class is None:
         codes, names = np.zeros(len(loss)), None
     else:
+        ok = _present(floor_class, "floor_class")
         codes, names = pd.factorize(np.asarray(floor_class, dtype=object))
+        codes = np.where(ok, codes, np.nan)  # left out by level_skill
 
     def labels(c):
         return None if names is None else np.asarray(names, dtype=object)[c.astype(int)]
@@ -256,19 +272,34 @@ def forward_selection(
 ) -> pd.DataFrame:
     """Add, one at a time, the candidate that most improves ``score``; stop under ``min_gain``.
 
-    ``score(list_of_names)`` returns a number where larger is better (for example a leave-one-group-out skill).
+    ``score(list_of_names)`` returns a number where larger is better (for example a leave-one-group-out skill); a
+    NaN score counts as minus infinity, so that such a candidate is never added.
     Returns one line per step: the candidate added (or ``"(stop)"``), its gain, the score reached and the runner-up.
     """
-    chosen, current, out = [], score([]), []
+
+    def value(chosen_names):
+        s = score(chosen_names)
+        return float("-inf") if np.isnan(s) else s
+
+    chosen, current, out = [], value([]), []
+
+    def gain_of(s):
+        return s - current if s > float("-inf") else float("-inf")
+
     for step in range(1, max_steps + 1):
-        gains = sorted(
-            ((score(chosen + [k]) - current, k) for k in names if k not in chosen),
+        ranked = sorted(
+            ((value(chosen + [k]), k) for k in names if k not in chosen),
             reverse=True,
         )
-        if not gains:
+        if not ranked:
             break
-        gain, best = gains[0]
-        second = gains[1] if len(gains) > 1 else (float("nan"), "")
+        reached, best = ranked[0]
+        gain = gain_of(reached)
+        second = (
+            (gain_of(ranked[1][0]), ranked[1][1])
+            if len(ranked) > 1
+            else (float("nan"), "")
+        )
         if gain < min_gain:
             out.append(
                 dict(
@@ -282,7 +313,7 @@ def forward_selection(
             )
             break
         chosen.append(best)
-        current += gain
+        current = reached
         out.append(
             dict(
                 step=step,
@@ -339,6 +370,7 @@ def skill_by_period(
         raise ValueError(
             "level_db and usable must have one row per gauge and one column per period"
         )
+    usable = usable & _present(groups, "group")[:, None]
 
     def columns(name, j):
         f = features[name]
@@ -390,7 +422,7 @@ def between_group_share(y, groups) -> float:
     """
     y = np.asarray(y, dtype=float)
     g = np.asarray(groups, dtype=object)
-    ok = np.isfinite(y)
+    ok = np.isfinite(y) & _present(g, "group")
     y, g = y[ok], g[ok]
     codes, names = pd.factorize(g)
     n, k = len(y), len(names)

@@ -26,7 +26,7 @@ the optional `rayleigh` extra. There is no silent fallback to the local method.
 Install it in the PressureQC environment with:
 
 ```bash
-python -m pip install -e '.[rayleigh]'
+python -m pip install -e .
 ```
 
 A preceding two-hour quiet interval is screened against the supplied earthquake

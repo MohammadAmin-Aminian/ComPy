@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Tilt-corrected vertical PPSDs with ComPy (TiSKitPy CleanRotator + DataCleaner).
 
 For one station location, a vertical and two horizontal channels of one band
@@ -9,6 +10,12 @@ windows are saved: the 1 Hz vertical before and after cleaning, in ``tilt/``
 beside the vertical channel's saved PPSD. Raw data and saved PPSDs are only
 read.
 
+Channels above 1 Hz go through a 0.4 Hz anti-alias low-pass that is not part
+of the instrument response and is not removed. Their PPSD levels therefore read
+low below about 4 s period (about 1 dB at 3.9 s, 3 dB at 3.2 s and 6 dB at
+2.5 s); 1 Hz channels are not filtered. Cleaned-minus-raw differences are not
+affected, since both PPSDs share the filter.
+
 Run after the seismic ``ppsd`` stage, which saves the response snapshots:
 
     python -m compy_pressure.tilt --master-dir M --data-dir SDS --results-dir R --workers max
@@ -16,11 +23,13 @@ Run after the seismic ``ppsd`` stage, which saves the response snapshots:
 
 import argparse
 import csv
+import hashlib
 import json
 import logging
 import math
 import os
 import traceback
+import warnings
 from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from datetime import datetime, timezone
@@ -31,6 +40,7 @@ import numpy as np
 from obspy import Stream, UTCDateTime, read, read_inventory
 from obspy.signal import PPSD
 
+from compy_pressure.common import DATA_DIR_VARIABLE, input_folder
 from compy_pressure.inventory import load_master_dataset
 
 UTC = timezone.utc  # datetime.UTC needs Python 3.11; ComPy supports 3.10
@@ -95,6 +105,19 @@ def choose_triplets(master):
                 two = overlap[overlap.code.str[2].map(HORIZONTAL).eq("2")]
                 if len(one) and len(two):
                     found.append((z, one.iloc[0], two.iloc[0]))
+                    # Only the first horizontal epochs are used: say so, since the
+                    # rest of this vertical epoch is then not processed.
+                    spans = [
+                        len({(r.channel_start_time, r.channel_end_time) for _, r in h})
+                        for h in (one.iterrows(), two.iterrows())
+                    ]
+                    if max(spans) > 1:
+                        warnings.warn(
+                            f"{z.Seed_id} from {start}: {spans[0]} and {spans[1]} "
+                            "horizontal epochs overlap; only the first of each is "
+                            "used, so later horizontal epochs are not processed",
+                            stacklevel=2,
+                        )
             if found:
                 triplets.extend(found)
                 break
@@ -102,8 +125,12 @@ def choose_triplets(master):
 
 
 def day_key(path):
-    """YEAR.DAY key from an SDS file name."""
+    """YEAR.DAY key from an SDS or daily NET.STA.LOC.CHA.YYYYMMDD.mseed file name."""
     parts = Path(path).name.split(".")
+    if len(parts) == 6 and parts[5].lower() == "mseed":
+        stamp = parts[4]
+        day = UTCDateTime(int(stamp[:4]), int(stamp[4:6]), int(stamp[6:8]))
+        return f"{day.year:04d}.{day.julday:03d}"
     return f"{int(parts[5]):04d}.{int(parts[6]):03d}"
 
 
@@ -121,10 +148,13 @@ def to_target_rate(stream):
             start = UTCDateTime(math.ceil(tr.stats.starttime.timestamp))
             tr.interpolate(TARGET_RATE, method="lanczos", a=12, starttime=start)
         else:
-            offset = tr.stats.starttime.timestamp % 1
-            if offset > 1e-3:
-                continue
-            tr.stats.starttime = UTCDateTime(round(tr.stats.starttime.timestamp))
+            stamp = tr.stats.starttime.timestamp
+            if abs(stamp - round(stamp)) <= 1e-3:
+                tr.stats.starttime = UTCDateTime(round(stamp))
+            else:
+                # Off the second grid: shift by interpolation rather than drop it.
+                start = UTCDateTime(math.ceil(stamp))
+                tr.interpolate(TARGET_RATE, method="lanczos", a=12, starttime=start)
         out += tr
     return out
 
@@ -245,17 +275,65 @@ def band_differences(raw, clean):
     return result
 
 
+def triplet_fingerprint(rows, files):
+    """Checksum of settings, code, epochs, response snapshots and input files."""
+    import compy
+
+    def digest(path):
+        path = Path(path)
+        return hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else ""
+
+    inputs = {
+        "settings": [
+            TARGET_RATE,
+            WINDOW_HOURS,
+            CHUNK_DAYS,
+            MARGIN_SECONDS,
+            PRE_FILT,
+            PPSD_LENGTH,
+            PPSD_OVERLAP,
+            PERIOD_LIMITS,
+            DB_BINS,
+            BANDS_HZ,
+        ],
+        "code": digest(__file__),
+        "compy_version": getattr(compy, "__version__", ""),
+        "epochs": [
+            [str(r[n]) for n in ("Seed_id", "channel_start_time", "channel_end_time")]
+            for r in rows
+        ],
+        "responses": [
+            digest(Path(r["ppsd_npz_file"]).parent / "inventory.xml") for r in rows
+        ],
+        "waveforms": [
+            [str(p), Path(p).stat().st_size, Path(p).stat().st_mtime_ns]
+            for r in rows
+            for p in files.get(r["Seed_id"], [])
+        ],
+    }
+    return hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest()
+
+
 def triplet_job(z, one, two, files):
-    """Process one station triplet; return a summary dictionary."""
+    """Process one station triplet; return a summary dictionary.
+
+    A complete result is reused only when its fingerprint (settings, code,
+    epochs, response snapshots and input files) still matches.
+    """
     logging.disable(logging.INFO)
     import compy
 
     output = Path(z["ppsd_npz_file"]).parent / "tilt"
     summary_path = output / "summary.json"
     seeds = [z["Seed_id"], one["Seed_id"], two["Seed_id"]]
+    stamp = triplet_fingerprint((z, one, two), files)
     if summary_path.exists():
         previous = json.loads(summary_path.read_text())
-        if previous.get("status") == "complete" and previous.get("channels") == seeds:
+        if (
+            previous.get("status") == "complete"
+            and previous.get("channels") == seeds
+            and previous.get("fingerprint") == stamp
+        ):
             return previous
     output.mkdir(exist_ok=True)
     inventory = read_inventory(str(Path(z["ppsd_npz_file"]).parent / "inventory.xml"))
@@ -311,6 +389,7 @@ def triplet_job(z, one, two, files):
             f"compy.correct_tilt in {WINDOW_HOURS} h windows; failed windows dropped"
         ),
         "compy_version": getattr(compy, "__version__", ""),
+        "fingerprint": stamp,
         "days_with_all_three_channels": len(days),
         "days_processed": used_days,
         "windows_cleaned": cleaned,
@@ -364,12 +443,24 @@ def run_tilt(master_dir, data_dir, results_dir, *, networks=None, workers=4):
     master = load_master_dataset(master_dir)
     if networks:
         master = master[master.Seed_id.str.split(".").str[0].isin(networks)]
-    triplets = choose_triplets(master)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        triplets = choose_triplets(master)
     scope = sorted({z["Seed_id"].split(".")[0] for z, _, _ in triplets})
     files = apply_location_aliases(scan_files(data_dir, scope), set(master.Seed_id))
     report_path = Path(results_dir) / "_workflow" / "tilt.json"
     report_path.parent.mkdir(parents=True, exist_ok=True)
     report = {"entries": {}}
+    for warning in caught:
+        message = str(warning.message)
+        if "horizontal epochs overlap" not in message:
+            warnings.warn_explicit(
+                warning.message, warning.category, warning.filename, warning.lineno
+            )
+            continue
+        # Vertical epochs only partly covered by the chosen horizontals.
+        report.setdefault("unused_horizontal_epochs", []).append(message)
+        print(f"tilt: {message}", flush=True)
     print(
         f"tilt: {len(triplets)} station triplets in {len(scope)} networks", flush=True
     )
@@ -412,11 +503,17 @@ def main():
 
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--master-dir", type=Path, required=True)
-    parser.add_argument("--data-dir", type=Path, required=True)
+    parser.add_argument(
+        "--data-dir", type=Path, help=f"SDS waveform folder; else ${DATA_DIR_VARIABLE}"
+    )
     parser.add_argument("--results-dir", type=Path, required=True)
     parser.add_argument("--network", action="append")
     parser.add_argument("--workers", type=worker_count, default=4)
     args = parser.parse_args()
+    try:
+        args.data_dir = input_folder(args.data_dir, DATA_DIR_VARIABLE, "--data-dir")
+    except ValueError as error:
+        parser.error(str(error))
     run_tilt(
         args.master_dir,
         args.data_dir,

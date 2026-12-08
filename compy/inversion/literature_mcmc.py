@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Monte Carlo compliance inversion with parameterizations published by other groups.
 
 A second inversion, separate from ``compy.inversion.dram``: it shares neither that
@@ -482,9 +483,11 @@ class LiteratureMCMCResult:
     def save(self, path):
         """Write ``<path>.npz`` (retained draws and data) and ``<path>.json`` (summary)."""
         path = Path(path)
+        # Append the suffixes: with_suffix would cut a stem such as "site.v1" at the dot.
+        path = path.with_suffix("") if path.suffix in (".npz", ".json") else path
         pooled = self.prediction.reshape(-1, len(self.eta))[self.retained_mask]
         np.savez_compressed(
-            path.with_suffix(".npz"),
+            path.with_name(path.name + ".npz"),
             theta=self.retained_theta,
             chi2=self.chi2.ravel()[self.retained_mask],
             names=np.array(self.model.names),
@@ -494,7 +497,9 @@ class LiteratureMCMCResult:
             depth=self.depth,
             prediction_median=np.median(pooled, axis=0),
         )
-        path.with_suffix(".json").write_text(json.dumps(self.summary(), indent=1))
+        path.with_name(path.name + ".json").write_text(
+            json.dumps(self.summary(), indent=1)
+        )
 
 
 def sample_literature_model(

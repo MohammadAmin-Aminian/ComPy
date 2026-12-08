@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Time-resolved spectra, coherence and tilt direction from plain arrays.
 
 These functions take NumPy arrays sampled on a common grid (no ObsPy), so

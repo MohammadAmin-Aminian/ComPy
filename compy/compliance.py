@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Seafloor compliance estimation from vertical and pressure records.
 
 Two generations of the estimator live here:
@@ -159,7 +160,8 @@ class ComplianceResult:
 
     Attributes:
         freqs (ndarray): Frequencies [Hz] of the returned band.
-        compliance (ndarray): Normalized compliance from stacked spectra [1/Pa].
+        compliance (ndarray): Normalized compliance from stacked spectra [1/Pa];
+            NaN in bins that no accepted window kept (exclusive gate).
         uncertainty (ndarray): Bendat & Piersol one-sigma error [1/Pa].
         coherence (ndarray): Amplitude coherence of the stacked spectra.
         phase_deg (ndarray): Phase of Z/P [degrees]; ±180 means downward
@@ -203,6 +205,39 @@ class ComplianceResult:
     gate: str = "inclusive"
     bin_counts: np.ndarray | None = field(default=None, repr=False)
 
+    def to_csv(self, path):
+        """Write the curve as the CSV that ``compy-invert`` reads.
+
+        Only the bins of the gate band ``band`` are written: bins returned
+        beyond it (``output_band``) were not gated and must not be inverted.
+        Band bins that no accepted window kept (exclusive gate) are left out,
+        with a warning.
+        Columns ``freq_hz``, ``compliance`` [1/Pa] and ``uncertainty`` (one
+        sigma, Bendat & Piersol). Give the water depth to the command with
+        ``--depth``. This CSV carries no covariance between frequencies; for
+        the measured covariance use ``compy.inversion.errors.stack_covariance``
+        and ``compy.inversion.auto`` from Python.
+        """
+        lo, hi = self.band
+        keep = (self.freqs >= lo) & (self.freqs <= hi)
+        if self.bin_counts is not None:
+            counts = self.bin_counts[np.isin(self.all_freqs, self.freqs)]
+            empty = keep & (counts == 0)
+            if empty.any():
+                # Exclusive gate: bins that no window kept hold no measurement.
+                warnings.warn(
+                    f"{int(empty.sum())} band bins hold no accepted window and are "
+                    f"not written: {np.round(self.freqs[empty], 6).tolist()} Hz",
+                    UserWarning,
+                    stacklevel=2,
+                )
+                keep &= ~empty
+        columns = np.column_stack(
+            [self.freqs[keep], self.compliance[keep], self.uncertainty[keep]]
+        )
+        np.savetxt(path, columns, delimiter=",", fmt="%.10g", comments="",
+                   header="freq_hz,compliance,uncertainty")  # fmt: skip
+
 
 #: Coherence gates of :func:`stacked_compliance`.
 GATES = ("inclusive", "exclusive")
@@ -211,9 +246,10 @@ GATES = ("inclusive", "exclusive")
 def _gate_statistic(coh, band_index, n_freqs):
     """Per-bin median coherence over band bins at least two bins away.
 
-    Hann-window Welch estimates are correlated only between neighbouring
-    bins, so the statistic of bin k does not depend on the noise at k:
-    windows are not selected for noise that happens to raise |S_pz| there.
+    With a Hann window, power estimates one bin apart are strongly correlated
+    (r about 0.44) and two bins apart weakly (r about 0.03). Leaving out k and
+    its neighbours makes the statistic of bin k nearly independent of the
+    noise at k: windows are hardly selected for noise that raised |S_pz| there.
     Bins farther than one bin from the band get the plain band median.
     """
     band_coh = coh[band_index]
@@ -322,6 +358,9 @@ class _ComplianceStack:
         ratio = np.zeros_like(szz)
         np.divide(np.abs(spz), spp, out=ratio, where=spp > 0)
         eta = _compliance(f, depth, ratio, spp, gc)
+        if self.gate == "exclusive":
+            # A bin that no window kept has a zero stack; eta would be the gravity term.
+            eta = np.where(counts > 0, eta, np.nan)
         per_window = welch_averages(self.n_samples, nseg)
         lo, hi = output_band if output_band is not None else self.band
         keep = (f >= lo) & (f <= hi)
@@ -383,6 +422,18 @@ class _ComplianceStack:
         )
 
 
+def _warn_single_segment(n_samples, nseg, stacklevel=3):
+    """Warn when a window holds one Welch segment (its coherence is then 1)."""
+    if n_samples < nseg + (nseg - nseg // 2):
+        warnings.warn(
+            f"a window of {n_samples} samples holds one segment of {nseg}: its coherence "
+            "is 1 by construction, so the coherence gate rejects nothing. Use longer "
+            "windows or a shorter nseg.",
+            UserWarning,
+            stacklevel=stacklevel,
+        )
+
+
 def stacked_compliance(
     windows,
     depth,
@@ -412,7 +463,9 @@ def stacked_compliance(
     windows pass at steady noise (``compy.anomaly.simulate_gate_bias``;
     docs/audit_2026-11/REPORT.md). ``"exclusive"`` decides per frequency
     bin, from the median coherence of the band bins at least two bins away,
-    which removes the bias; windows then count per bin (``bin_counts``).
+    which removes nearly all of the bias; windows then count per bin
+    (``bin_counts``), and the compliance of a bin that no window kept is NaN
+    (its coherence and phase are 0, its uncertainty inf).
 
     Args:
         windows (iterable of Stream): Equal-length, non-overlapping windows.
@@ -438,8 +491,10 @@ def stacked_compliance(
         raise ValueError("band must satisfy 0 < f_min < f_max")
     stack = _ComplianceStack(depth, gain, (f_min, f_max), criteria, gate,
                              gravity_correction)  # fmt: skip
-    for window in windows:
+    for i, window in enumerate(windows):
         f, zz, pp, zp, coh = spectra(window, nseg)
+        if i == 0:
+            _warn_single_segment(len(window[0]), nseg)
         stack.add(f, zz, pp, zp, coh, window[0].stats.starttime, len(window[0]))
     return stack.result(nseg, output_band)
 
@@ -478,6 +533,7 @@ def stacked_compliance_from_spectra(
     stack = _ComplianceStack(depth, gain, (f_min, f_max), criteria, gate,
                              gravity_correction)  # fmt: skip
     f = np.asarray(f, float)
+    _warn_single_segment(n_samples, nseg)
     for start, zz, pp, zp, coh in windows:
         stack.add(f, np.asarray(zz, float), np.asarray(pp, float),
                   np.asarray(zp, complex), np.asarray(coh, float), start, n_samples)  # fmt: skip
@@ -545,7 +601,9 @@ def estimate_compliance(stream, depth, gain, hours, f_min, f_max, beta, nseg=409
     windows = cut_stream_with_overlap(stream, hours * 3600, hours * 3600 - step)
     if not windows:
         raise ValueError("no complete processing windows")
+    _warn_single_segment(len(windows[0][0]), nseg, stacklevel=4)
     selected, coherences, accepted, pressure_psds, vertical_psds = [], [], [], [], []
+    coupled = []
     for window in windows:
         f, zz, pp, _, coh = spectra(window, nseg)
         band = (f >= f_min) & (f <= f_max)
@@ -593,6 +651,7 @@ def estimate_compliance(stream, depth, gain, hours, f_min, f_max, beta, nseg=409
             f, depth, coh * ratio, np.sqrt(calibrated_pp)
         )
         selected.append(compliance)
+        coupled.append(coh * ratio)
         coherences.append(coh)
         accepted.append(window)
         pressure_psds.append(calibrated_pp)
@@ -607,8 +666,16 @@ def estimate_compliance(stream, depth, gain, hours, f_min, f_max, beta, nseg=409
     # windows share samples, so only the distinct samples they cover count.
     width = len(accepted[0][0])
     averages = welch_averages(_covered_samples(accepted, width), nseg)
+    # Only the measured part is random; the gravity terms carry no noise.
+    omega2 = (2 * np.pi * f[keep]) ** 2
+    measured = (
+        wavenumber(2 * np.pi * f[keep], depth)
+        * omega2
+        * np.asarray(coupled)[:, keep].mean(axis=0)
+        / (omega2 + FREE_AIR_GRADIENT)
+    )
     theory = compliance_uncertainty(
-        curves.mean(axis=0), np.asarray(coherences)[:, keep].mean(axis=0), averages
+        measured, np.asarray(coherences)[:, keep].mean(axis=0), averages
     )
     return (
         curves,
@@ -671,11 +738,28 @@ def _plot_compliance(result, stream):
     return fig
 
 
+#: Pressure gain used by the two functions below when none is given.
+LEGACY_GAIN = 0.66
+
+
+def _given_gain(gain_factor):
+    """``gain_factor``, or the historical value with a warning."""
+    if gain_factor is not None:
+        return gain_factor
+    warnings.warn(
+        f"gain_factor not given: using {LEGACY_GAIN}, a value measured for particular "
+        "gauges. Pass the gain of your gauge (1.0 for the nominal response).",
+        UserWarning,
+        stacklevel=3,
+    )
+    return LEGACY_GAIN
+
+
 def calculate_compliance(
     stream,
     f_min_com=0.007,
     f_max_com=0.017,
-    gain_factor=0.66,
+    gain_factor=None,
     time_window=1,
     *,
     depth=None,
@@ -684,15 +768,20 @@ def calculate_compliance(
 ):
     """Compliance from displacement (*Z, m) and nominal pressure (*H, Pa).
 
-    gain_factor multiplies nominal pressure. depth is positive water depth in
-    metres; providing it avoids an online station metadata request. Return
-    the legacy seven-tuple; uncertainty_theory uses amplitude coherence.
+    gain_factor multiplies nominal pressure; without it 0.66 is used and a
+    warning is given, because that value belongs to particular gauges. depth is positive water depth in
+    metres. Without it the RESIF FDSN station service is queried and the depth
+    is minus the elevation of the vertical channel: pass depth for data that
+    RESIF does not serve, or when offline. Return
+    the legacy seven-tuple. uncertainty_theory is the Bendat & Piersol error
+    of the measured part (the gravity terms carry no noise), with the mean of
+    the per-window amplitude coherences.
     """
 
     result = estimate_compliance(
         stream,
         _water_depth(stream, depth),
-        gain_factor,
+        _given_gain(gain_factor),
         time_window,
         f_min_com,
         f_max_com,
@@ -708,7 +797,7 @@ def calculate_compliance_gated(
     stream,
     f_min_com=0.007,
     f_max_com=0.02,
-    gain_factor=0.66,
+    gain_factor=None,
     time_window=2,
     *,
     depth=None,
@@ -720,12 +809,14 @@ def calculate_compliance_gated(
     Input must already have instrument responses removed: vertical
     displacement in m, nominal pressure in Pa. s returned here is standard
     deviation across selected windows, not standard error of the mean.
+    depth as in ``calculate_compliance``: without it the RESIF station
+    service is queried.
     """
 
     result = estimate_compliance(
         stream,
         _water_depth(stream, depth),
-        gain_factor,
+        _given_gain(gain_factor),
         time_window,
         f_min_com,
         f_max_com,

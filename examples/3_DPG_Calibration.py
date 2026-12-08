@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Pressure-gauge gain from teleseismic Rayleigh waves, for one station.
 
 The Rayleigh-wave calibration of compy_pressure, which replaces

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Station-balanced noise models of groups of pressure gauges.
 
 Each gauge counts once: at each period its histogram of window levels (after its
@@ -6,7 +7,9 @@ and summed over the gauges of the group. Percentiles of that sum give the
 group's low (5 %), median and high (95 %) curves; a Peterson-style fit of
 continuous straight lines in log period, with the fewest segments reaching
 1 dB RMS, gives the model. Curves are drawn only where at least 8 gauges count
-at full weight (3 for thin groups, marked as such).
+(3 for thin groups, marked as such); a gauge counts at a period where its band
+weight is above one half. Lines are fitted only where at least a quarter of the
+largest per-period count (and 8) count, and below 0.5 s at least half of it.
 """
 
 from __future__ import annotations

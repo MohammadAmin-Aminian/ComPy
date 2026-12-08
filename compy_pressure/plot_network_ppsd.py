@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Overlay saved network PPSDs by station, in frequency, without recalculation.
 
 One figure per channel keeps pressure and acceleration units separate. By
@@ -23,6 +24,7 @@ from obspy.imaging.cm import obspy_sequential, pqlx
 from obspy.signal import PPSD
 from obspy.signal.spectral_estimation import get_nhnm, get_nlnm
 
+from compy_pressure.common import protected_input_folders
 from compy_pressure.plot_ppsd import MASTER_CSV, PROJECT_DIRECTORY
 from compy_pressure.pressure_test import REFERENCE_COLORS, load_references
 
@@ -284,9 +286,8 @@ def plot_network(
         )
     )
     output = output.expanduser().resolve()
-    raw = (Path.home() / "Desktop/ComPy/data").resolve()
-    exports = (PROJECT_DIRECTORY / "exports").resolve()
-    if any(output == p or p in output.parents for p in [raw, exports]):
+    protected = [p.resolve() for p in protected_input_folders()]
+    if any(output == p or p in output.parents for p in protected):
         raise ValueError("Output must not be inside raw inputs or production exports")
     output.mkdir(parents=True, exist_ok=False)
     stations = sorted({r["Seed_id"].split(".")[1] for r in rows})

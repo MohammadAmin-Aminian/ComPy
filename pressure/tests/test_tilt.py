@@ -79,10 +79,29 @@ def test_common_intervals_renames_and_aligns_components():
 
 def test_band_differences_reports_each_band():
     class Fake:
-        period_bin_centers = 1 / np.array([0.005, 0.02, 0.05, 0.2])
+        # Bins on the 0.01 and 0.3 Hz edges pin the [low, high) rule.
+        period_bin_centers = 1 / np.array([0.005, 0.01, 0.02, 0.05, 0.2, 0.3])
 
-        def __init__(self, value):
-            self.psd_values = [np.full(4, value)] * 3
+        def __init__(self, values):
+            self.psd_values = [np.asarray(values, dtype=float)] * 3
 
-    result = tilt.band_differences(Fake(-150.0), Fake(-160.0))
-    assert result == pytest.approx({k: -10.0 for k in result})
+    raw = np.full(6, -150.0)
+    result = tilt.band_differences(Fake(raw), Fake(raw + [-1, -2, -3, -4, -5, -50]))
+    expected = {
+        "0.002-0.01": -1.0,
+        "0.01-0.03": -2.5,
+        "0.03-0.1": -4.0,
+        "0.1-0.3": -5.0,
+    }
+    assert list(result) == list(expected)
+    assert result == pytest.approx(expected)
+    result = tilt.band_differences(Fake(raw), Fake(raw - 10))
+    assert result == pytest.approx({k: -10.0 for k in expected})
+    Fake.period_bin_centers = Fake.period_bin_centers[:1]  # 0.005 Hz only
+    result = tilt.band_differences(Fake(raw[:1]), Fake(raw[:1] - 1))
+    assert result == {
+        "0.002-0.01": -1.0,
+        "0.01-0.03": None,
+        "0.03-0.1": None,
+        "0.1-0.3": None,
+    }

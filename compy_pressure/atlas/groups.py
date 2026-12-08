@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Spectrum groups: grouping of seafloor pressure gauges from the shape of their spectra, and checks of the grouping.
 
 Method 1 (the grouping)
@@ -118,13 +119,28 @@ def standardise(features):
 
 
 def order_groups_by_depth(labels, depth_m) -> np.ndarray:
-    """Renumber the groups 0, 1, ... by the median water depth of their gauges, shallowest first."""
+    """Renumber the groups 0, 1, ... by the median water depth of their gauges, shallowest first.
+
+    Gauges without a finite depth are left out of the medians with a warning; a group with no finite depth is an
+    error.
+    """
     lab = np.asarray(labels)
     depth = np.asarray(depth_m, dtype=float)
     if lab.shape != depth.shape:
         raise ValueError("labels and depth_m must have the same shape")
+    known = np.isfinite(depth)
+    if not known.all():
+        # one NaN would make its group's median NaN, and argsort would rank that group deepest
+        warnings.warn(
+            f"{int((~known).sum())} gauge(s) without a depth are left out of the group medians",
+            stacklevel=2,
+        )
     groups = np.unique(lab)
-    rank = np.argsort(np.argsort([np.median(depth[lab == g]) for g in groups]))
+    if any(not known[lab == g].any() for g in groups):
+        raise ValueError("a group has no gauge with a finite depth")
+    rank = np.argsort(
+        np.argsort([np.median(depth[(lab == g) & known]) for g in groups])
+    )
     return rank[np.searchsorted(groups, lab)]
 
 
@@ -181,8 +197,10 @@ def leave_one_network_out_stability(
 ) -> np.ndarray:
     """Adjusted Rand index of the full grouping against the grouping refitted without one network, for each network.
 
-    Networks with fewer than ``min_gauges`` gauges are skipped. A low value means that the groups depend on one
-    network. Returns one value per network, in the order of ``numpy.unique(networks)``.
+    Networks with fewer than ``min_gauges`` gauges are skipped and have no entry. A low value means that the groups
+    depend on one network. Returns one value per network with at least ``min_gauges`` gauges, in the order of
+    ``numpy.unique(networks)`` restricted to those networks: when a network is skipped, the positions no longer
+    match ``numpy.unique(networks)``.
     """
     _sklearn()
     from sklearn.cluster import KMeans
@@ -244,15 +262,23 @@ def quantiles_from_histogram(
     return out
 
 
-def remove_level_offset(quantiles) -> np.ndarray:
+def remove_level_offset(quantiles, reference=None) -> np.ndarray:
     """Subtract from one gauge's quantiles the mean over periods of its middle quantile, so that a gain error cancels.
 
-    ``quantiles`` has shape (n_periods, n_quantiles); a copy is returned.
+    ``quantiles`` has shape (n_periods, n_quantiles); a copy is returned. The offset is taken over the periods of
+    ``reference`` (a mask or indices; default every period). Offsets of two gauges are comparable only when they
+    come from the same periods, so a gauge without a value at every reference period gets all NaN: leave it out, or
+    pass a ``reference`` that all gauges cover.
     """
     q = np.array(quantiles, dtype=float)
     if q.ndim != 2:
         raise ValueError("quantiles must be (n_periods, n_quantiles)")
-    q -= np.nanmean(q[:, q.shape[1] // 2])
+    middle = q[:, q.shape[1] // 2]
+    if reference is not None:
+        middle = middle[reference]
+    if not (middle.size and np.isfinite(middle).all()):
+        return np.full(q.shape, np.nan)
+    q -= middle.mean()
     return q
 
 
@@ -274,7 +300,10 @@ def wasserstein_distance_matrix(quantiles) -> np.ndarray:
         for i in range(n):
             d[i] = np.nanmean(np.nanmean(np.abs(q - q[i]), axis=2), axis=1)
     if np.isnan(d).any():
-        raise ValueError("two gauges have no period in common")
+        raise ValueError(
+            "two gauges have no period in common (remove_level_offset returns all NaN for a gauge that lacks a "
+            "reference period)"
+        )
     return (d + d.T) / 2
 
 

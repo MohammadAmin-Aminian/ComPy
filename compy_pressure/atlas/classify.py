@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Classification rules of the pressure atlas: sensor type and brand, basin, depth and distance classes, season.
 
 Sensor type and basin follow the rules of the ComPy whole-archive run
@@ -7,18 +8,29 @@ Sensor type and basin follow the rules of the ComPy whole-archive run
 
 from __future__ import annotations
 
+import re
+
 import numpy as np
 import pandas as pd
+
+
+def _starts_word(key, s):
+    """True when ``key`` occurs in ``s`` not preceded by a letter ("sio" in "SIO-DPG", not in "precision")."""
+    return re.search(r"(?<![a-z])" + re.escape(key), s) is not None
 
 
 def sensor_type(description, channel=""):
     """APG, DPG, Hydrophone or Other from the StationXML sensor description and the channel code."""
     s = str(description).lower() if pd.notna(description) else ""
-    if "parosci" in s or "apg" in s:
+    if "parosci" in s or _starts_word("apg", s):
         return "APG"
-    if any(k in s for k in ("differential", "dpg", "pascals gauge", "cox-webb")):
+    if any(
+        k in s for k in ("differential", "pascals gauge", "cox-webb")
+    ) or _starts_word("dpg", s):
         return "DPG"
-    if any(k in s for k in ("hydrophone", "hti", "hitech", "hitec", "oas", "itc")):
+    if "hydrophone" in s or any(
+        _starts_word(k, s) for k in ("hti", "hitech", "hitec", "oas", "itc")
+    ):
         return "Hydrophone"
     if channel == "HDH" and not s.strip():
         return "Hydrophone"
@@ -35,16 +47,17 @@ def brand(description, kind):
             return "INSU DPG5004"
         if "ldeo" in s:
             return "LDEO DPG"
-        if "sio" in s or "cox-webb" in s:
+        if _starts_word("sio", s) or "cox-webb" in s:
             return "SIO Cox-Webb DPG"
         return "Generic DPG"
     if kind == "Hydrophone":
         for key, name in (("oas", "OAS hydrophone"), ("itc", "ITC hydrophone"), ("edo", "EDO hydrophone"),
                           ("ssq", "HTI-94-SSQ hydrophone (2-30 kHz)")):  # fmt: skip
-            if key in s:
+            if _starts_word(key, s):
                 return name
         if any(
-            k in s for k in ("hti", "ht1", "hitech", "hitec", "high tech", "hightech")
+            _starts_word(k, s)
+            for k in ("hti", "ht1", "hitech", "hitec", "high tech", "hightech")
         ):
             return "HTI hydrophone"
         return "Generic hydrophone"

@@ -73,6 +73,27 @@ def test_group_velocity_controls_arrivals_and_tilt_axis_is_independent():
         ray.tilt_direction(np.diag([0.1, 80, 100]))
 
 
+@pytest.mark.parametrize(
+    "station, source, distance_km",
+    [
+        # A quarter of the WGS84 equator, a * pi / 2.
+        ((0, 0), (0, 90), 6378.137 * np.pi / 2),
+        # WGS84 geodesic from pyproj.Geod(ellps="WGS84").inv.
+        ((45, -129), (-30, 140), 12369.953732),
+    ],
+)
+def test_event_geometry_distance_matches_wgs84_geodesic(station, source, distance_km):
+    """The arrival was checked only against the distance the function returned."""
+    event = dict(latitude=source[0], longitude=source[1], origin_utc="2013-02-06")
+    curve = np.array([[0.02, 4000, 3000], [0.06, 4000, 3000]])
+    start, end, distance = ray.event_geometry(event, *station, curve)
+    assert distance == pytest.approx(distance_km, abs=1e-3)
+    travel = distance_km * 1000 / 3000  # group velocity 3000 m/s at 40 mHz
+    origin = UTCDateTime(event["origin_utc"])
+    assert start - origin == pytest.approx(travel - 900, abs=1e-3)
+    assert end - origin == pytest.approx(travel + 900, abs=1e-3)
+
+
 @pytest.fixture
 def synthetic_station(tmp_path, request):
     codes = getattr(request, "param", ("BDH", "BH1", "BH2", "BHZ"))

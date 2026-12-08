@@ -1,9 +1,9 @@
 # Moved from PressureQC 1.3.0.
+"""Saved pressure data shared by pressure and infragravity integration tests."""
+
 import sys
 
 sys.modules["pressure"] = None  # the moved code must not import PressureQC
-
-"""Saved pressure data shared by pressure and infragravity integration tests."""
 
 import numpy as np
 import pytest

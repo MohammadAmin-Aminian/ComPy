@@ -94,7 +94,7 @@ applied; the operator should confirm.
 ## Reports (26 October)
 
 Copies of the three reports, with their build scripts and run logs, are in
-[`docs/reports/`](https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/docs/reports/README.md):
+`docs/reports/`:
 
 * the whole-drive pressure PPSD run;
 * the YV pilot (six stations, all QC tests and calibrations; RR52 reproduced
@@ -117,7 +117,7 @@ between. Result: 456 good, 171 questionable, 189 bad, 5 nonworking, 8 4N
 metadata errors, 17 7D LDI (internal, not ocean pressure). Whole-network level
 offsets suggest StationXML gain problems at 2A and YD (a "dummy" DPG response,
 50–70 dB low), Z4 (~55 dB low) and X9 (~24 dB high). Details:
-[`reports/2026-10-26_all_station_qc/`](https://github.com/MohammadAmin-Aminian/bruit-fm/tree/v1.3.0/docs/reports/2026-10-26_all_station_qc).
+`reports/2026-10-26_all_station_qc/`.
 
 ## Next
 

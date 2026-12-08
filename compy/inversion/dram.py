@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Bayesian shear-velocity inversion of normalized seafloor compliance.
 
 The workflow has four parts, each usable on its own:
@@ -77,13 +78,37 @@ def _cos_sin(wd, h):
     return 1.0, -wd
 
 
+# The minor vector grows by exp(theta_a + theta_b) in a layer where both waves are
+# evanescent, and overflowed for a stack many decay lengths thick (shallow
+# water). Above _SCALED_ABOVE the layer terms are divided by that exponential,
+# and the vector is multiplied by _SHRINK (a power of two, so the ratio y3/y5 is
+# unchanged to the last bit) whenever it exceeds _SHRINK_ABOVE.
+_SCALED_ABOVE = 400.0
+_SHRINK_ABOVE = 1e20
+_SHRINK = 2.0**-100
+
+
+@_jit
+def _cos_sin_scaled(wd, h):
+    """``_cos_sin`` divided by exp(theta) for an evanescent wave, and theta."""
+    hh = math.sqrt(abs(h))
+    th = wd * hh
+    if h > 0.0 and th >= 1.5e-14:
+        e2 = math.exp(-2.0 * th)
+        return 0.5 * (1.0 + e2), -0.5 * (1.0 - e2) / hh, th
+    c, s = _cos_sin(wd, h)
+    return c, s, 0.0
+
+
 @_jit
 def _eta_kernel(k, omega, thick, rho, vp, vs):
     """Normalized compliance -k v / (omega sigma_zz) at the top of the stack.
 
     The upward pass of ``compy.inversion.propagator.raydep``. With the surface vector
     (0, -1/y3, 0, 0), the downward pass gives v = 1, sigma_zx = 0 and
-    sigma_zz = y5 / y3 at the seafloor, so no downward pass is needed.
+    sigma_zz = y5 / y3 at the seafloor, so no downward pass is needed. The
+    minor vector is rescaled on the way up (only its ratio y3/y5 is used), so
+    the result stays finite for a stack of any thickness.
     """
     out = np.empty(k.shape[0])
     b = thick.shape[0] - 1
@@ -104,10 +129,31 @@ def _eta_kernel(k, omega, thick, rho, vp, vs):
         y4 = -sow
         y5 = rho[b] - r2 * (p + y2)
         for i in range(b - 1, -1, -1):
+            big = max(abs(y1), abs(y2), abs(y3), abs(y4), abs(y5))
+            while _SHRINK_ABOVE < big < math.inf:
+                y1 *= _SHRINK
+                y2 *= _SHRINK
+                y3 *= _SHRINK
+                y4 *= _SHRINK
+                y5 *= _SHRINK
+                big *= _SHRINK
+            wd = om * thick[i]
             ha = psq - 1.0 / (vp[i] * vp[i])
-            ca, sa = _cos_sin(om * thick[i], ha)
             hb = psq - 1.0 / (vs[i] * vs[i])
-            cb, sb = _cos_sin(om * thick[i], hb)
+            growth = 0.0
+            if ha > 0.0:
+                growth += wd * math.sqrt(ha)
+            if hb > 0.0:
+                growth += wd * math.sqrt(hb)
+            if growth > _SCALED_ABOVE:
+                # every term below then carries the factor exp(-growth)
+                ca, sa, tha = _cos_sin_scaled(wd, ha)
+                cb, sb, thb = _cos_sin_scaled(wd, hb)
+                unit = math.exp(-(tha + thb))
+            else:
+                ca, sa = _cos_sin(wd, ha)
+                cb, sb = _cos_sin(wd, hb)
+                unit = 1.0
             hbs = hb * sb
             has = ha * sa
             r1 = 1.0 / rho[i]
@@ -123,6 +169,7 @@ def _eta_kernel(k, omega, thick, rho, vp, vs):
             y3 = ca * e2 - has * e4
             y4 = sa * e1 + ca * e3
             g3 = ca * e4 - sa * e2
+            g1 *= unit  # the only term without a layer exponential
             b1 = g1 - p * g3
             y1 = (ca * e1 + has * e3 + p * (g1 + b1)) * r1
             y2 = r2 * y1 - b1
@@ -140,7 +187,7 @@ class Forward:
 
     Calling the instance with a model ``[thickness, rho, vp, vs]`` (last row
     the half-space, its thickness ignored) returns compliance [1/Pa], or
-    raises ``ValueError`` if the propagator is not finite.
+    raises ``ValueError`` if the propagator is not finite and positive.
     """
 
     def __init__(self, depth, freqs):
@@ -157,7 +204,7 @@ class Forward:
             raise ValueError("model must have columns [thickness, rho, vp, vs]")
         eta = _eta_kernel(self.k, self.omega, m[:, 0].copy(), m[:, 1].copy(),
                           m[:, 2].copy(), m[:, 3].copy())  # fmt: skip
-        if not np.all(np.isfinite(eta)):
+        if not np.all(np.isfinite(eta)) or np.any(eta <= 0):
             raise ValueError(
                 "model is outside the finite real-valued propagator domain"
             )
@@ -187,8 +234,10 @@ def attraction_compliance(freqs, depth):
 def slice_model(model, dz, max_depth):
     """Split a layered model into slices of at most ``dz`` down to ``max_depth``.
 
-    Slice edges include every interface, so the sliced model is the same
-    Earth. The half-space is sliced too and kept below ``max_depth``.
+    Slice edges include every interface above ``max_depth``. The model is cut
+    at ``max_depth`` and its half-space is put below, so the sliced model is
+    the same Earth only if ``max_depth`` lies at or below the last interface;
+    a layer reaching deeper is replaced by the half-space there.
     Returns the sliced model and slice mid-depths [m].
     """
     model = np.asarray(model, float)
@@ -209,7 +258,9 @@ def vs_kernels(depth, freqs, model, *, dz=50.0, max_depth=20000.0, rel=0.01):
     together with density fixed, close to the coupling of ``CrustalModel``
     (whose density also follows Vp, a minor effect on compliance). Sums of
     ``K * dz / 1000`` over depth approximate the response to a uniform
-    relative change. Returns ``(z_mid, K)`` with K shaped (len(freqs), slices).
+    relative change. The kernels are those of the model cut at ``max_depth``
+    (see ``slice_model``): give a ``max_depth`` below the last interface to
+    keep a deep Moho. Returns ``(z_mid, K)`` with K shaped (len(freqs), slices).
     """
     fine, mid = slice_model(model, dz, max_depth)
     fwd = Forward(depth, freqs)
@@ -251,10 +302,10 @@ def ruan_vs(z):
     Their eq. 5 with the inverted parameters of their Table 2 (Juan de Fuca
     plate): Vs = (a h**2 + b h + c v0) / (h + c) km/s with h in km, a = 0.02,
     b = 1.27, c = 0.48 and v0 = 0.1 km/s. Zha & Webb (2016) fix the sediment
-    Vs to this profile. It is 20-30 % slower than ``hamilton_vs`` in the top
-    100 m and 10-15 % faster below 300 m, inside the prior of the sediment Vs
-    scale. An alternative for ``SeafloorModel(sediment_vs=ruan_vs)``; the
-    default stays ``hamilton_vs``.
+    Vs to this profile. It is 15-36 % slower than ``hamilton_vs`` in the top
+    100 m and up to 15 % faster between 300 and 1000 m (slower again below),
+    inside the prior of the sediment Vs scale. An alternative for
+    ``SeafloorModel(sediment_vs=ruan_vs)``; the default stays ``hamilton_vs``.
     """
     h = np.asarray(z, float) / 1000.0
     return 1000.0 * (0.02 * h**2 + 1.27 * h + 0.48 * 0.1) / (h + 0.48)
@@ -695,9 +746,10 @@ class CrustalModel:
             and Aminian et al. (2025, with CRUST1.0). Models with Vp/Vs below
             sqrt(2) (negative Poisson ratio) are then outside the prior.
         require_moho_jump (bool): Reject models whose mantle Vs is not above the
-            Vs of the last crustal layer: the positive velocity jump at the Moho
-            used as a hard prior by Shen et al. (2013). Off by default so that
-            published scripts repeat; ``pipeline/e_invert.py`` turns it on.
+            Vs of every layer above it, sediment included (``breaks_order``): the
+            positive velocity jump at the Moho used as a hard prior by Shen et
+            al. (2013). Off by default so that published scripts repeat;
+            ``pipeline/e_invert.py`` turns it on.
         roughness_order (int): Order of the Vs differences between crustal
             layers penalized by the smoothing prior.
         sigma_rough (tuple): Bounds [m/s] of the roughness scale; the
@@ -1409,14 +1461,16 @@ class Posterior:
     def save(self, path):
         """Write ``<path>.npz`` (draws and data) and ``<path>.json`` (summary)."""
         path = Path(path)
-        np.savez_compressed(path.with_suffix(".npz"), theta=self.theta, alpha=self.alpha,
+        # Append the suffixes: with_suffix would cut a stem such as "site.v1" at the dot.
+        path = path.with_suffix("") if path.suffix in (".npz", ".json") else path
+        np.savez_compressed(path.with_name(path.name + ".npz"), theta=self.theta, alpha=self.alpha,
                             loglik=self.loglik, roughness=self.roughness, pred=self.pred,
                             freqs=self.data.freqs, eta=self.data.eta,
                             covariance=self.data.covariance, depth=self.data.depth,
                             groups=self.data.groups, group_names=np.array(self.data.group_names),
                             names=np.array(self.names),
                             trace_chi2=np.array([]) if self.trace_chi2 is None else self.trace_chi2)  # fmt: skip
-        path.with_suffix(".json").write_text(
+        path.with_name(path.name + ".json").write_text(
             json.dumps(self.summary(), indent=1, default=float)
         )
 

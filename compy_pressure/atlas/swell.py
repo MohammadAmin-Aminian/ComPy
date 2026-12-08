@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Swell bump of a seafloor pressure spectrum, and the fall of ocean-wave pressure with water depth.
 
 A swell bump is a local maximum of the median pressure spectrum between 8 and 30 s (the swell and primary-microseism
@@ -81,6 +82,7 @@ def find_swell_peak(
     context_s: tuple[float, float] = DEFAULT_CONTEXT_S,
     min_points: int = 8,
     min_prominence_db: float = 1.0,
+    reach_s: float | None = None,
 ) -> SwellPeak | None:
     """Most prominent local maximum of a level curve between ``window_s[0]`` and ``window_s[1]`` seconds.
 
@@ -96,12 +98,18 @@ def find_swell_peak(
         Minimum number of finite points in the searched range; with fewer the function returns ``None``.
     min_prominence_db : float
         Local maxima below this prominence are ignored (1 dB removes noise ripples).
+    reach_s : float, optional
+        The curve must have a finite level at this period or longer, otherwise there is no judgement. By default
+        only ``min_points`` is required, so a curve whose usable band ends inside the window is judged on what it
+        has: it reports no peak although one may lie beyond its end. Set ``reach_s`` (for example 20) when the
+        absence of a bump matters.
 
     Returns
     -------
     SwellPeak or None
-        ``None`` when the searched range has fewer than ``min_points`` finite points (no judgement possible);
-        otherwise the peak, with NaN period and level and prominence 0 when there is none.
+        ``None`` when the searched range has fewer than ``min_points`` finite points or the curve does not reach
+        ``reach_s`` (no judgement possible); otherwise the peak, with NaN period and level and prominence 0 when
+        there is none.
     """
     p = np.asarray(periods_s, dtype=float)
     y = np.asarray(level_db, dtype=float)
@@ -120,6 +128,8 @@ def find_swell_peak(
     if int(sel.sum()) < min_points:
         return None
     ps, ys = p[sel], y[sel]
+    if reach_s is not None and not np.any(p[np.isfinite(y)] >= reach_s):
+        return None
     peaks, props = find_peaks(ys, prominence=min_prominence_db)
     inside = [
         (k, props["prominences"][n]) for n, k in enumerate(peaks) if lo <= ps[k] <= hi
@@ -319,8 +329,8 @@ def depth_of_loss_m(period_s, loss_db, gravity: float = GRAVITY_M_S2):
     loss = np.asarray(loss_db, dtype=float)
     if not np.all(np.isfinite(period) & (period > 0)):
         raise ValueError("period_s must be positive and finite")
-    if not np.all(np.isfinite(loss) & (loss >= 0)):
-        raise ValueError("loss_db must be zero or positive")
+    if np.any(loss < 0) or np.any(np.isinf(loss)):
+        raise ValueError("loss_db must be zero or positive (NaN gives NaN)")
     x = np.arccosh(10.0 ** (loss / 20.0))
     depth = gravity * x * np.tanh(x) / (2.0 * np.pi / period) ** 2
     return float(depth) if depth.ndim == 0 else depth
@@ -378,15 +388,22 @@ def fit_wave_plus_floor(
     level_db : array (gauges,)
         Observed level of each gauge at this period. Pairs with a value that is not finite are left out.
     floor_class : array (gauges,), optional
-        A label per gauge (for example the sensor type): one floor per label instead of one floor for all.
+        A label per gauge (for example the sensor type): one floor per label instead of one floor for all. Gauges
+        without a label are left out.
     free_slope : bool
         Also fit the slope of the wave term. Linear wave theory says 1; a fitted value is a test of it.
 
     Returns
     -------
     dict with ``surface_db`` (the level the waves would have at the surface), ``floor_db`` (a dict label to level;
-    the single floor has the label ``"all"``), ``slope``, ``threshold_loss_db`` (``surface_db`` minus the mean
-    floor: the loss at which the waves sink to the level of the floor), ``rms_db`` and ``n``.
+    the single floor has the label ``"all"``), ``floor_gauges`` (a dict label to the number of gauges of that label
+    that lie where the waves are under its floor), ``slope``, ``threshold_loss_db`` (``surface_db`` minus the mean
+    floor, divided by the slope: the loss at which the waves sink to the level of the floor; with the fixed slope
+    it is ``surface_db`` minus the mean floor), ``rms_db`` and ``n``. A label without such a gauge does not
+    constrain its floor: it is NaN in ``floor_db`` and does not enter the mean (``threshold_loss_db`` is NaN when no
+    floor is constrained, or when a free slope is not positive). ``floor_fit_db`` keeps the value the least squares
+    ended with for every label; :func:`predict_wave_plus_floor` uses it for the gauges of that label, and it is not
+    a measured floor.
     """
     from scipy.optimize import least_squares
 
@@ -397,7 +414,7 @@ def fit_wave_plus_floor(
         if floor_class is None
         else np.asarray(floor_class, dtype=object)
     )
-    ok = np.isfinite(loss) & np.isfinite(level)
+    ok = np.isfinite(loss) & np.isfinite(level) & pd.notna(labels)
     loss, level, labels = loss[ok], level[ok], labels[ok]
     names = list(pd.unique(labels))
     if len(level) < len(names) + 2 + int(free_slope):
@@ -420,28 +437,49 @@ def fit_wave_plus_floor(
         if best is None or fit.cost < best.cost:
             best = fit
     p = best.x
-    floors = {name: float(p[1 + k]) for k, name in enumerate(names)}
+    slope = float(p[-1]) if free_slope else 1.0
+    under = slope * loss > p[0] - p[1 : 1 + len(names)][index]
+    seen = {name: int(under[index == k].sum()) for k, name in enumerate(names)}
+    floors = {
+        name: float(p[1 + k]) if seen[name] else float("nan")
+        for k, name in enumerate(names)
+    }
     return dict(
         surface_db=float(p[0]),
         floor_db=floors,
-        slope=float(p[-1]) if free_slope else 1.0,
-        threshold_loss_db=float(p[0] - np.mean(list(floors.values()))),
+        floor_fit_db={name: float(p[1 + k]) for k, name in enumerate(names)},
+        floor_gauges=seen,
+        slope=slope,
+        # the wave term S - slope * loss meets the floor F at loss (S - F) / slope
+        threshold_loss_db=float((p[0] - mean_floor_db(floors)) / slope)
+        if any(seen.values()) and slope > 0
+        else float("nan"),
         rms_db=float(np.sqrt(np.mean((model(p) - level) ** 2))),
         n=int(len(level)),
     )
 
 
+def mean_floor_db(floors: dict) -> float:
+    """Mean of the constrained floors of a fit (dB); minus infinity (no floor) when there is none."""
+    known = [v for v in floors.values() if np.isfinite(v)]
+    return float(np.mean(known)) if known else float("-inf")
+
+
 def predict_wave_plus_floor(fit: dict, loss_db, floor_class=None) -> np.ndarray:
-    """Levels predicted by a fit of :func:`fit_wave_plus_floor`; a label it has not seen gets the mean floor."""
+    """Levels predicted by a fit of :func:`fit_wave_plus_floor`.
+
+    A label of the fit gets its fitted value. A label the fit has not seen gets the mean of the constrained floors;
+    with no constrained floor its prediction is the wave term alone.
+    """
     loss = np.asarray(loss_db, dtype=float)
-    mean_floor = float(np.mean(list(fit["floor_db"].values())))
+    mean_floor = mean_floor_db(fit["floor_db"])
+
+    def floor_of(label):
+        # a fit saved by an earlier release has no "floor_fit_db"
+        return fit.get("floor_fit_db", fit["floor_db"]).get(label, mean_floor)
+
     if floor_class is None:
-        floor = np.full(loss.shape, fit["floor_db"].get("all", mean_floor))
+        floor = np.full(loss.shape, floor_of("all"))
     else:
-        floor = np.array(
-            [
-                fit["floor_db"].get(x, mean_floor)
-                for x in np.asarray(floor_class, dtype=object)
-            ]
-        )
+        floor = np.array([floor_of(x) for x in np.asarray(floor_class, dtype=object)])
     return wave_plus_floor_db(loss, fit["surface_db"], floor, fit["slope"])

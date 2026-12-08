@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Random-walk Metropolis inversion of normalized compliance (Aminian et al. 2025).
 
 ``invert_compliance`` is the sampler used in the GJI paper;
@@ -104,7 +105,7 @@ def _metropolis(
 ):
     """Symmetric random-walk Metropolis sampler with bounded model support.
 
-    Optional, keyword-only extensions (defaults reproduce the v2 sampler
+    Optional, keyword-only extensions (defaults reproduce the 1.2 sampler
     exactly, draw for draw):
 
     sigma_v, sigma_h
@@ -129,7 +130,8 @@ def _metropolis(
         Optional ``(lower, upper)`` uniform Vs prior in m/s, as scalars or
         arrays with one entry per finite layer (the half-space is fixed).
         Replaces the bounds otherwise derived from ``starting_model``, so the
-        prior no longer depends on where a chain starts.
+        prior no longer depends on where a chain starts. Without
+        ``initial_state``, ``starting_model`` must lie inside these bounds.
     vary_thickness
         If False, only Vs is sampled and the layer geometry stays fixed: the
         many-thin-layer "minimum structure" parameterization of Crawford et
@@ -144,7 +146,7 @@ def _metropolis(
         The data, not a hand-picked value, then set how smooth models are.
         The trace is returned in ``diagnostics["alpha"]``.
     interface_move
-        ``"deepest"`` (default, v2 behaviour) transfers thickness between a
+        ``"deepest"`` (default, 1.2 behaviour) transfers thickness between a
         layer and the deepest finite layer, which shifts every interface in
         between. ``"adjacent"`` moves a single interface by exchanging
         thickness between the two layers that share it, leaving all other
@@ -301,6 +303,13 @@ def _metropolis(
             )
     if initial_state is None:
         current = initial.copy()
+        # A start outside explicit bounds makes every move out of support:
+        # the chain would never leave it.
+        if vs_bounds is not None and not in_support(current):
+            raise ValueError(
+                "starting_model lies outside the Vs prior bounds (vs_bounds); "
+                "give an initial_state inside them"
+            )
     else:
         current = couple(_validate_model(initial_state).copy())
         if (
@@ -347,7 +356,7 @@ def _metropolis(
                 move = "h"
                 step = rng.normal(0, step_size[move][layer])
                 candidate[layer, 0] += step
-                # Partner layer: the deepest finite layer (v2) or the layer
+                # Partner layer: the deepest finite layer (1.2) or the layer
                 # directly below, so only interface ``layer`` moves.
                 candidate[layer + 1 if interface_move == "adjacent" else -2, 0] -= step
             took = False
@@ -436,7 +445,7 @@ def invert_compliance(
     data_covariance=None,
     elastic_from_vs=None,
 ):
-    """Legacy name for the v2 sampler; see README for units and priors.
+    """Legacy name for the 1.2 sampler; see README for units and priors.
 
     starting_model is a layered model or a CRUST1.0 column
     (``compy.inversion.crust1_column``), which ``crust1_starting_model``
@@ -444,7 +453,8 @@ def invert_compliance(
     it, the deprecated ``rhumrum_starting_model`` template of ``sta`` is used. s must be supplied.
     Set return_profiles=False to avoid the large metre-grid profile array.
     adapt_until, target_acceptance, initial_state and diagnostics are optional
-    sampler-tuning keywords documented in ``_inversion``.
+    sampler-tuning keywords documented in ``_metropolis``.
+    Returns (chain, profiles, misfits, prediction, likelihood, rate).
     """
     chain, profiles, _, misfits, prediction, likelihood, rate = _metropolis(
         Data,
@@ -503,10 +513,12 @@ def invert_compliance_broad_bounds(
     data_covariance=None,
     elastic_from_vs=None,
 ):
-    """Metropolis sampler with broader shallow Vs bounds; returns the seven-tuple of ``invert_compliance``.
+    """Metropolis sampler with broader shallow Vs bounds.
 
     adapt_until, target_acceptance, initial_state and diagnostics are optional
-    sampler-tuning keywords documented in ``_inversion``.
+    sampler-tuning keywords documented in ``_metropolis``.
+    Returns (chain, profiles, prior, misfits, prediction, likelihood, rate);
+    ``invert_compliance`` returns the same without ``prior``.
     """
     return _metropolis(
         Data,

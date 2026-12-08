@@ -1,8 +1,8 @@
 {
   "purpose": "Historical model reproduction; not a validated local Earth model",
-  "source_repository": "https://github.com/MohammadAmin-Aminian/DPG_Calibration",
-  "source_commit": "7719622",
-  "source_function": "Pressure_calibration.py:phase_dispersion",
+  "source": "Default layer model of phase_dispersion() in Pressure_calibration.py, an earlier calibration script of the ComPy authors",
+  "source_in_compy_history": "commit 7ad79c2, Pressure_calibration.py:phase_dispersion",
+  "layer_model_origin": "The published or measured origin of the 35 layer values was not documented with that script. Treat the model as a fixed reference for reproducing earlier results, not as an Earth model of the RR52 site.",
   "adaptation": "Last-layer thickness set to zero to declare the half-space explicitly",
   "solver": "disba 0.7.0, fundamental Rayleigh PhaseDispersion and GroupDispersion",
   "periods_seconds": {

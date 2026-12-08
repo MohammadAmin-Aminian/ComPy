@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Wave climate of a seafloor gauge from a global wave hindcast: one mean wave period per gauge, and wave-period classes.
 
 The pressure atlas classifies gauges by the waves above them. The wave field comes from a hindcast on a regular

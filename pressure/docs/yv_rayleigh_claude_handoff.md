@@ -1,7 +1,7 @@
 # YV Rayleigh unresolved-station diagnosis — Claude handoff
 
 Date: 19 October 2026. Prepared from main `9b43ce8`.
-Repository: <https://github.com/MohammadAmin-Aminian/bruit-fm>.
+Repository: PressureQC (not public).
 
 ## Task and boundary
 

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Remove a periodic transient (glitch) from each channel, avoiding earthquakes.
 
 Unattended by default, with the method of pipeline stage B: earthquake spans
@@ -8,8 +9,10 @@ the fold strength reaches ``--min-strength``; otherwise the channel is left
 unchanged. Input: response-corrected traces (e.g. the output of
 0_Download_data.py); at least several cycles of the transient are needed.
 
-``--interactive`` uses TiSKitPy's PeriodicTransient instead. It asks for the
-clip levels at the keyboard, so it needs ``--clip`` and a terminal.
+``--interactive`` uses TiSKitPy's PeriodicTransient instead, on the vertical
+channel only (the other channels are written unchanged), with the same
+earthquake options. It asks for the clip levels at the keyboard, so it needs
+``--clip`` and a terminal.
 
 Example: python examples/1_Transients_EQ.py RR52_day.mseed RR52_noglitch.mseed
 """
@@ -24,15 +27,14 @@ import compy.cleaning as cleaning
 
 
 def earthquake_spans(start, end, minmag, days_per_magnitude):
-    from tiskitpy import TimeSpans
+    """Spans to avoid after earthquakes (USGS catalogue), as their union."""
+    from obspy.clients.fdsn import Client
 
-    spans = TimeSpans.from_eqs(
-        (start, end),
-        minmag=minmag,
-        days_per_magnitude=days_per_magnitude,
-        save_eq_file=False,
+    longest = 86400 * days_per_magnitude * (9.5 - minmag)  # span of an M 9.5
+    catalog = Client("USGS").get_events(
+        starttime=start - longest, endtime=end, minmagnitude=minmag
     )
-    return list(zip(spans.start_times, spans.end_times))
+    return cleaning.earthquake_spans(catalog, minmag, days_per_magnitude)
 
 
 def remove_unattended(stream, args, eq_spans):
@@ -80,8 +82,13 @@ def remove_interactive(stream, args):
     if args.clip is None:
         raise SystemExit("--interactive needs --clip LOW HIGH")
     z = stream.select(component="Z")[0]
-    spans = TimeSpans.from_eqs((z.stats.starttime, z.stats.endtime), minmag=args.minmag,
-                               days_per_magnitude=0.5, save_eq_file=False)  # fmt: skip
+    spans = TimeSpans(
+        spans=[]
+        if args.no_eqs
+        else earthquake_spans(
+            z.stats.starttime, z.stats.endtime, args.minmag, args.days_per_magnitude
+        )
+    )
     transient = PeriodicTransient(
         "periodic", args.period, args.period_step, args.clip, z.stats.starttime
     )
@@ -112,7 +119,9 @@ def main():
         "--no-eqs", action="store_true", help="skip the catalogue download"
     )
     parser.add_argument(
-        "--interactive", action="store_true", help="TiSKitPy PeriodicTransient"
+        "--interactive",
+        action="store_true",
+        help="TiSKitPy PeriodicTransient, vertical only",
     )
     parser.add_argument(
         "--clip", type=float, nargs=2, help="clip levels for --interactive"

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Entry points of the ``compy-pressure*`` commands.
 
 The pressure tools need pandas and openpyxl (the ``pressure`` extra) and the
