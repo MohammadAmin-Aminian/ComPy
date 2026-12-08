@@ -198,12 +198,18 @@ def legacy_wave_attraction_correction(freq, depth, coherence=1.0):
     omega**2/(omega**2 + 2g/R) was applied, so it entered multiplied by
     omega**2 and was effectively dropped. Version 1.2.0 adds it in
     acceleration/pressure units. The difference is largest at low frequency
-    (tens of per cent near 7 mHz at 3 km water depth). Add the returned value
-    to a pre-1.2.0 normalized compliance to obtain the 1.2.0 estimator; pass the
-    amplitude coherence used in that estimate (scalar or per frequency).
+    (tens of per cent near 7 mHz at 3 km water depth). Pass the amplitude
+    coherence used in that estimate (scalar or per frequency).
 
-    The 2.0 estimator still multiplied the wave-attraction term by the
-    coherence (fixed in 2.2, docs/AUDIT_2026-10.md D1). To reach the 2.2
+    The released versions before 1.2.0 also wrote the free-air constant 2g/R
+    as ``3.07 * 10e-6`` (3.07e-5, ten times too large), which the returned
+    value does not undo. To obtain the 1.2.0 estimator, first multiply the
+    old compliance by ``(omega**2 + 3.07e-5) / (omega**2 + 3.07e-6)``, then
+    add the returned value. Adding the returned value alone leaves the result
+    low by up to about 2.7 % at 5 mHz, 1.4 % at 7 mHz and 0.7 % at 10 mHz.
+
+    The 1.2.0 estimator still multiplied the wave-attraction term by the
+    coherence (fixed in 1.2.2, docs/AUDIT_2026-10.md D1). To reach the 1.2.2
     estimator, also add ``k (1 - coherence) a_w/p / (omega**2 + 2g/R)`` with
     a_w/p the first output of ``compy.gravitational_attraction``.
     """
