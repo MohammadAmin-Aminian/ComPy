@@ -42,7 +42,8 @@ runs unattended on any broadband OBS network stored as an SDS archive.
   compliance, Vs models, figures and a report (`pipeline/run_pipeline.py`).
 - **Stacked compliance with full error budget.** Cross-spectra stacked over
   non-overlapping windows, gravity and wave-attraction corrections, Bendat &
-  Piersol errors and monthly stacks for the covariance.
+  Piersol errors, a covariance bootstrapped over the station's own windows, and
+  monthly stacks.
 - **Rayleigh-wave DPG calibration.** Per-event gains from teleseismic Rayleigh
   waves, cross-checked against microseism and local-P estimates
   (`compy_pressure`).
@@ -153,7 +154,7 @@ profile with its uncertainty (about one minute, no data needed):
 MPLBACKEND=Agg python examples/6_End_to_end_synthetic.py --output worked_example
 ```
 
-The inversion alone, on a synthetic compliance curve of a known crust (about one
+The inversion alone, on a synthetic compliance curve of a known crust (under a
 minute on 8 cores):
 
 ```bash
@@ -221,8 +222,10 @@ python pipeline/a_preprocess.py CC11 --workers 8
 
 Each channel is decimated with an anti-alias filter and the instrument response
 is removed with an explicit pre-filter: acceleration or displacement for the
-seismometer, pascals for the DPG. Ten-minute blocks containing a clipped or
-flat sample are removed from all channels. Earthquakes are masked from the
+seismometer, pascals for the DPG. Ten-minute blocks with a sample at 99 % of
+digitizer full scale, or with almost no variance (standard deviation below 5
+counts, a dead channel), are removed from all channels with a 5-minute margin
+on each side. Earthquakes are masked from the
 global catalogue with TiSKitPy, and STA/LTA picks local events. No hourly
 glitches were found on XE (fold strength below 2.0), so glitch removal is off
 for this network.
@@ -245,15 +248,20 @@ spans = tiskitpy.TimeSpans.from_eqs(
 
 Hourly tilt angles from TiSKitPy's `CleanRotator` are median-smoothed and
 interpolated per sample. Horizontal-coherent noise is then removed from the
-vertical only, in 24-h windows that avoid the earthquake spans.
+vertical only, in 24-h windows that avoid the earthquake and local-event spans.
 
 ```python
 import compy
+import tiskitpy
 from compy import cleaning
 
 rotated = cleaning.rotate_smoothly(st, hour_centres, angles, azimuths)
 local = cleaning.sta_lta_spans(rotated.select(component="Z")[0])
-cleaned = compy.remove_coherent_noise(rotated, 24, avoid_spans=spans, cover_all=True)
+union = cleaning.merge_spans(list(zip(spans.start_times, spans.end_times)) + local)
+avoid = tiskitpy.TimeSpans(
+    start_times=[s for s, _ in union], end_times=[e for _, e in union]
+)
+cleaned = compy.remove_coherent_noise(rotated, 24, avoid_spans=avoid, cover_all=True)
 ```
 
 <p align="center"><a href="docs/results/xe_young_orca_2026-11/figures/fig04_tilt.png"><img src="docs/results/xe_young_orca_2026-11/figures/fig04_tilt.png" width="800" alt="CC11 hourly tilt azimuth and incidence angle"></a></p>
@@ -278,8 +286,9 @@ python examples/3_DPG_Calibration.py SDS/ stationxml/ XE CC11 events.geojson --t
 ### 5. Coherence and window selection
 
 The cleaned record is cut into non-overlapping 35-min windows. A window is kept
-when its median Z–P coherence in the compliance band exceeds 0.9 and its
-pressure and acceleration levels lie inside the selection gates. CC11 keeps
+when its median Z–P coherence in the compliance band is at least 0.9 (0.8 when
+fewer than 500 windows would remain; the `GJI2025` preset of step 6 uses 0.8)
+and its pressure and acceleration levels lie inside the selection gates. CC11 keeps
 7314 windows over 14 months. The band is the widest run of coherent bins below
 0.8 f_c (kH = 4), where the pressure of the infragravity waves still reaches the
 seafloor ([docs/COMPLIANCE_BAND.md](docs/COMPLIANCE_BAND.md)).
@@ -291,7 +300,9 @@ seafloor ([docs/COMPLIANCE_BAND.md](docs/COMPLIANCE_BAND.md)).
 
 Compliance comes from cross-spectra stacked over all selected windows, with
 the gravity and wave-attraction corrections and the Bendat & Piersol error.
-Monthly stacks give the data covariance and track changes in time. For CC11
+The data covariance of the default inversion is a bootstrap over the selected
+windows (saved as `cov_rel`); monthly stacks track changes in time and give the
+covariance of the 1.2.x inversion. For CC11
 the band is 4.9–14.6 mHz, the mean coherence 0.97, and the monthly stacks stay
 within −0.9 % and +1.2 % of the full stack.
 
@@ -369,8 +380,9 @@ the magmatic crust of XE.
 30 stations on about 40 Ma seafloor at 4.4–4.8 km depth; 26 with compliance, 20 interpreted
 (run of 13 and 16 November 2026).
 
-- Compliance at 4.9–14.6 mHz with Z–P coherence up to 0.97 and thousands of
-  windows per station; month-to-month variation of 1–3 %. CC07 changes after its
+- Compliance in a band of each station within 4.9–14.6 mHz (narrowest
+  8.5–13.4 mHz at EE01) with Z–P coherence up to 0.97, and 501 to 8572 windows
+  per interpreted station; month-to-month variation of 1–3 %. CC07 changes after its
   seismometer dropped from the release arm (Eilon et al. 2021) and uses its stable period.
 - Median of the interpreted stations: **Vs 3.75 km/s at 2–5 km** below the
   seafloor, 3.10 km/s at 0.7–1.5 km below the basement, 87 m of sediment, Moho
@@ -449,7 +461,8 @@ ComPy/
 │   ├── preprocessing.py     #   tilt correction, coherent-noise removal
 │   ├── compliance.py        #   spectra, window selection, stacked compliance, errors
 │   ├── inversion/           #   Vs inversion
-│   │   ├── auto.py          #     default inversion (ComPy 1.3): invert, SeafloorModel, compy-invert
+│   │   ├── auto.py          #     default inversion (ComPy 1.3): invert, SeafloorModel
+│   │   ├── cli.py           #     compy-invert command
 │   │   ├── errors.py        #     covariance of a stacked compliance curve from its windows
 │   │   ├── dram.py          #     DRAM sampler, forward model, CRUST1.0, the 1.2.x model, serpentinization
 │   │   ├── metropolis.py    #     Metropolis sampler of the GJI paper, tempering

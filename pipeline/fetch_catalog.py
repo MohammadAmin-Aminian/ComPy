@@ -6,6 +6,8 @@ removes earthquake spans of 1.5 days per magnitude unit above 5.85 (Deen et
 al. 2017) and stage D takes its Mw >= 6 teleseisms from it for the DPG calibration.
 """
 
+import argparse
+
 from obspy import UTCDateTime
 from obspy.clients.fdsn import Client
 
@@ -16,6 +18,8 @@ MIN_MAGNITUDE = 5.85
 
 def main():
     """Command-line entry point."""
+    # No options: the parser lets --help print and exit before the download.
+    argparse.ArgumentParser(description=__doc__).parse_args()
     catalog = Client("USGS").get_events(
         starttime=UTCDateTime(CATALOG_SPAN[0]),
         endtime=UTCDateTime(CATALOG_SPAN[1]),

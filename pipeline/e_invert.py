@@ -178,7 +178,7 @@ VARIANTS = {
 
 
 #: Pressure response of the station: "corrected" when the low-frequency response
-#: was checked against the tide (compy.response_check), else "unchecked". Set
+#: was corrected for the leak corner (compy.response_check), else "unchecked". Set
 #: PRESSURE_RESPONSE in the run configuration; it sets the tilt term of the errors.
 RESPONSE = "unchecked"
 #: Keyword arguments for ``auto.model_from_crust1`` (e.g. a sediment-thickness prior).

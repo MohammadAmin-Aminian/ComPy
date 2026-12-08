@@ -24,7 +24,8 @@ The step-by-step workflow with figures is in the [README](../README.md).
 | `compy.cleaning` | smooth tilt rotation, periodic transients, STA/LTA event spans |
 | `compy.preprocessing` | `correct_tilt`, `remove_coherent_noise`, `estimate_tilt_angles` |
 | `compy.compliance` | spectra, window selection, `stacked_compliance`, `estimate_compliance`, `calculate_compliance*` |
-| `compy.inversion.auto` | default inversion: `invert`, `SeafloorModel`, `compliance_data`, `compy-invert` |
+| `compy.inversion.auto` | default inversion: `invert`, `SeafloorModel`, `compliance_data` |
+| `compy.inversion.cli` | the `compy-invert` command |
 | `compy.inversion.errors` | covariance of a stacked compliance estimate from its windows |
 | `compy.inversion.dram` | DRAM sampler, forward model, data container, CRUST1.0, the 1.2.x model, serpentinization |
 | `compy.inversion.metropolis` | Metropolis sampler of the paper, likelihoods, `invert_tempered`, `l_curve` |
@@ -155,8 +156,9 @@ curves, coherence, windows, frequency, full_frequency, scatter = (
 
 `curves` has shape `(accepted_windows, frequency_bins)`. The gated estimator returns
 frequencies from 0.001–0.1 Hz; the older estimator returns 0.005–0.025 Hz.
-Providing `depth` avoids station-service calls; otherwise it is read from the
-vertical channel's elevation. Spectra use a Hann window with 50 % overlap and
+Without `depth`, the RESIF FDSN station service is queried and the depth is
+minus the elevation of the vertical channel; pass `depth` for data that RESIF
+does not serve or when offline. Spectra use a Hann window with 50 % overlap and
 `nseg = 4096` by default; the frequency spacing is `sampling_rate / nseg`.
 The theoretical uncertainty is `|η|·sqrt(1−γ²)/(γ·sqrt(2n))` with amplitude
 coherence γ.

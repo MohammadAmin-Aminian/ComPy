@@ -770,7 +770,9 @@ def calculate_compliance(
 
     gain_factor multiplies nominal pressure; without it 0.66 is used and a
     warning is given, because that value belongs to particular gauges. depth is positive water depth in
-    metres; providing it avoids an online station metadata request. Return
+    metres. Without it the RESIF FDSN station service is queried and the depth
+    is minus the elevation of the vertical channel: pass depth for data that
+    RESIF does not serve, or when offline. Return
     the legacy seven-tuple. uncertainty_theory is the Bendat & Piersol error
     of the measured part (the gravity terms carry no noise), with the mean of
     the per-window amplitude coherences.
@@ -807,6 +809,8 @@ def calculate_compliance_gated(
     Input must already have instrument responses removed: vertical
     displacement in m, nominal pressure in Pa. s returned here is standard
     deviation across selected windows, not standard error of the mean.
+    depth as in ``calculate_compliance``: without it the RESIF station
+    service is queried.
     """
 
     result = estimate_compliance(

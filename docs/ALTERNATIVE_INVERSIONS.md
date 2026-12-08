@@ -20,11 +20,18 @@ prior: a model that breaks it is rejected, as in the Bayesian Monte Carlo invers
 of Shen et al. (2013), and mantle Vs in `literature_mcmc` goes up to 4.9 km/s, their
 limit.
 
+The rule has two forms. Since ComPy 1.3.1 `CrustalModel` (and `auto.SeafloorModel`)
+require the mantle to be faster than every layer above it, sediment and crust
+(`dram.breaks_order`). `ZhaWebb2016Model` still compares the mantle only with the last
+crustal layer, as `CrustalModel` did before 1.3.1, so it admits a mid-crust faster than
+the mantle; `Zheng2024Model` is monotonic, which gives the first form.
+
 | Where | How |
 |---|---|
-| `CrustalModel(require_moho_jump=True)` | Rejected in the target. Off by default, so published scripts repeat |
+| `CrustalModel(require_moho_jump=True)` | Rejected in the target: mantle above every layer. Off by default, so published scripts repeat |
 | Every variant of `pipeline/e_invert.py` | On |
-| `ZhaWebb2016Model`, `Zheng2024Model` | Always on |
+| `ZhaWebb2016Model` | Always on: mantle above the last crustal layer only |
+| `Zheng2024Model` | Always on: Vs increases from the sediment top to the mantle |
 | `invert_minimum_structure` | On by default: every layer stays at least 1 m/s below the fixed half-space |
 | `invert_occam(moho_jump=True)` | Off by default; same bound |
 
@@ -86,8 +93,10 @@ paper is then applied.
 Where these differ from the papers:
 
 - **Zha & Webb:**
-  - Sediment Vs is Hamilton (1979), the alternative Zha tests, because the coefficients of
-    Ruan et al. (2014) were not available.
+  - Sediment Vs is Hamilton (1979), the alternative Zha tests, kept as in ComPy 1.2.8.
+    The Ruan et al. (2014) profile that Zha & Webb used is `dram.ruan_vs` since 1.3.0
+    (0.64-0.85 of Hamilton in the top 100 m, up to 1.15 deeper), but it is not an option
+    of `ZhaWebb2016Model`.
   - Thickness is continuous, because a 50 m grid made chains stick in neighbouring cells
     (R-hat 1.3 on a synthetic test).
   - Zha's mantle range of 3800-4200 m/s suits a hot back-arc and is replaced.
@@ -158,6 +167,9 @@ the Vp assumption and the method, often with fits of similar quality. A fixed CR
 cannot fit RR34 and RR50 in stage E or RR29, RR34, RR50 and RR52 in the minimum-structure
 inversion, and at RR34, RR50 and RR52 stage E pushes the gain factor to its lower bound
 of 0.95. Mantle Vs is weakly constrained by these data.
+
+The table was computed with ComPy 1.2.8. Its stage E columns used the Moho rule of that
+release (mantle above the last crustal layer) and were not rerun with the rule of 1.3.1.
 
 The minimum-structure column was computed with the layering of the earlier release, and
 from 1.3.5.1 the thin layers keep the interfaces of the reference model; a rerun moves Vs

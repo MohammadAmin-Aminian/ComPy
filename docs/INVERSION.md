@@ -70,7 +70,7 @@ Measured on 172 stations of the 2026 archive (`scripts/e02_error_model.py`):
 The bin-to-bin shape of a stacked curve is known to a few tenths of a per cent. Its level and its slope are not. The covariance therefore has four parts (`auto.compliance_data`):
 
 - **Stack**: the bootstrap covariance of the stack from its own windows, plus a slow level and a slow tilt from the longest of 30-, 5- or 1-day blocks that gives at least six blocks (`errors.stack_covariance`). A 39-day record uses 5-day blocks; a record too short for six 1-day blocks gets no slow terms (stage C saves the block length as `cov_block_days`, 0 when none).
-- **Tilt**: an error linear in log frequency across the band, for the low-frequency response of the pressure gauge: 4 % edge to edge when the response is unchecked, 2 % when it was corrected with the tide (`compy.response_check`), more where the tide and the phase estimates of that correction disagree.
+- **Tilt**: an error linear in log frequency across the band, for the low-frequency response of the pressure gauge: 4 % edge to edge when the response is unchecked (`response="unchecked"`, the default), 2 % when the curve was corrected for the leak corner (`response="corrected"`, `compy.response_check`). These are fixed values; a larger one only if the caller passes `tilt_rel`. Pipeline stage E sets "corrected" in variant `auto_phase`, whose correction uses the corner fitted to the Z/P phase, not the tide, or through `PRESSURE_RESPONSE` in the run configuration. The whole-archive run of the overhaul (`docs/inversion_overhaul_2026-11/scripts/archive.py`) passed `tilt_rel` itself: the 2 % and half the difference between the tide and the phase estimates of the correction, added in quadrature.
 - **Smooth**: 0.5 % with a correlation length of 0.5 in ln f, for what a 1-D elastic model and the estimator leave out.
 - **Gain**: not in the covariance. The pressure gain is a sampled factor with a Gaussian prior, 5 % for a calibrated gauge and 20 % for a nominal one.
 
@@ -121,7 +121,7 @@ Both rules apply to the whole layer grid, including the grid layers below the Mo
 
 Set `monotonic=False` where a low-velocity zone is the target, for example a melt body under a ridge axis (Crawford et al. 1999). A station where the rule costs fit (chi-square clearly higher than with `monotonic=False`) is a station where the data ask for a velocity decrease or where the curve has a problem; compare the two before interpreting it.
 
-The reference is a prior, not a starting model. Chains start from independent draws of the prior, so the result does not depend on where they start; R-hat compares chains that began far apart.
+The reference is the centre of the prior Gaussians, not a fixed starting model. The first chain starts at the reference model (when it is a valid model) and the others from independent draws of the prior; R-hat compares chains that began far apart, so the result does not depend on where they start.
 
 ## 5. Sampling
 

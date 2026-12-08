@@ -25,7 +25,9 @@ FREE_AIR_GRADIENT = 3.07e-6
 
 #: Equivalent number of independent averages contributed by each Hann window
 #: at 50 % overlap, relative to non-overlapping segments (Welch 1967, eq. 17
-#: with c(0.5) = 0.167): 1 / (1 + 2 c²) = 0.947.
+#: with c(0.5) = 0.167): 1 / (1 + 2 c²) = 0.947. This is the limit for many
+#: segments; K segments give K / (1 + 2 c² (K-1)/K) exactly, so K times this
+#: factor is low by 5.3 % for K = 1 and 1.3 % for K = 4 (errors too large, safe).
 HANN_HALF_OVERLAP_DOF = 1 / (1 + 2 * 0.167**2)
 
 
@@ -129,6 +131,12 @@ def sliding_window(a, ws, ss=None, hann=True):
 
 def welch_averages(n_samples, nseg):
     """Effective independent averages of a 50 %-overlap Hann Welch estimate.
+
+    Uses Welch's large-K limit. The exact count for K segments is
+    K / (1 + 2 c² (K-1)/K), so the result is low by 5.3 % for one segment,
+    2.6 % for two and 1.3 % for four (a 35-minute window at 1.25 Hz with
+    1024-sample segments). A Bendat-Piersol error from it is then 2.8 %,
+    1.4 % and 0.7 % too large: on the safe side.
 
     Args:
         n_samples (int): Samples in the record.

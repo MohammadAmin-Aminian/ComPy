@@ -146,7 +146,9 @@ Each gauge counts once. Its histogram of window levels, shifted by its gain, is 
 weighted by its usable band (cos² taper over the outer octave). Percentiles of the sum give the group's 1-99 %
 curves; a continuous piecewise-linear fit in log period with the fewest segments reaching 1 dB RMS gives the low
 (5 %), median and high (95 %) models in the form of Peterson (1993), P = A + B log10 T. Curves are drawn only where
-8 gauges count at full weight (3 for thin groups, flagged), and fitted only where a quarter of the group's gauges
+at least 8 gauges count (3 for thin groups, flagged); a gauge counts at a period where its band weight is above one
+half, so over the inner half of its taper octave it counts as a whole gauge. Models are fitted only where at least
+8 gauges and a quarter of the largest number of counting gauges at any period (below 0.5 s, half of that largest)
 count. Groups: all, deeper than 200 m, sensor type, depth class, sensor x depth, brand, basin, distance to the
 coast, distance to the shelf break, latitude (each also restricted to gauges deeper than 1 km), season, hemisphere
 and season, month by hemisphere, and the paired winter-minus-summer difference of each gauge.

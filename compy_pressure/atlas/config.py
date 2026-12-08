@@ -59,7 +59,7 @@ DEFAULTS = {
         "percentiles": [1, 5, 10, 50, 90, 95, 99],
         "fit_max_rms_db": 1.0,
         "fit_max_segments": 20,
-        "fit_share": 0.25,  # line fits only where the group keeps this share of its gauges (and min_stations)
+        "fit_share": 0.25,  # line fits only at periods with this share of the largest per-period gauge count (and min_stations)
     },
     "bands": {
         "short_1_3s": [1.0, 3.0],

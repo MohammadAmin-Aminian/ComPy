@@ -302,10 +302,10 @@ def ruan_vs(z):
     Their eq. 5 with the inverted parameters of their Table 2 (Juan de Fuca
     plate): Vs = (a h**2 + b h + c v0) / (h + c) km/s with h in km, a = 0.02,
     b = 1.27, c = 0.48 and v0 = 0.1 km/s. Zha & Webb (2016) fix the sediment
-    Vs to this profile. It is 20-30 % slower than ``hamilton_vs`` in the top
-    100 m and 10-15 % faster below 300 m, inside the prior of the sediment Vs
-    scale. An alternative for ``SeafloorModel(sediment_vs=ruan_vs)``; the
-    default stays ``hamilton_vs``.
+    Vs to this profile. It is 15-36 % slower than ``hamilton_vs`` in the top
+    100 m and up to 15 % faster between 300 and 1000 m (slower again below),
+    inside the prior of the sediment Vs scale. An alternative for
+    ``SeafloorModel(sediment_vs=ruan_vs)``; the default stays ``hamilton_vs``.
     """
     h = np.asarray(z, float) / 1000.0
     return 1000.0 * (0.02 * h**2 + 1.27 * h + 0.48 * 0.1) / (h + 0.48)
@@ -746,9 +746,10 @@ class CrustalModel:
             and Aminian et al. (2025, with CRUST1.0). Models with Vp/Vs below
             sqrt(2) (negative Poisson ratio) are then outside the prior.
         require_moho_jump (bool): Reject models whose mantle Vs is not above the
-            Vs of the last crustal layer: the positive velocity jump at the Moho
-            used as a hard prior by Shen et al. (2013). Off by default so that
-            published scripts repeat; ``pipeline/e_invert.py`` turns it on.
+            Vs of every layer above it, sediment included (``breaks_order``): the
+            positive velocity jump at the Moho used as a hard prior by Shen et
+            al. (2013). Off by default so that published scripts repeat;
+            ``pipeline/e_invert.py`` turns it on.
         roughness_order (int): Order of the Vs differences between crustal
             layers penalized by the smoothing prior.
         sigma_rough (tuple): Bounds [m/s] of the roughness scale; the
