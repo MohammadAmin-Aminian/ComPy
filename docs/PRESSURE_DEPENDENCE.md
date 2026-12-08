@@ -241,18 +241,29 @@ floors; and the figures.
 
 | Function | What it gives |
 |---|---|
-| `rejected_windows_per_network(screened, gauges)` | per network: windows of its gauges rejected by the window screens, by reason (clipped, dead sensor, edge days, day screen), and the rejected share |
+| `rejected_windows_per_network(screened, gauges)` | per network: windows of its gauges rejected by the window screens, by reason (no level, clipped, dead sensor, edge days, day screen), and the rejected share |
 | `windows_used_and_lost(channels, windows, screened)` | per network, over all pressure channels: windows used, rejected by the screens, lost because the whole channel was removed |
 | `depth_distribution(depth, sensor)` | % of the gauges in each depth class (250 m by default), all gauges and each sensor type |
-| `depth_summary(depth, sensor)` | number, median, quartiles, % shallower than 350 m and deeper than 2000 m |
+| `depth_summary(depth, sensor)` | number, median, quartiles, % shallower than 350 m and at or deeper than 2000 m |
 | `seafloor_hypsometry(grid)` | % of the world's seafloor area in 50 m classes from a global grid (GEBCO: every cell below sea level, every 8th row and column, cos-latitude weights) |
 | `seafloor_share`, `seafloor_median_m`, `compare_with_seafloor(depth, hyp, edges)` | the seafloor and the gauges in the same classes, with their ratio |
 
 On the 418 gauges of the November 2026 atlas (rule V): 2.5 % of the windows are rejected (42,037 of 1,655,221; XE the
-most, 13.6 %); 1,432,462 windows are lost with removed channels. Median depth: all gauges 2860 m, DPG 3124 m,
-hydrophone 3310 m, APG 176 m. GEBCO 2024 gives the sea 71.0 % of the Earth and a median seafloor depth of 4104 m; the
-gauges over-sample 350–2000 m (19 % of the gauges, 7 % of the seafloor) and under-sample depths beyond 4000 m (34 %
-against 53 %). `seafloor_hypsometry` needs `netCDF4` only when it reads a file.
+most, 13.6 %); 1,432,462 windows are lost with removed channels, counted over the 917 pressure channels of 33
+networks in `population.csv` (`pa_units` true, type not "Other"), with the windows from `channel_windows.csv` and the
+kept windows from `channel_windows_screened.csv`. Of these, 511,020 belong to channels removed as the second channel
+of a gauge; 457,772 of them are at gauges that are in the atlas through another channel, so they are not lost
+recording time. Median depth: all gauges 2860.5 m, DPG 3123.5 m, hydrophone 3310.5 m, APG 176 m. Cells below sea level cover 71.0 % of the Earth on the GEBCO 2024 ice-surface grid
+(inland seas, lakes whose bottom lies below sea level and land depressions are counted; the seafloor under ice shelves
+is not), and the median seafloor depth is 4104 m; the gauges over-sample 350–2000 m (19 % of the gauges, 7 % of the
+seafloor) and under-sample depths beyond 4000 m (34 % against 53 %). `seafloor_hypsometry` needs `netCDF4` only when it
+reads a file.
+
+Class edges: `depth_summary` counts below 350 m as shallower and at or deeper than 2000 m as deeper (as
+`classes_from_edges`); `compare_with_seafloor` classes are [a, b); `depth_distribution` classes are [a, b) except the
+last, which is closed on the right (`np.histogram`). Their percentages are of all gauges given, with a warning for the
+gauges in no class (depth not finite, or outside the edges); `depth_summary` leaves depths that are not finite out, with
+a warning. The window functions stop on a gauge missing from a table, a missing network or a repeated `seed_id`.
 
 ## Reference
 

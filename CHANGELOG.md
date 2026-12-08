@@ -9,7 +9,10 @@
   `depth_summary` (depth classes of all gauges and of each sensor type); `seafloor_hypsometry`, `seafloor_share`,
   `seafloor_median_m` and `compare_with_seafloor` (the depth of the gauges against the area of the world's seafloor
   from a global grid such as GEBCO). Additions only; tests in `tests/test_pressure_coverage.py`; docs in
-  `docs/PRESSURE_DEPENDENCE.md`.
+  `docs/PRESSURE_DEPENDENCE.md`. Reasons for a rejected window: no level, clipped, dead sensor, edge days, day screen.
+- They refuse a gauge or used channel missing from a table, a missing network, a repeated `seed_id`, a used column
+  that is not boolean or has gaps, reasons that do not add up, grid cells that are not finite. They warn about gauges
+  in no depth class (percentages stay over all gauges); `depth_summary` leaves depths that are not finite out.
 
 ## 1.3.5.1 — 2026-12-08
 
