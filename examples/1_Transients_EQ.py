@@ -9,8 +9,10 @@ the fold strength reaches ``--min-strength``; otherwise the channel is left
 unchanged. Input: response-corrected traces (e.g. the output of
 0_Download_data.py); at least several cycles of the transient are needed.
 
-``--interactive`` uses TiSKitPy's PeriodicTransient instead. It asks for the
-clip levels at the keyboard, so it needs ``--clip`` and a terminal.
+``--interactive`` uses TiSKitPy's PeriodicTransient instead, on the vertical
+channel only (the other channels are written unchanged), with the same
+earthquake options. It asks for the clip levels at the keyboard, so it needs
+``--clip`` and a terminal.
 
 Example: python examples/1_Transients_EQ.py RR52_day.mseed RR52_noglitch.mseed
 """
@@ -81,7 +83,11 @@ def remove_interactive(stream, args):
         raise SystemExit("--interactive needs --clip LOW HIGH")
     z = stream.select(component="Z")[0]
     spans = TimeSpans(
-        spans=earthquake_spans(z.stats.starttime, z.stats.endtime, args.minmag, 0.5)
+        spans=[]
+        if args.no_eqs
+        else earthquake_spans(
+            z.stats.starttime, z.stats.endtime, args.minmag, args.days_per_magnitude
+        )
     )
     transient = PeriodicTransient(
         "periodic", args.period, args.period_step, args.clip, z.stats.starttime
@@ -113,7 +119,9 @@ def main():
         "--no-eqs", action="store_true", help="skip the catalogue download"
     )
     parser.add_argument(
-        "--interactive", action="store_true", help="TiSKitPy PeriodicTransient"
+        "--interactive",
+        action="store_true",
+        help="TiSKitPy PeriodicTransient, vertical only",
     )
     parser.add_argument(
         "--clip", type=float, nargs=2, help="clip levels for --interactive"

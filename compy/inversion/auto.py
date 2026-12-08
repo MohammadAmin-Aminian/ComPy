@@ -962,13 +962,15 @@ class InversionResult:
     def save(self, path):
         """Write ``<path>.npz`` (draws, prior draws, data), ``.json`` and ``_profile.csv``."""
         path = Path(path)
+        # Same names as load_result reads: a dotted stem is kept whole.
+        path = path.with_suffix("") if path.suffix in (".npz", ".json") else path
         self.posterior.save(path)
-        with np.load(path.with_suffix(".npz")) as d:
+        with np.load(path.with_name(path.name + ".npz")) as d:
             content = {k: d[k] for k in d.files}
         np.savez_compressed(
-            path.with_suffix(".npz"), prior_theta=self.prior_theta, **content
+            path.with_name(path.name + ".npz"), prior_theta=self.prior_theta, **content
         )
-        path.with_suffix(".json").write_text(
+        path.with_name(path.name + ".json").write_text(
             json.dumps(self.summary(), indent=1, default=float)
         )
         prof = self.profile()

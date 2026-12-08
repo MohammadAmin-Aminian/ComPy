@@ -1460,14 +1460,16 @@ class Posterior:
     def save(self, path):
         """Write ``<path>.npz`` (draws and data) and ``<path>.json`` (summary)."""
         path = Path(path)
-        np.savez_compressed(path.with_suffix(".npz"), theta=self.theta, alpha=self.alpha,
+        # Append the suffixes: with_suffix would cut a stem such as "site.v1" at the dot.
+        path = path.with_suffix("") if path.suffix in (".npz", ".json") else path
+        np.savez_compressed(path.with_name(path.name + ".npz"), theta=self.theta, alpha=self.alpha,
                             loglik=self.loglik, roughness=self.roughness, pred=self.pred,
                             freqs=self.data.freqs, eta=self.data.eta,
                             covariance=self.data.covariance, depth=self.data.depth,
                             groups=self.data.groups, group_names=np.array(self.data.group_names),
                             names=np.array(self.names),
                             trace_chi2=np.array([]) if self.trace_chi2 is None else self.trace_chi2)  # fmt: skip
-        path.with_suffix(".json").write_text(
+        path.with_name(path.name + ".json").write_text(
             json.dumps(self.summary(), indent=1, default=float)
         )
 

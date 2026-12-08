@@ -74,8 +74,10 @@ def periodic_template(
         trace (Trace): Gap-free data, preferably high-passed (DC removed).
         period_range (tuple): Trial periods [s].
         period_step (float): Trial period spacing [s].
-        clip_mad (float): Samples beyond this many MADs are clipped before
-            folding so earthquakes do not dominate the stack.
+        clip_mad (float): Samples beyond this many MADs are clipped in the
+            period search so earthquakes do not dominate it. The template is
+            the per-bin median of the unclipped data, so a glitch larger than
+            the clip is stacked and removed whole.
         exclude (list of tuple): (start, end) UTCDateTime spans left out of
             the stack (earthquakes).
 
@@ -89,11 +91,12 @@ def periodic_template(
     for start, end in exclude or []:
         keep &= ~((t >= start.timestamp) & (t <= end.timestamp))
     scale = 1.4826 * np.median(np.abs(x[keep])) or 1.0
-    x = np.clip(x, -clip_mad * scale, clip_mad * scale)
     x, t = x[keep], t[keep]
+    # Clip for the period search only: a clipped stack cuts large glitches short.
+    clipped = np.clip(x, -clip_mad * scale, clip_mad * scale)
     n_bins = int(round(np.mean(period_range) * fs))
     trial = np.arange(period_range[0], period_range[1] + period_step / 2, period_step)
-    variance = np.array([_fold_variance(x, t - t[0], p, n_bins) for p in trial])
+    variance = np.array([_fold_variance(clipped, t - t[0], p, n_bins) for p in trial])
     best = trial[np.argmax(variance)]
     # Parabolic refinement around the peak.
     i = int(np.argmax(variance))

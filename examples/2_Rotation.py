@@ -5,7 +5,9 @@ Follows Aminian et al. (2025, sections 4.1.1 and 4.1.4): hourly rotation of the
 vertical (TiSKitPy CleanRotator), then removal of the remaining
 horizontal-coherent noise with transfer functions estimated over windows of up
 to ``--clean-hours`` hours. Hours that cannot be rotated (tilt above
-TiSKitPy's limit, gaps) are kept uncorrected and reported.
+TiSKitPy's limit, gaps) are kept uncorrected and reported. Only complete
+``--hours`` windows are written: the part of the record after the last complete
+window is left out, and the final message says how much.
 
 Example: python examples/2_Rotation.py CC11.2018.160.mseed CC11_clean.mseed
 """
@@ -45,6 +47,18 @@ def main():
         )
     for w in caught:
         print(f"warning: {w.message}")
+    # correct_tilt omits a final incomplete window; say how much is not written.
+    span_in = max(tr.stats.endtime for tr in stream) - min(
+        tr.stats.starttime for tr in stream
+    )
+    span_out = max(tr.stats.endtime for tr in cleaned) - min(
+        tr.stats.starttime for tr in cleaned
+    )
+    if span_in - span_out > 0.5 * stream[0].stats.delta:
+        print(
+            f"Wrote {span_out / 3600:.2f} h of the {span_in / 3600:.2f} h input; "
+            f"{span_in - span_out:.0f} s outside complete {args.hours:g} h windows left out"
+        )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     cleaned.write(str(args.output), format="MSEED")
     ok = np.isfinite(angle)

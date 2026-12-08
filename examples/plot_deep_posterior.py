@@ -20,6 +20,8 @@ import matplotlib.pyplot as plt
 from matplotlib.gridspec import GridSpec
 from matplotlib.lines import Line2D
 
+from compy.inversion import propagator
+
 D = sys.argv[1]
 z = np.load(f"{D}/chains.npz")
 S = json.load(open(f"{D}/summary.json"))
@@ -39,7 +41,7 @@ post = vs.transpose(1, 0, 2).reshape(d.N_LAYER, -1)  # layers x draws
 edges = d.EDGES / 1000
 ZMAX = 14.0
 HS_VS = d.TRUTH[-1, 3] / 1000
-lam = 2 * np.pi / __import__("inv_compy").gravd(2 * np.pi * d.F, d.H)
+lam = 2 * np.pi / propagator.gravd(2 * np.pi * d.F, d.H)
 depth_limit = lam.max() / 6 / 1000  # Crawford et al. (1991)
 
 plt.rcParams.update(
@@ -192,8 +194,6 @@ axd = fig.add_subplot(gs[1, 3])
 pr = z["preds"][:, BURN::5].reshape(-1, len(d.F)).astype(float)
 lo, md, hi = np.quantile(pr, [0.05, 0.5, 0.95], axis=0)
 fm, sc = d.F * 1e3, 1e11
-from compy.inversion import propagator
-
 occ_pred = propagator.normalized_compliance(d.H, d.F, z["occam"])
 axd.fill_between(
     fm,

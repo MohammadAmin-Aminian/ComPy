@@ -14,7 +14,7 @@ an extra. `compy.inversion.auto` is the current inversion; the rows marked
 | Script | What it shows | Extra |
 |---|---|---|
 | [`6_End_to_end_synthetic.py`](6_End_to_end_synthetic.py) | The whole chain on a synthetic record of a known crust: 35-min windows, gates (the 48 windows with a transient are all refused), band, stacked compliance, covariance from the windows, Vs inversion, and the comparison with the known model (about one minute) | |
-| [`4_Vs_inversion.py`](4_Vs_inversion.py) | Bayesian Vs inversion with `compy.inversion.auto` (synthetic without arguments, about one minute on 8 cores) | |
+| [`4_Vs_inversion.py`](4_Vs_inversion.py) | Bayesian Vs inversion with `compy.inversion.auto` (synthetic without arguments, under a minute on 8 cores) | |
 | [`5_Pressure_QC.py`](5_Pressure_QC.py) | Pressure-gauge QC on a generated SDS archive (synthetic without arguments, a few seconds) | `pressure` |
 | [`7_Dependence_analysis.py`](7_Dependence_analysis.py) | Dependence analysis of pressure noise on a generated archive of 300 gauges with a known answer: dependence matrix, skill on networks left out at every period, depth limits against wave theory, waves plus a floor (a few seconds) | `pressure` |
 | [`synthetic_inversion.py`](synthetic_inversion.py) | *Legacy.* Forward model and 100 steps of the Metropolis sampler on a synthetic curve; a smoke test, not a converged inversion | |
@@ -47,7 +47,7 @@ It shows how the software is used and is not a study of the station.
 | Step | Script | Input | Extra |
 |---|---|---|---|
 | 0 | [`0_Download_data.py`](0_Download_data.py) | FDSN download, decimation and response removal for one station and interval | |
-| 1 | [`1_Transients_EQ.py`](1_Transients_EQ.py) | Periodic-transient (glitch) removal on every channel, outside earthquake spans; unattended, as in pipeline stage B (`--interactive` for TiSKitPy's fitter) | |
+| 1 | [`1_Transients_EQ.py`](1_Transients_EQ.py) | Periodic-transient (glitch) removal on every channel, outside earthquake spans; unattended, as in pipeline stage B (`--interactive` for TiSKitPy's fitter, vertical only) | |
 | 2 | [`2_Rotation.py`](2_Rotation.py) | Hourly tilt rotation, then horizontal-coherent noise removal in ≤ 24 h windows (Aminian et al. 2025, §4.1.1 and §4.1.4); hours beyond TiSKitPy's tilt limit are kept and reported | |
 | 3 | [`3_DPG_Calibration.py`](3_DPG_Calibration.py) | Rayleigh-wave DPG gain from an SDS archive, StationXML and a ComCat catalogue | `pressure` |
 | 4 | [`4_Vs_inversion.py`](4_Vs_inversion.py) | Vs inversion of a `stacked_compliance` result (`.npz`) | |
@@ -63,3 +63,14 @@ python examples/4_Vs_inversion.py RR52_compliance_compy.npz \
 ```
 
 For a whole network, use the [pipeline](../pipeline/README.md) instead.
+
+## Audit of archived results
+
+| Script | What it shows | Extra |
+|---|---|---|
+| [`audit_diagnostics.py`](audit_diagnostics.py) | Checks and figures on the stage C/E results stored in `docs/results` (no waveforms needed): recomputed compliances, anomaly ranking, phase and response models, coherence-gate bias; writes the numbers of `docs/audit_2026-11` | |
+| [`audit_waveform_diagnostics.py`](audit_waveform_diagnostics.py) | Spectrograms, coherograms and tilt per window for one station, from cleaned (stage B) or physical (stage A) MiniSEED | |
+
+```bash
+MPLBACKEND=Agg python examples/audit_diagnostics.py --output audit-example
+```
