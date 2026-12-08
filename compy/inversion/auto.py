@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Automatic Bayesian inversion of seafloor compliance (ComPy 1.3 default).
 
 One call, ``invert``, takes a compliance curve with its covariance and a
@@ -39,6 +40,7 @@ from __future__ import annotations
 
 import json
 import math
+import warnings
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
@@ -273,7 +275,7 @@ class SeafloorModel:
             anywhere between the seafloor and the mantle. This is prior
             information for normal oceanic crust away from a ridge axis, where
             cracks close and porosity falls with depth and there is no melt.
-            Without it, 96 to 100 % of the sampled models of a station have a
+            Without it, 95 to 100 % of the sampled models of a station have a
             velocity decrease somewhere in the crust that the data do not
             require: the errors of neighbouring layers are anticorrelated
             (Mosegaard & Tarantola 1995, their figure 16). Set it to False
@@ -558,7 +560,17 @@ class SeafloorModel:
             theta[ix["density"]] = rng.normal(0, self.density_sigma)
             if np.all(theta >= lo) and np.all(theta <= hi) and self.valid(theta):
                 return theta
-        raise ValueError("no valid prior draw; check the reference model and bounds")
+        hint = ""
+        if self.monotonic:
+            hint = (
+                " The rule that Vs never decreases with depth (monotonic=True) may admit "
+                "no model, typically where the reference has thick, slow sediment. Pass "
+                "monotonic=False to the model (compy-invert: --allow-vs-decrease), or "
+                "give another reference model."
+            )
+        raise ValueError(
+            "no valid prior draw; check the reference model and bounds." + hint
+        )
 
     def reference_theta(self, sediment=None):
         """Parameter vector of the reference model (the centre of the prior).
@@ -654,8 +666,9 @@ def model_from_crust1(column, **overrides):
 # Data
 # --------------------------------------------------------------------------
 #: Gaussian prior sigma of the pressure-gain factor by calibration source.
-#: Two independent calibrations of 73 archive stations agree to 2-3 % (robust)
-#: with a 16-84 % range of -5.4 to +2.6 %, so 5 % for a calibrated gauge.
+#: Two gain estimates of the same gauge at 73 archive stations (mixed methods,
+#: same records, so not independent) differ by 2-3 % (robust), 16-84 % range
+#: -5.4 to +2.6 %; hence 5 % for a calibrated gauge.
 GAIN_SIGMA = {"compy": 0.05, "pressure": 0.05, "calibrated": 0.05, "nominal": 0.2}
 #: Tilt of the curve (relative, band edge to band edge) left by the pressure
 #: response when it has not been checked against the tide, and when it has.
@@ -690,17 +703,30 @@ def compliance_data(freqs, eta, depth, *, cov_rel=None, sigma=None, band=None,
     """
     f, eta = np.asarray(freqs, float), np.asarray(eta, float)
     depth = positive(depth, "water depth")
-    if cov_rel is None:
-        if sigma is None:
-            raise ValueError("give cov_rel or sigma")
-        cov_rel = default_covariance(f, eta, np.asarray(sigma, float))
-    cov_rel = np.asarray(cov_rel, float)
+    if len(np.unique(f)) != len(f):
+        raise ValueError("frequencies must not repeat")
+    if depth < 20.0:
+        warnings.warn(
+            f"water depth {depth:g} m is very small: depths are in metres, not kilometres",
+            UserWarning,
+            stacklevel=2,
+        )
+    if cov_rel is None and sigma is None:
+        raise ValueError("give cov_rel or sigma")
     fc = math.sqrt(dram.GRAVITY / (2 * math.pi * depth))
     lo, hi = (f.min(), f.max()) if band is None else band
     keep = (f >= lo - 1e-12) & (f <= min(hi, max_fraction_fc * fc) + 1e-12)
     if keep.sum() < 3:
         raise ValueError(f"fewer than 3 frequencies between {lo:.4f} Hz and "
                          f"{max_fraction_fc:.2f} f_c = {max_fraction_fc * fc:.4f} Hz")  # fmt: skip
+    if cov_rel is None:
+        sigma = np.asarray(sigma, float)
+        if sigma.shape != f.shape:
+            raise ValueError("freqs, eta and sigma must be vectors of equal length")
+        if not np.all(sigma[keep] > 0):  # bins that are dropped may hold anything
+            raise ValueError("every sigma must be above zero")
+        cov_rel = default_covariance(f, eta, sigma)
+    cov_rel = np.asarray(cov_rel, float)
     f, eta = f[keep], eta[keep]
     cov = cov_rel[np.ix_(keep, keep)] * np.outer(eta, eta)
     tilt = RESPONSE_TILT[response] if tilt_rel is None else tilt_rel
@@ -936,13 +962,15 @@ class InversionResult:
     def save(self, path):
         """Write ``<path>.npz`` (draws, prior draws, data), ``.json`` and ``_profile.csv``."""
         path = Path(path)
+        # Same names as load_result reads: a dotted stem is kept whole.
+        path = path.with_suffix("") if path.suffix in (".npz", ".json") else path
         self.posterior.save(path)
-        with np.load(path.with_suffix(".npz")) as d:
+        with np.load(path.with_name(path.name + ".npz")) as d:
             content = {k: d[k] for k in d.files}
         np.savez_compressed(
-            path.with_suffix(".npz"), prior_theta=self.prior_theta, **content
+            path.with_name(path.name + ".npz"), prior_theta=self.prior_theta, **content
         )
-        path.with_suffix(".json").write_text(
+        path.with_name(path.name + ".json").write_text(
             json.dumps(self.summary(), indent=1, default=float)
         )
         prof = self.profile()

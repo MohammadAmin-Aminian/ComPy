@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Run the existing spectrum workflow for all networks found in a data folder."""
 
 import argparse
@@ -16,13 +17,17 @@ import matplotlib.pyplot as plt
 import pandas as pd
 
 from compy_pressure.archive import alias_seed_id, index_waveform_files, waveform_seed_id
-from compy_pressure.common import PROJECT_DIRECTORY
+from compy_pressure.common import (
+    DATA_DIR_VARIABLE,
+    INVENTORY_DIR_VARIABLE,
+    PROJECT_DIRECTORY,
+    input_folder,
+)
 from compy_pressure.infragravity_test import run_infragravity_test
 from compy_pressure.inventory import (
     EPOCH_COLUMNS,
     OUTPUT_DIRECTORY,
     RESULT_COLUMNS,
-    XML_DIRECTORY,
     load_master_dataset,
     synchronize_inventory,
     update_infragravity_test_results,
@@ -54,7 +59,6 @@ from compy_pressure.plot_ppsd import plot_station
 from compy_pressure.ppsd import atomic_json, is_pressure_unit, process_task
 from compy_pressure.pressure_test import run_pressure_test
 
-DATA_DIRECTORY = Path.home() / "Desktop/ComPy/data/Data"
 RESULT_DIRECTORY = PROJECT_DIRECTORY / "results/NETWORKS/TEST"
 STAGES = (
     "inventory",
@@ -88,6 +92,16 @@ PREFIXES = {
     "paired": "paired",
 }
 _CANCEL_EVENT = None
+# Pressure units that is_pressure does not accept; such gauges are reported.
+UNSUPPORTED_PRESSURE_UNITS = {
+    "HPA",
+    "KPA",
+    "MPA",
+    "MBAR",
+    "BAR",
+    "DBAR",
+    "PSI",
+}
 # Spawned workers inherit these before NumPy loads: one BLAS/FFT thread each.
 THREAD_VARIABLES = (
     "OPENBLAS_NUM_THREADS",
@@ -448,6 +462,8 @@ def run_stage(
             "run inventory stage after adding XML"
         )
     selected = select_rows(master, files)
+    # The report is reloaded from the last run: only a pressure-selecting run lists.
+    report.pop("unsupported_pressure_units", None)
     if pressure_only or stage in {
         "pressure",
         "infragravity",
@@ -455,6 +471,22 @@ def run_stage(
         "nearby",
         "paired",
     }:
+        # Gauges declared in a multiple of the pascal are not processed: list them.
+        unsupported = sorted(
+            {
+                row.Seed_id
+                for _, row in selected.iterrows()
+                if str(row.get("input_units", "")).upper().replace(" ", "")
+                in UNSUPPORTED_PRESSURE_UNITS
+            }
+        )
+        if unsupported:
+            report["unsupported_pressure_units"] = unsupported
+            print(
+                f"{stage}: {len(unsupported)} pressure channels skipped, input units "
+                f"not in pascals: {', '.join(unsupported)}",
+                flush=True,
+            )
         selected = selected[[is_pressure(row) for _, row in selected.iterrows()]]
     if channels:
         codes = selected.Seed_id.str.rsplit(".", n=1).str[-1]
@@ -707,8 +739,16 @@ def main():
     """Command-line entry point."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("stage", choices=(*STAGES, "rayleigh", "all", "view"))
-    parser.add_argument("--data-dir", type=Path, default=DATA_DIRECTORY)
-    parser.add_argument("--inventory-dir", type=Path, default=XML_DIRECTORY)
+    parser.add_argument(
+        "--data-dir",
+        type=Path,
+        help=f"SDS waveform folder (every stage but inventory); else ${DATA_DIR_VARIABLE}",
+    )
+    parser.add_argument(
+        "--inventory-dir",
+        type=Path,
+        help=f"StationXML folder (inventory stage); else ${INVENTORY_DIR_VARIABLE}",
+    )
     parser.add_argument("--master-dir", type=Path, default=OUTPUT_DIRECTORY)
     parser.add_argument("--results-dir", type=Path, default=RESULT_DIRECTORY)
     parser.add_argument(
@@ -830,6 +870,15 @@ def main():
     if args.stage != "view":
         plt.switch_backend("Agg")
     stages = STAGES if args.stage == "all" else (args.stage,)
+    try:  # before any stage runs
+        if "inventory" in stages:
+            args.inventory_dir = input_folder(
+                args.inventory_dir, INVENTORY_DIR_VARIABLE, "--inventory-dir"
+            )
+        if set(stages) - {"inventory"}:
+            args.data_dir = input_folder(args.data_dir, DATA_DIR_VARIABLE, "--data-dir")
+    except ValueError as exc:
+        parser.error(str(exc))
     failed = False
     files = None
     for stage in stages:

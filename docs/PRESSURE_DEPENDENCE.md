@@ -156,8 +156,9 @@ The pressure of a linear surface gravity wave of period `T` falls between the su
 `S` is the level the waves have at the surface and `F` a floor: everything that does not fall with depth in that way
 (microseisms, instrument noise). With `slope = 1` the dependence on depth has no free parameter; it is linear wave theory.
 `fit_wave_plus_floor(loss_db, level_db, floor_class=None, free_slope=False)` fits `S` and `F` (one floor per label of
-`floor_class`, for example the sensor type) and returns also `threshold_loss_db = S - F`, the loss at which the waves sink to
-the floor. `depth_of_loss_m(T, S - F)` is then the depth where that happens.
+`floor_class`, for example the sensor type) and returns also `threshold_loss_db = (S - F) / slope`, the loss at which the
+waves sink to the floor (with several floors, `F` is their mean); with the fixed slope it is `S - F`.
+`depth_of_loss_m(T, threshold_loss_db)` is then the depth where that happens.
 
 ```python
 from compy_pressure.atlas import swell
@@ -176,13 +177,17 @@ Three tests of the theory follow from it: (1) its skill on left-out networks aga
 parameters; (2) the slope when it is left free, which theory says is 1; (3) whether the depth limit of `split_by_period`
 moves with the period along a line of constant loss.
 
-A floor is known only where some gauges lie deeper than the depth at which the waves reach it. Where no gauge does, the fit
-returns a floor far below the data, and that value means nothing. Check `(loss > fit["threshold_loss_db"]).sum()` before
-reading a floor.
+A floor is known only where some gauges lie deeper than the depth at which the waves reach it. The fit counts them for each
+floor (`floor_gauges`). A floor without such a gauge is returned as NaN and does not enter the mean floor;
+`threshold_loss_db` is NaN when no floor is constrained. A floor that rests on a few gauges is still poorly known: read
+the count with the value.
 
 ## 6. What it gave on the archive of November 2026
 
-418 gauges of 22 networks; 59 periods from 2 to 315 s; every number is a skill on left-out networks.
+418 gauges of 22 networks (the build with rule V and `min_windows = 28`, see
+[PRESSURE_ATLAS.md](PRESSURE_ATLAS.md)); 58 periods from 2.1 to 289 s; every number is a skill on left-out networks,
+averaged over the periods of a range. The table compares the four models on the same gauges, those that have every
+property: 322 to 330 gauges per period at 3-8 s, 228 to 308 at 10-60 s, 188 to 222 at 100-320 s.
 
 | | 3–8 s | 10–60 s | 100–320 s |
 |---|---|---|---|
@@ -191,17 +196,21 @@ reading a floor.
 | Wave theory + one floor per sensor type | 0.02 | 0.92 | 0.25 |
 | Random forest on every property | 0.38 | 0.90 | 0.40 |
 
-- Between 10 and 60 s wave theory with two numbers per period (0.87) predicts an unseen network as well as a free curve of
-  depth with four (0.85); with one floor per sensor type it reaches 0.92. The slope left free is 0.94 (median, 7.6 to 56 s).
+- Between 10 and 60 s, on all gauges usable at each period (228 to 323), wave theory with two numbers per period (0.87)
+  predicts an unseen network as well as a free curve of depth with four (0.85); with one floor per sensor type it reaches
+  0.90 (curve of depth + sensor type on the same gauges: 0.84). The slope left free is 0.94 (median, 7.6 to 56 s).
 - The depth limit the data choose moves with the period along the theoretical line: 230 m at 12 s, 490 m at 20 s, 740 m at
   28 s, 1430 m at 39 s, 2990 m at 56 s. Fixed classes (350 m, 2000 m) are right for two periods only.
 - Between 17 and 43 s the floor is -18 to -14 dB on differential gauges, -7 to +1 dB on hydrophones and -1 to +6 dB on
-  absolute gauges. Inside the four networks
-  that carry two sensor types at the same depth, the differential gauges are about 9 to 10 dB quieter at 14 to 30 s.
+  absolute gauges. Inside the networks that carry two sensor types at the same depth the differential gauges are quieter at
+  14 to 30 s, but each comparison rests on two networks only: against absolute gauges 8.9 dB (7D) and 16.0 dB (XO),
+  10.5 dB combined; against hydrophones 4.0 dB (YV) and 12.3 dB (Z3), 8.7 dB combined.
 - At 3 to 8 s nothing predicts an unseen network well (0.5 at best). Distance from the shelf break, wave height and sediment
   thickness each add about 0.2 to depth and sensor, mostly between 4 and 6 s.
 - Beyond 100 s the theory alone falls behind a free curve of depth: the level with the loss added back still falls with
-  depth (about 7 dB per tenfold depth), and only 6 to 9 networks reach these periods.
+  depth (median 7.4 dB per tenfold depth over 13 periods), and only 6 to 9 networks reach these periods. That slope is
+  weakly constrained: the 95 % interval from resampling the networks (median -9.2 to +2.8 dB) includes zero at 8 of the 13
+  periods.
 - A flexible model does not beat the small ones above 8 s. What limits the prediction is the number of networks, not the
   model.
 
@@ -218,7 +227,7 @@ reading a floor.
 
 ## 8. Tests
 
-`tests/test_pressure_dependence.py` (38 tests, synthetic data with known answers): class limits and names; known percentages
+`tests/test_pressure_dependence.py` (synthetic data with known answers): class limits and names; known percentages
 of a small matrix; Cramér's V and Theil's U at their limits; a link made only by the networks that vanishes inside them; a
 broken line fitted exactly; a network label that explains its network in the sample and nothing on a network left out; the
 period at which a feature acts; a sensor contrast recovered when the plain difference of means is wrong by 5 dB; a step

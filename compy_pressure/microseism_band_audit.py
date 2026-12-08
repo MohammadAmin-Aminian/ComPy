@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Descriptive phase audit of the exact bands selected by the frozen v1 rule.
 
 This does not change v1 selection, estimate a gain, or establish that tilt is

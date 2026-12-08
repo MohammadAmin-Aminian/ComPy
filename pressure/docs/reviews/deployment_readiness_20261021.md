@@ -10,9 +10,9 @@ and a deployment-ready main. Both `gh pr list --state all` and the GitHub REST
 `pulls?state=all` endpoint returned **zero existing pull requests**. There were
 therefore no old PR conversations to answer or requests to close. Three remote
 branches remained outside main's ancestry; these were reviewed as the pending
-work instead. [Integration PR #1](https://github.com/MohammadAmin-Aminian/bruit-fm/pull/1)
+work instead. Integration PR #1
 records this review and was merged after green checks at main `7ac2e63`.
-[Exact post-merge CI](https://github.com/MohammadAmin-Aminian/bruit-fm/actions/runs/39587156168)
+Exact post-merge CI
 also passed. Review and closeout comments were posted; no open PR remains at
 the project transfer. No contributor branch was deleted or force-pushed.
 

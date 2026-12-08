@@ -161,7 +161,12 @@ def test_middle_interval_does_not_use_deployment_start(saved_pressure, monkeypat
     monkeypatch.setattr(pilot, "read_window", stop)
     with pytest.raises(RuntimeError, match="stop after scheduling"):
         pilot.run_godin_pilot(
-            master_dir, network="XX", station="TEST", days=7, show=False
+            master_dir,
+            data_dir=master_dir,  # discover_waveforms is replaced above
+            network="XX",
+            station="TEST",
+            days=7,
+            show=False,
         )
     assert seen[0] >= start + 160 * 86400
     assert seen[0] < start + 163 * 86400

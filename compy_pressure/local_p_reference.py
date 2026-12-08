@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Independent finite-difference reference for local-P validation tests.
 
 A 1-D staggered-grid acoustic simulation of a water layer (free surface on top)

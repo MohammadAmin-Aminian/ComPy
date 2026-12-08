@@ -255,7 +255,7 @@ On this machine the explicit catalogue snapshot is already saved locally:
 
 ```bash
 cd ~/Projects/pressure-qc
-conda run --no-capture-output -n compy python -m pip install -e '.[rayleigh]'
+conda run --no-capture-output -n compy python -m pip install -e .
 conda run --no-capture-output -n compy python -m compy_pressure.rayleigh_calibration \
   --catalog results/RAYLEIGH_REVIEW/catalog_usgs_m5p5_2012_2013.json \
   --dispersion-file compy_pressure/reference_data/rr52_historical_rayleigh_dispersion.csv \

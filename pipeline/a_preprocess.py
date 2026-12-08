@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Stage A: decimate raw OBS data to 1.25 Hz and remove instrument responses.
 
 For each station and day this writes two MiniSEED files under work/<STA>/:
@@ -21,7 +22,8 @@ Choices (documented in the report):
     CLIP_COUNTS, or with a standard deviation below DEAD_STD_COUNTS, is bad on
     every channel, widened by QC_MARGIN_S. All channels are cut there before
     decimation, so response ringing stays inside the trimmed segment edges.
-    The cut spans are listed in work/<STA>/qc/<STA>.<YYYY.JJJ>.json.
+    The cut spans are listed in work/<STA>/qc/<STA>.<YYYY.JJJ>.json; its
+    "complete" key turns true once the chunk's daily files are written.
   * Raw traces whose sampling rate is not OUT_RATE times the product of
     config.FACTORS are left out and listed under "wrong_rate" in the QC file
     (ComPy 1.3.2.1; before, a day at another rate was appended to its neighbour
@@ -327,6 +329,43 @@ def decimate_segment(trace):
     return out
 
 
+def finite_only(stream):
+    """Split traces at samples that are not finite; returns the number of such samples.
+
+    A NaN or infinite sample in floating-point input would turn the whole
+    segment into NaN in the filters. It is treated as a gap instead.
+    """
+    count = 0
+    for trace in stream:
+        if np.issubdtype(trace.data.dtype, np.floating):
+            good = np.isfinite(np.ma.getdata(trace.data))
+            if not good.all():
+                count += int((~good).sum())
+                trace.data = np.ma.array(trace.data, mask=~good)
+    return count
+
+
+def unexpected_units(inventory, trace):
+    """Input units of the response of ``trace`` when they do not fit its channel, else None.
+
+    The pressure channel must declare pascals, the seismometer channels a
+    ground motion in metres. A response without stated units is not judged.
+    """
+    try:
+        response = inventory.get_response(trace.id, trace.stats.starttime)
+        units = response.instrument_sensitivity.input_units
+    except Exception:  # no epoch or no sensitivity: reported elsewhere
+        return None
+    if not units:
+        return None
+    name = units.upper().replace(" ", "")
+    if trace.stats.channel == P:
+        fits = name in ("PA", "PASCAL", "PASCALS")
+    else:
+        fits = name.split("/")[0] in ("M", "NM", "UM", "MM", "CM")
+    return None if fits else units
+
+
 def process_chunk(station, chunk_days):
     """Process one chunk of consecutive days and write its daily files."""
     import logging
@@ -347,6 +386,10 @@ def process_chunk(station, chunk_days):
                     raw += read(str(path), starttime=t0, endtime=t1)
                 except Exception as exc:  # corrupt file: report and continue
                     print(f"READ-FAIL {path}: {exc}", file=sys.stderr)
+        n_bad = finite_only(raw)
+        if n_bad:
+            print(f"WARNING {station} {channel}: {n_bad} samples are not finite; "
+                  "treated as gaps", flush=True)  # fmt: skip
         raw = raw.split()  # masked gaps inside a file become separate traces
         segments.extend(join_day_files(list(raw)))
     if not segments:
@@ -366,6 +409,9 @@ def process_chunk(station, chunk_days):
         "cut_hours": sum(b - a for a, b, _ in bad) / 3600,
         "rule": f"|counts| >= {CLIP_COUNTS:.0f} (24-bit) or {CLIP_COUNTS_32:.0f} (other channels), "
                 f"or std < {DEAD_STD_COUNTS} in {QC_BLOCK_S:.0f}-s blocks, +/- {QC_MARGIN_S:.0f} s",
+        # Set to true once the daily files are written; the drivers redo the
+        # days of a chunk that stopped before that.
+        "complete": False,
     }  # fmt: skip
     qc_file.write_text(json.dumps(qc, indent=1))
     counts, phys = Stream(), Stream()
@@ -425,6 +471,27 @@ def process_chunk(station, chunk_days):
             # Drop the response/FIR edge zones of every segment.
             out.trim(out.stats.starttime + PAD_S / 2, out.stats.endtime - PAD_S / 2)
             phys += out
+    span_text = f"{chunk_days[0].date} to {chunk_days[-1].date}"
+    odd = {}
+    for trace in counts:
+        units = unexpected_units(inv, trace)
+        if units:
+            odd[trace.stats.channel] = units
+    for channel, units in sorted(odd.items()):
+        print(f"WARNING {station} {channel}: the StationXML declares input units {units!r}, "
+              f"not {'Pa' if channel == P else 'a ground motion in metres'}; the values "
+              "written are not in the units the later stages assume", flush=True)  # fmt: skip
+    missing = [c for c in CHANNELS if not phys.select(channel=c)]
+    if missing:
+        print(f"WARNING {station} {span_text}: nothing written for channel(s) "
+              f"{', '.join(missing)} (see the qc file and READ-FAIL, WRONG-RATE lines)",
+              flush=True)  # fmt: skip
+    if odd or missing:
+        if odd:
+            qc["unexpected_units"] = odd
+        if missing:
+            qc["channels_not_written"] = missing
+        qc_file.write_text(json.dumps(qc, indent=1))
     written = []
     for kind, stream in (("counts", counts), ("phys", phys)):
         stream.merge(method=0)
@@ -440,6 +507,8 @@ def process_chunk(station, chunk_days):
             out.parent.mkdir(parents=True, exist_ok=True)
             part.write(str(out), format="MSEED", encoding="FLOAT32")
             written.append(str(out))
+    qc["complete"] = True
+    qc_file.write_text(json.dumps(qc, indent=1))
     if not written and qc.get("wrong_rate"):
         return station, written, "no data at the expected rate"
     return station, written, "ok"

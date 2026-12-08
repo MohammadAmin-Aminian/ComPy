@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Standard figure of one automatic inversion (``compy.inversion.auto``).
 
 ``station_figure`` draws four panels: the data with the fit, the residuals in
@@ -39,7 +40,8 @@ def station_figure(result, path=None, title=None, max_depth=None):
         result (InversionResult): From ``compy.inversion.auto.invert``.
         path (str or Path): File to write (PNG or PDF); None returns the figure only.
         title (str): Figure title; default the station label and its quality.
-        max_depth (float): Deepest depth drawn [m]; default the deepest Moho allowed.
+        max_depth (float): Deepest depth drawn [m]; default 500 m below the
+            deepest Moho allowed (thickest sediment plus deepest Moho below basement).
 
     Returns:
         matplotlib.figure.Figure
@@ -80,7 +82,8 @@ def station_figure(result, path=None, title=None, max_depth=None):
         bound = max(3.0, 1.1 * np.max(np.abs((data.eta - med) / data.sigma)))
         ax2.set_ylim(-bound, bound)
 
-        deepest = max_depth or model.moho_bounds[1] + 500.0
+        # moho_bounds is below basement; the axis is below the seafloor.
+        deepest = max_depth or model.moho_bounds[1] + model.sediment_max + 500.0
         z = np.arange(0.0, deepest + 1.0, 10.0)
         prof = result.profile(z)
         q = list(np.round(prof["q"], 2))

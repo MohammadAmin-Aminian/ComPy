@@ -1,9 +1,10 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Settings of the pressure atlas. Every threshold used by the atlas lives here.
 
 ``load(path)`` reads a JSON or YAML file and overrides the defaults key by key,
 so a run file only names what it changes. The values are those of the atlas of
-6 November 2026 and its supplement of 9 November 2026 (ComPy branch
-``analysis/pressure-atlas``), unless a comment says otherwise.
+6 November 2026 and its supplement of 9 November 2026, unless a comment says
+otherwise.
 """
 
 from __future__ import annotations
@@ -34,11 +35,12 @@ DEFAULTS = {
         # "atlas": the limits of the channel table (response 20-dB limit, validated hydrophone cut-off).
         # "W": two limits per channel and window from the response (3 dB), the sampling rate, the estimator, the
         # sensor type and the validated pressure-vertical phase (band_rule.py); needs the native-rate file of each channel.
-        # "V": rule W with the evidence-based widening of 25 Nov 2026 (DPG response divided out within a stated
-        # tolerance, estimator limit at the third Welch bin; see band_rule.py).
+        # "V": rule W with the evidence-based changes of 25 Nov 2026 (verified DPG responses divided out within a
+        # stated tolerance, the DPG high limit from its noise floor; the estimator limit stays at 468 s, and the
+        # 900 s option ``apg_deep_depth_m`` is off). It needs the columns dpg_validated and f_hi_data_hz (band_rule.py).
         "band_rule": "atlas",
     },
-    "band_rule": {},  # overrides of band_rule.DEFAULTS, for the rule "W"
+    "band_rule": {},  # overrides of band_rule.DEFAULTS, for the rules "W" and "V"
     "screens": {
         "cal_db": 20.0,  # P-Z calibration level against same-depth DPG/APG at 0.2 Hz
         "day_db": 20.0,  # day level against network peers of the same depth class
@@ -57,7 +59,7 @@ DEFAULTS = {
         "percentiles": [1, 5, 10, 50, 90, 95, 99],
         "fit_max_rms_db": 1.0,
         "fit_max_segments": 20,
-        "fit_share": 0.25,  # line fits only where the group keeps this share of its gauges (and min_stations)
+        "fit_share": 0.25,  # line fits only at periods with this share of the largest per-period gauge count (and min_stations)
     },
     "bands": {
         "short_1_3s": [1.0, 3.0],
@@ -116,6 +118,19 @@ def load(path=None, **overrides):
             data = json.loads(text)
         cfg = _merge(cfg, data)
     return _merge(cfg, overrides)
+
+
+BAND_RULES = ("atlas", "W", "V")
+
+
+def band_rule_name(cfg):
+    """``population.band_rule`` of ``cfg``; raises for a name that is not one of ``BAND_RULES``."""
+    rule = cfg["population"].get("band_rule", "atlas")
+    if rule not in BAND_RULES:
+        raise ValueError(
+            f"unknown population.band_rule {rule!r}: use one of {', '.join(BAND_RULES)}"
+        )
+    return rule
 
 
 def db_edges(cfg):

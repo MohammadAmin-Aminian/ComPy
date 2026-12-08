@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Screens that keep failing instruments out of the noise models.
 
 Principle (atlas supplement, 9 November 2026): ocean noise is shared across a
@@ -139,11 +140,12 @@ def day_screen(daily, table, cfg):
     """Days to drop per gauge.
 
     A gauge's daily band levels minus the same-day median of the other gauges of
-    its network and depth class (at least ``min_peers``), less the gauge's usual
-    offset; a day departing by more than ``day_db`` in any usable band is
-    dropped. Gauges at ``deep_m`` or deeper without enough peers are tested
-    against their own median with ``self_db``. Shallower gauges without peers
-    are not tested: storms raise their swell bands by tens of decibels.
+    its network and depth class whose usable band covers the band (at least
+    ``min_peers``), less the gauge's usual offset; a day departing by more than
+    ``day_db`` in any usable band is dropped. Gauges at ``deep_m`` or deeper
+    without enough peers are tested against their own median with ``self_db``.
+    Shallower gauges without peers are not tested: storms raise their swell
+    bands by tens of decibels.
 
     Args:
         daily: dict key -> DataFrame (index day, columns band names) of daily band levels.
@@ -160,7 +162,6 @@ def day_screen(daily, table, cfg):
         keys = [k for k in keys.index if daily.get(k) is not None and len(daily[k])]
         for k in keys:
             r, x = d.loc[k], daily[k]
-            others = [daily[o] for o in keys if o != k]
             bad = pd.Series(False, index=x.index)
             tested = []
             for b, rng in bands.items():
@@ -170,10 +171,11 @@ def day_screen(daily, table, cfg):
                     or x[b].isna().all()
                 ):
                     continue
+                # A peer whose usable band misses this band sees its own noise, not the ocean.
+                others = [daily[o][b] for o in keys if o != k and b in daily[o]
+                          and usable_band(d.f_lo[o], d.f_hi[o], rng)]  # fmt: skip
                 if len(others) >= s["min_peers"]:
-                    M = pd.concat([o[b] for o in others if b in o], axis=1).reindex(
-                        x.index
-                    )
+                    M = pd.concat(others, axis=1).reindex(x.index)
                     ok = M.notna().sum(axis=1) >= s["min_peers"]
                     res = x[b] - M.median(axis=1)
                     a = res - res[ok].median()

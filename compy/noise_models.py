@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Reference noise levels for OBS diagnostics, without ObsPy.
 
 * Peterson (1993) new low and high noise models (NLNM, NHNM) for vertical

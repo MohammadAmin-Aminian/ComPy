@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Native-rate pressure spectra with one estimator from 0.02 s to about 1260 s.
 
 Every channel is read at its own sampling rate and cut into 3-h windows with
@@ -15,7 +16,7 @@ Two sample streams of the same window feed the one estimator:
   (4-pole Butterworth, forward and backward) over a context of 6 h on each
   side of the window, which removes the tide and slower signals that would
   otherwise leak into the lowest Welch bins of absolute gauges. The high-pass
-  changes the level at 1260 s by less than 1e-8 dB; it is divided out anyway.
+  (both passes) lowers the level at 1260 s by about 1e-4 dB; it is divided out.
 
 Grid nodes are ``1060 / 2**(j/8)`` s, the nodes of the pressure atlas, extended
 to 1260.6 s. Above about 470 s a 1/4-octave band is narrower than the Welch
@@ -230,8 +231,9 @@ class _Estimator:
             inv_n = np.where(
                 response_tab.native_power > 0, 1.0 / response_tab.native_power, 0.0
             )
-            inv_l = np.where(response_tab.long_power * np.abs(hp) ** 2 > 0,
-                             1.0 / (response_tab.long_power * np.abs(hp) ** 2), 0.0)  # fmt: skip
+            # sosfiltfilt applies the high-pass twice: power gain |H|^4.
+            inv_l = np.where(response_tab.long_power * np.abs(hp) ** 4 > 0,
+                             1.0 / (response_tab.long_power * np.abs(hp) ** 4), 0.0)  # fmt: skip
         # Fold the response into the band weights; bands above the native Nyquist stay NaN.
         self.wn = (wn @ sparse.diags(inv_n)).tocsr()
         self.wn_valid = (np.asarray(wn.sum(axis=1)).ravel() > 0) & (
@@ -342,7 +344,8 @@ def process_channel(
     Args:
         files: SDS day files of the channel (any order).
         response: ObsPy ``Response`` of the channel (one epoch).
-        seed_id: NET.STA.LOC.CHA kept from the files.
+        seed_id: NET.STA.LOC.CHA kept from the files. When the files hold several
+            location codes, only LOC is kept, in every chunk (``windows_other_location`` counts the rest).
         fs: nominal sampling rate [Hz].
         out_path: ``.npz`` written at the end.
         chunk_days: days computed per read (default from the rate); one more day is read on each side.
@@ -369,6 +372,8 @@ def process_channel(
     stats = dict(
         windows_tried=0, windows_gap=0, chunks=0, read_errors=0, traces_other_rate=0
     )
+    # Location codes seen in the whole channel, and (first window, code) of each chunk read.
+    seen, spans = set(), []
     i = 0
     while i < len(days):
         block = [d for d in days[i:] if d < days[i] + chunk_days]
@@ -385,7 +390,9 @@ def process_channel(
                 st += s.select(network=net, station=sta, channel=cha)
         if not len(st):
             continue
+        seen |= {tr.stats.location for tr in st}
         st = _one_location(st, loc)
+        spans.append((len(spec.starts), st[0].stats.location))
         runs, other = _contiguous(st, fs)
         stats["traces_other_rate"] += other
         if not runs:
@@ -433,6 +440,22 @@ def process_channel(
                 ws += STEP_S
         if log:
             log(f"{seed_id} days {d0}-{d1 - 1}: {len(spec.starts)} windows")
+    # The code is decided for the whole channel: a chunk holding only another sensor's code is not this channel.
+    stats["windows_other_location"] = 0
+    if len(seen) > 1:
+        if loc not in seen:
+            raise ValueError(
+                f"location codes {sorted(seen)} in the data and none is '{loc}'"
+            )
+        ends = [a for a, _ in spans[1:]] + [len(spec.starts)]
+        keep = [j for (a, code), b in zip(spans, ends) if code == loc for j in range(a, b)]  # fmt: skip
+        stats["windows_other_location"] = len(spec.starts) - len(keep)
+        for name in ("starts", "levels", "maxabs", "std", "long_context_ok"):
+            setattr(spec, name, [getattr(spec, name)[j] for j in keep])
+        if log and stats["windows_other_location"]:
+            log(
+                f"{seed_id}: {stats['windows_other_location']} windows of another location code left out"
+            )
     meta = dict(meta or {}, **stats, files=len(files), days=len(days), product=PRODUCT_VERSION,
                 window_s=WINDOW_S, step_s=STEP_S, segment_s=SEGMENT_S, split_period_s=SPLIT_PERIOD_S,
                 highpass_hz=HIGHPASS_HZ, context_s=CONTEXT_S)  # fmt: skip

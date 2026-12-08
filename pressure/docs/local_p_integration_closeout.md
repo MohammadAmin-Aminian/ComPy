@@ -13,8 +13,8 @@ and Codex's review/hardening. The original `claude/local-p-check`,
 are preserved. No branch was deleted or force-pushed. Remote fetch confirmed
 the latest Claude tips were still `438c4ca` and `7ebd872`.
 
-The [peer science review, including its outcome addendum](https://github.com/MohammadAmin-Aminian/bruit-fm/blob/7ebd8726a759c5fb3071352b8dfb88f79522edd7/docs/reviews/local_p_science_review.md)
-and [late implementation changes](https://github.com/MohammadAmin-Aminian/bruit-fm/compare/c828e56...438c4ca)
+The peer science review, including its outcome addendum
+and late implementation changes
 were read. Disposition:
 
 | Contribution or claim | Final decision |

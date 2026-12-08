@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Model-free microseism pressure/vertical diagnostic from saved paired spectra."""
 
 import argparse
@@ -21,6 +22,9 @@ from compy_pressure.phase import (
 MICROSEISM_BAND_HZ = (0.1, 0.2)
 RUAN_COHERENCE_REFERENCE = 0.95
 SAIKIA_DAILY_COHERENCE_REFERENCE = 0.8
+# Coherence of N windows is biased up by about 1/N (exactly 1 for one window),
+# so a day needs half a day of hourly windows before the daily rule can pass.
+MINIMUM_DAILY_WINDOWS = 12
 RR52_FIXED_PRESSURE_MULTIPLIER = 0.6787278140712512
 REQUIRED_ARRAYS = {
     "frequency_hz",
@@ -101,7 +105,11 @@ def load_and_check_spectra(path, expected_segments=None):
 
 
 def daily_products(arrays, band=MICROSEISM_BAND_HZ):
-    """Re-average the saved hourly spectra by UTC day, without new waveforms."""
+    """Re-average the saved hourly spectra by UTC day, without new waveforms.
+
+    A day with fewer than MINIMUM_DAILY_WINDOWS windows never passes the
+    Saikia reference: its coherence is too biased to compare with 0.8.
+    """
     f = arrays["frequency_hz"]
     valid = arrays["valid"].astype(bool)
     band_mask = valid & (f >= band[0]) & (f <= band[1])
@@ -136,7 +144,8 @@ def daily_products(arrays, band=MICROSEISM_BAND_HZ):
                     np.median(abs(h[band_mask]))
                 ),
                 "passes_saikia_reference": bool(
-                    average > SAIKIA_DAILY_COHERENCE_REFERENCE
+                    selected.sum() >= MINIMUM_DAILY_WINDOWS
+                    and average > SAIKIA_DAILY_COHERENCE_REFERENCE
                 ),
             }
         )
@@ -149,7 +158,12 @@ def diagnostic_metrics(
     pressure_multiplier=RR52_FIXED_PRESSURE_MULTIPLIER,
     band=MICROSEISM_BAND_HZ,
 ):
-    """Describe nominal and fixed-reference transfer functions; never fit a gain."""
+    """Describe nominal and fixed-reference transfer functions; never fit a gain.
+
+    The Ruan > 0.95 bin count ignores the number of windows N. For unrelated
+    signals, coherence² has mean 1/N and 95th percentile 1 - 0.05**(1/(N-1)),
+    so with N = 2 about 5 % of pure-noise bins pass; read the count with N.
+    """
     if not np.isfinite(pressure_multiplier) or pressure_multiplier <= 0:
         raise ValueError("Fixed pressure multiplier must be finite and positive")
     f = arrays["frequency_hz"]
@@ -209,6 +223,10 @@ def diagnostic_metrics(
                 ),
                 "selected_days": len(selected_days),
                 "available_days": len(daily),
+                "minimum_windows_per_day": MINIMUM_DAILY_WINDOWS,
+                "assessable_days": sum(
+                    item["segments"] >= MINIMUM_DAILY_WINDOWS for item in daily
+                ),
                 "selected_dates_utc": [item["date_utc"] for item in selected_days],
                 "selected_stack_median_nominal_transfer_amplitude_m_pa": (
                     float(np.median(abs(selected_stack[band_mask])))

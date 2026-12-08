@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Stage E, alternatives: other inversions of one station's compliance.
 
 Usage: python e_alternative_inversions.py STATION [METHOD ...] [--processes N]
@@ -59,10 +60,12 @@ def monthly_data(station):
     keep = (stored["freqs"] >= stored["band"][0] - 1e-12) & (
         stored["freqs"] <= stored["band"][1] + 1e-12
     )
+    # A month with a bin no window kept (NaN, exclusive gate) would make sigma NaN.
     curves = [
         m["compliance"]
         for m in summary["results"][label]["monthly"].values()
         if len(m["compliance"]) == int(keep.sum())
+        and np.isfinite(np.asarray(m["compliance"], float)).all()
     ]
     return (
         float(stored["depth"]),

@@ -12,8 +12,8 @@ MPLBACKEND=Agg python examples/reproducible_inversion.py --output synthetic-resu
 The example uses a three-layer known model, 12 frequencies, 3% independent
 Gaussian measurement noise, a biased shallow starting velocity and four seeded
 chains of 1,000 saved states each. It discards the first 250 states for summaries.
-All chains share the same starting model because ComPy currently derives prior
-bounds from that model. Changing initial models can change the posterior target,
+All chains share the same starting model because the legacy sampler used here
+derives its prior bounds from that model. Changing initial models can change the posterior target,
 which makes their joint convergence diagnostics inappropriate.
 
 The short run demonstrates recording and diagnostics; it is not a converged

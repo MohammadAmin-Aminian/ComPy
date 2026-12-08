@@ -1,7 +1,8 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Stage A driver fetching raw day files from an FDSN dataselect service.
 
 Same role as a_fast.py, for stations whose local archive is too slow to read:
-the remaining days (those without a stage-A QC record, plus one day either
+the remaining days (those without a finished stage-A QC record, plus one day either
 side for padding) are requested per channel and day from the FDSN service
 with ``--connections`` parallel requests, written into the local cache in SDS
 layout, decimated with ``a_preprocess.py``, and the station is marked done.
@@ -37,7 +38,11 @@ def remaining(station):
     """Days of a station not yet processed."""
     done = set()
     for path in (WORK / station / "qc").glob("*.json"):
-        done.update(json.loads(path.read_text())["days"])
+        qc = json.loads(path.read_text())
+        # A chunk that stopped before writing its daily files is redone; files
+        # written before the "complete" key existed count as finished.
+        if qc.get("complete", True):
+            done.update(qc["days"])
     return [d for d in A.station_days(station) if str(d) not in done]
 
 

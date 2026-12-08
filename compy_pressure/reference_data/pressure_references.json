@@ -40,17 +40,17 @@
       "method": "Manual samples of the two solid curves using the original 123..831 x and 15..723 y pixel axes. Original 17 samples retained; 20 added. No shipping dashed curves. Pixel precision is not physical accuracy. 2 dB is a review flag, not a certified error bound."
     },
     "minimum_comparison_hz": 0.2,
-    "check_20261026": "Project instruction values 1 Hz -25..-2, 10 Hz -49..-25, 100 Hz -56..-38 dB match this digitization within its 2 dB tolerance."
+    "check_20261026": "Independently supplied values (1 Hz -25..-2, 10 Hz -49..-25, 100 Hz -56..-38 dB re 1 Pa^2/Hz) match this digitization within its 2 dB tolerance."
   },
   "webb": {
     "title": "Broadband seismology and noise under the ocean",
     "citation": "Webb, S. C. (1998), Rev. Geophys., 36(1), 105-142, Figure 2 (non-Arctic: Pacific and Atlantic)",
     "doi": "10.1029/97RG02287",
-    "provenance": "Low/high bounds read from Webb (1998) Figure 2 Pacific and Atlantic curves, as given in the project instructions (screenshot 2026-10-26) and checked against the figure: 0.005 Hz Atlantic ~3e3, Pacific ~6e4 Pa^2/Hz; 0.05 Hz ~0.3-0.5 Pa^2/Hz; 0.1 Hz ~1-100 Pa^2/Hz; 0.2 Hz Atlantic ~7e2, Pacific ~4e4 Pa^2/Hz.",
+    "provenance": "Low/high bounds read by eye from the Webb (1998) Figure 2 Pacific and Atlantic curves (checked 2026-10-26): 0.005 Hz Atlantic ~3e3, Pacific ~6e4 Pa^2/Hz; 0.05 Hz ~0.3-0.5 Pa^2/Hz; 0.1 Hz ~1-100 Pa^2/Hz; 0.2 Hz Atlantic ~7e2, Pacific ~4e4 Pa^2/Hz.",
     "verified_published_bounds": true,
     "use_in_comparison": true,
     "use_in_plot": true,
-    "supplied_by": "Project instructions (Wayne Crawford), source Webb (1998) Fig. 2",
+    "supplied_by": "Wayne Crawford (values read from Webb 1998, Fig. 2)",
     "display_label": "Webb 1998 Fig. 2",
     "units": "dB re 1 Pa^2/Hz",
     "maximum_frequency_hz": 0.2,
@@ -80,7 +80,7 @@
     "superseded_20261026": {
       "title": "Unverified project handout values attributed to Webb",
       "doi": "10.1029/90JC02212",
-      "provenance": "Bounds transcribed from the user-supplied instructions attributed to Webb. Review of the author-uploaded 1991 paper did not establish this table as a published universal low/high model.",
+      "provenance": "Bounds transcribed from an unpublished handout that attributed them to Webb. Review of the author-uploaded 1991 paper did not establish this table as a published universal low/high model.",
       "points": [
         {
           "frequency_hz": 0.005,

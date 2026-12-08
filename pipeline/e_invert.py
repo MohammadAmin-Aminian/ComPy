@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Stage E: Bayesian Vs inversion of one station's compliance.
 
 Usage: python e_invert.py STATION [VARIANT ...] [--processes N]
@@ -22,8 +23,10 @@ are no longer the default.
 
 Input is Stage C's compliance with the ComPy Rayleigh-wave gain ('compy',
 the method of Aminian et al. 2025, section 4.1.5). Where that calibration
-failed, the PressureQC gain is used, or else the nominal response, and the gain
-prior is widened (see GAIN_BOUNDS). Monthly stacks give the month-to-month covariance; the Moho
+failed, the PressureQC gain is used, or else the nominal response. For ``auto``
+the gain prior (auto.GAIN_SIGMA) is 5 % for the Rayleigh or PressureQC gain and
+20 % for the nominal response; the legacy variants use GAIN_BOUNDS, wider for the
+PressureQC gain. Monthly stacks give the month-to-month covariance; the Moho
 depth below the seafloor comes from CRUST1.0 at the station.
 
 Every run starts from the CRUST1.0 model of the station's 1x1 degree cell
@@ -60,8 +63,9 @@ from compy.inversion.errors import default_covariance  # noqa: E402
 
 SAMPLER = dict(n_chains=8, n_iter=80000, n_burn=30000, thin=10)
 MIN_MONTH_WINDOWS = 30
-#: Gain prior (factor on the gain used) by gain source: the paper's +-5 % for
-#: the Rayleigh calibration, wider for the microseism (PressureQC) gain.
+#: Gain prior of the legacy variants (factor on the gain used) by gain source:
+#: the paper's +-5 % for the Rayleigh calibration, wider for the microseism
+#: (PressureQC) gain.
 GAIN_BOUNDS = {"compy": (0.95, 1.05), "pressure": (0.85, 1.15), "nominal": (0.6, 1.4)}
 TEMPERATURES = 1.6 ** np.arange(8)
 #: Dispersion of the chain starts around the CRUST1.0 model (fraction of each prior width).
@@ -130,8 +134,10 @@ def load_data(station, gain_rel=0.05, estimator="h1"):
         stored["freqs"] <= stored["band"][1] + 1e-12
     )
     months = summary["results"][label]["monthly"]
+    # A month with a bin no window kept (NaN, exclusive gate) gives no covariance.
     subsets = np.array([m["compliance"] for m in months.values()
-                        if len(m["compliance"]) == int(keep.sum()) and m["n"] >= MIN_MONTH_WINDOWS])  # fmt: skip
+                        if len(m["compliance"]) == int(keep.sum()) and m["n"] >= MIN_MONTH_WINDOWS
+                        and np.isfinite(np.asarray(m["compliance"], float)).all()])  # fmt: skip
     if estimator == "h2":
         stored, scale = h2_result(stored)
         subsets = subsets * scale[keep] if len(subsets) else subsets
@@ -172,7 +178,7 @@ VARIANTS = {
 
 
 #: Pressure response of the station: "corrected" when the low-frequency response
-#: was checked against the tide (compy.response_check), else "unchecked". Set
+#: was corrected for the leak corner (compy.response_check), else "unchecked". Set
 #: PRESSURE_RESPONSE in the run configuration; it sets the tilt term of the errors.
 RESPONSE = "unchecked"
 #: Keyword arguments for ``auto.model_from_crust1`` (e.g. a sediment-thickness prior).
@@ -206,17 +212,21 @@ def load_auto_data(station, phase_corrected=False):
     lo, hi = d["band"]
     if "cov_rel" in d:  # saved by stage C since ComPy 1.3
         f = d["cov_freqs"]
-        keep = d["cov_usable"].astype(bool)
         eta = np.interp(f, d["freqs"], d["compliance"])
+        # A bin no window kept (NaN, exclusive gate) has no datum; it is not a noisy bin.
+        noisy = ~d["cov_usable"].astype(bool)
+        keep = ~noisy & np.isfinite(eta)
         cov, source = d["cov_rel"], "bootstrap of the windows"
     else:  # result of an earlier stage C: errors from the stored uncertainties
         sel = (d["freqs"] >= lo - 1e-12) & (d["freqs"] <= hi + 1e-12)
+        sel &= np.isfinite(d["compliance"])  # a bin no window kept has no datum
         f, eta = d["freqs"][sel], d["compliance"][sel]
         cov = default_covariance(f, eta, d["uncertainty"][sel])
         keep, source = (
             np.ones(len(f), bool),
             "default structure from stored uncertainties",
         )
+        noisy = ~keep
     response = getattr(config, "PRESSURE_RESPONSE", RESPONSE)
     leak = None
     if phase_corrected:
@@ -231,7 +241,7 @@ def load_auto_data(station, phase_corrected=False):
     info = dict(file=str(path.relative_to(ROOT)), gain_source=label, gain=float(d["gain"]),
                 band=[float(data.freqs[0]), float(data.freqs[-1])], stage_c_band=[float(lo), float(hi)],
                 n_windows=summary["results"][label]["n_windows"], covariance=source,
-                noisy_bins_cut=int((~keep).sum()), response=response,
+                noisy_bins_cut=int(noisy.sum()), response=response,
                 leak_factor=leak["k"] if leak else None)  # fmt: skip
     return data, info
 

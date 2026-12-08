@@ -1,0 +1,17 @@
+# Segment-length bias of the stacked compliance, nine stations, window design A (the 35-min windows accepted
+# at 1024 samples, restacked with 512, 1024 and 2048 samples). D_N = eta_N / eta_2048 - 1, median over the band.
+# sd_1024_percent: 1-day-block bootstrap standard deviation of that median; predicted_diff_1024_percent: from the
+# station's pressure spectrum; stated_bp_sigma_percent: Bendat and Piersol error of stage C; inversion_cov_sigma
+# _percent: error of the covariance the inversion uses (medians over the band). ComPy 1.3.5.0, 7 December 2026.
+# Units: percent, Hz, metres.
+# Source: segment-length analysis (D4) of the ComPy software paper, table station_summary.csv.
+station,depth_m,n_windows_1024,band_low_hz,band_high_hz,median_diff_512_percent,median_diff_1024_percent,sd_1024_percent,predicted_diff_1024_percent,stated_bp_sigma_percent,inversion_cov_sigma_percent
+KP.KPDR,741.0,975,0.015869140625,0.03173828125,0.282,0.069,0.25,0.153,0.393,0.592
+YO.A01,1755.0,1289,0.010986328125,0.023193359375,2.154,0.287,0.267,0.267,0.345,0.782
+7D.J23B,2650.0,5324,0.00732421875,0.018310546875,3.337,0.441,0.127,0.605,0.133,0.279
+X9.BB440,3145.0,7006,0.00732421875,0.015869140625,3.281,0.769,0.106,0.748,0.126,0.332
+XO.WD69,3896.0,4577,0.006103515625,0.015869140625,1.714,0.257,0.12,0.348,0.135,0.197
+XE.WW03,4386.0,5933,0.006103515625,0.013427734375,3.808,0.634,0.138,0.777,0.13,0.283
+XE.CC11,4636.0,7314,0.0048828125,0.0146484375,4.178,1.03,0.168,0.919,0.1,0.175
+XE.CC05,4798.0,7602,0.0048828125,0.013427734375,3.262,1.043,0.121,1.005,0.105,0.19
+ZZ.XMTP,5234.0,3014,0.008544921875,0.01220703125,2.899,0.598,0.256,0.623,0.294,0.504

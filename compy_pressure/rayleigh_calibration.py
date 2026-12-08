@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Teleseismic pressure-gain candidates; never modifies responses or masters."""
 
 import argparse
@@ -18,7 +19,12 @@ from scipy.signal import resample_poly
 from scipy.signal.windows import hann
 
 from compy_pressure.archive import SampleGridError, discover_waveforms, read_window
-from compy_pressure.common import complete_samples, write_csv
+from compy_pressure.common import (
+    DATA_DIR_VARIABLE,
+    complete_samples,
+    input_folder,
+    write_csv,
+)
 from compy_pressure.inventory import load_master_dataset
 from compy_pressure.paired_spectra import (
     KEYS,
@@ -340,7 +346,8 @@ def plot_paper_comparison(summary, dispersion, destination, show=False):
                 color="black",
                 ls="--",
                 lw=2,
-                label="Corrected P/a ratio",
+                label="Corrected P/a ratio "
+                f"(gain of median ratio {fit['pressure_multiplier']:.2f})",
             )
         for i, ax in enumerate(axes):
             ax.set_xscale("log")
@@ -362,7 +369,10 @@ def plot_paper_comparison(summary, dispersion, destination, show=False):
         axes[1].set_ylabel("Spectral ratio / ρh")
         axes[1].set_xlabel("Frequency [Hz]")
         station = summary["station"].split(".")[-1]
-        gain_text = f"{fit['pressure_multiplier']:.2f}" if fit else "unresolved"
+        # The title shows the station gain (median of event gains), as written
+        # to the results; the dashed curve keeps the median-ratio fit.
+        station_gain = summary.get("median_pressure_multiplier")
+        gain_text = f"{station_gain:.2f}" if station_gain is not None else "unresolved"
         axes[1].set_title(f"Spectral Ratio [Gain factor of {station} is {gain_text}]")
         axes[1].legend(loc="upper right", fontsize=12)
         fig.text(
@@ -701,7 +711,10 @@ def clean_rotator_axis(stream):
     if len(vertical) != 1 or len(vertical[0]) != 32:
         raise ValueError("CleanRotator changed the synchronized basis shape")
     direction = np.asarray(vertical[0].data[:3], dtype=float)
-    if not np.isfinite(direction).all() or not np.isclose(np.linalg.norm(direction), 1):
+    # TiSKitPy's three rotated axes are not exactly orthogonal: the norm falls
+    # below 1 by up to about 1e-4 at its 10 degree limit, so allow 1e-3.
+    norm_error = abs(np.linalg.norm(direction) - 1)
+    if not np.isfinite(direction).all() or not norm_error < 1e-3:
         raise ValueError("Invalid CleanRotator projection")
     return (
         direction,
@@ -1104,7 +1117,7 @@ def run_calibration(
     records = waveform_records
     if records is None:
         records = discover_waveforms(
-            data_dir or Path.home() / "Desktop/ComPy/data/Data",
+            input_folder(data_dir, DATA_DIR_VARIABLE, "--data-dir (data_dir)"),
             {r.Seed_id for r in rows},
         )
     output = (

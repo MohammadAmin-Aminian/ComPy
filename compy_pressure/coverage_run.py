@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Execute only a coverage plan's missing tasks, with locking and safe resume.
 
 Without ``execute`` this is a dry run: it builds the plan, reports which tasks

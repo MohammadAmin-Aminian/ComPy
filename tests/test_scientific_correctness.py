@@ -64,8 +64,14 @@ def test_gravity_ratio_avoids_overflow():
     )
     assert np.all(np.isfinite(ratio))
     np.testing.assert_equal(ratio, acceleration)
-    assert np.isclose(ratio[0], 2 * np.pi * 6.6743e-11 / 9.8)
-    assert np.isclose(ratio[-1], np.pi * 6.6743e-11 / 9.8)
+    # Shallow (f = 0) and deep-water (kH >> 1) limits 2 pi G / g and pi G / g;
+    # the values are near 4e-11, so the tolerance must be relative only.
+    np.testing.assert_allclose(
+        ratio[[0, -1]],
+        [2 * np.pi * 6.6743e-11 / 9.79329, np.pi * 6.6743e-11 / 9.79329],
+        rtol=1e-12,
+        atol=0,
+    )
 
 
 def test_amplitude_coherence_uncertainty():

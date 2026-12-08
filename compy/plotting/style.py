@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Matplotlib style for ComPy figures (STIX fonts, large type for slides and papers)."""
 
 import matplotlib.pyplot as plt

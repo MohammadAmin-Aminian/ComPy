@@ -35,6 +35,14 @@ In the pipeline, stage C saves the covariance (`cov_rel`, `cov_freqs`, `cov_usab
 
 Nothing is tuned per station. A run takes 1.5 to 10 minutes on six cores.
 
+The Python lines above need a stage C file written by ComPy 1.3 or later (it holds the covariance `cov_rel`,
+`cov_freqs` and `cov_usable`). For older `.npz` files or a curve of your own, use the command: it accepts them and
+builds a covariance from the stated uncertainties. `ComplianceResult.to_csv("curve.csv")` writes such a curve (the gate band) from
+`compy.compliance.stacked_compliance`; then run `compy-invert curve.csv --depth 4000 --lat ... --lon ... --crust1 ...`.
+
+Where the reference model has kilometres of slow sediment, the default rule that Vs never decreases with depth can
+admit no model; the command then says so and `--allow-vs-decrease` drops the rule.
+
 ## 2. What compliance measures
 
 Normalized compliance is `eta = k u_z / tau_zz` at the seafloor under an infragravity wave of wavenumber `k`, with `omega^2 = g k tanh(kH)` (Crawford 2004, eqs 1 and 4). Three properties decide what an inversion can and cannot say.
@@ -57,12 +65,12 @@ Measured on 172 stations of the 2026 archive (`scripts/e02_error_model.py`):
 | Scatter when windows are resampled (bootstrap) | 0.23 %, with correlation 0.48 between neighbouring bins |
 | The same in 30-day blocks | 0.38 %; 59 % of it a common level, 11 % a tilt |
 | First half of the record against the second | level 0.7 %, tilt 0.8 % |
-| Two independent pressure calibrations of the same gauge | 2-3 % apart; 16-84 % range -5.4 to +2.6 % |
+| Two pressure-gain estimates of the same gauge (same records, so not independent) | 2-3 % apart; 16-84 % range -5.4 to +2.6 % |
 
 The bin-to-bin shape of a stacked curve is known to a few tenths of a per cent. Its level and its slope are not. The covariance therefore has four parts (`auto.compliance_data`):
 
-- **Stack**: the bootstrap covariance of the stack from its own windows, plus a slow level and a slow tilt from 30-day blocks (`errors.stack_covariance`).
-- **Tilt**: an error linear in log frequency across the band, for the low-frequency response of the pressure gauge: 4 % edge to edge when the response is unchecked, 2 % when it was corrected with the tide (`compy.response_check`), more where the tide and the phase estimates of that correction disagree.
+- **Stack**: the bootstrap covariance of the stack from its own windows, plus a slow level and a slow tilt from the longest of 30-, 5- or 1-day blocks that gives at least six blocks (`errors.stack_covariance`). A 39-day record uses 5-day blocks; a record too short for six 1-day blocks gets no slow terms (stage C saves the block length as `cov_block_days`, 0 when none).
+- **Tilt**: an error linear in log frequency across the band, for the low-frequency response of the pressure gauge: 4 % edge to edge when the response is unchecked (`response="unchecked"`, the default), 2 % when the curve was corrected for the leak corner (`response="corrected"`, `compy.response_check`). These are fixed values; a larger one only if the caller passes `tilt_rel`. Pipeline stage E sets "corrected" in variant `auto_phase`, whose correction uses the corner fitted to the Z/P phase, not the tide, or through `PRESSURE_RESPONSE` in the run configuration. The whole-archive run of the overhaul (`docs/inversion_overhaul_2026-11/scripts/archive.py`) passed `tilt_rel` itself: the 2 % and half the difference between the tide and the phase estimates of the correction, added in quadrature.
 - **Smooth**: 0.5 % with a correlation length of 0.5 in ln f, for what a 1-D elastic model and the estimator leave out.
 - **Gain**: not in the covariance. The pressure gain is a sampled factor with a Gaussian prior, 5 % for a calibrated gauge and 20 % for a nominal one.
 
@@ -71,6 +79,16 @@ There is no independent "floor" per bin. The 1 % floor of ComPy 1.2.x was five t
 Band. Stage C chooses the band from coherence. Two further limits are automatic: bins above 0.8 of the cut-off frequency `f_c = sqrt(g / 2 pi H)` are dropped, and bins at the band edges whose bootstrap scatter exceeds 2.5 times that of the quiet half of the band are dropped (`errors.usable_bins`). The second catches the collapse of the estimate where the pressure signal no longer reaches the seafloor, which coherence alone does not: at shelf station 7D.J09B it removes everything above 34 mHz.
 
 Estimator. H1 = |S_pz|/S_pp is right when the incoherent noise is on the vertical. Pressure noise would make H1 rise with the pressure level; it falls by 1.5 % from the quietest to the loudest fifth of windows instead (median), so H1 is kept and H2, which is 9 % higher, is not used as a bracket.
+
+### Resolution bias of the stacked estimate
+
+The estimate is biased where the compliance curve changes within one frequency bin of the Welch spectra. Measured on
+nine stations at 741 to 5234 m (December 2026), segments of 1024 samples (the default) gave a compliance 0.6 % higher in
+median than segments of 2048 samples (stations: 0.07 to 1.04 %), and the difference changes sign across the band (at
+XE.CC05, -1.1 % at 4.9 mHz to +2.1 % at 13.4 mHz). This is often larger than the random error, and in one of three
+inversions tested it moved Vs by 0.8 posterior standard deviations at one depth. Do not simply set `nseg=2048` with
+35-min windows: each window then holds one segment, its coherence is 1 by construction and the coherence gate rejects
+nothing.
 
 ## 4. Model and priors
 
@@ -92,7 +110,7 @@ Estimator. H1 = |S_pz|/S_pp is right when the incoherent noise is on the vertica
 
 The reference is the CRUST1.0 column of the station's 1-degree cell, or any layered model the user gives (`SeafloorModel(reference=...)`), for example from a refraction profile. Where CRUST1.0 has 500 m of sediment or more, its sediment layers join the reference and sigma becomes 0.5.
 
-Why this prior. The earlier inversion used a flat prior on each layer with a hierarchical penalty on second differences. That penalty extrapolates the shallow gradient into the layers the data do not see and pushes them to the bounds. A Gaussian prior about a reference is proper: where the data say nothing the result returns to the reference with the stated width, and the figure shows it.
+Why this prior. The earlier inversion used a flat prior on each layer with a hierarchical penalty on second differences. That penalty extrapolates the shallow gradient into the layers the data do not see and pushes them to the bounds. A Gaussian prior about a reference is proper: where the data say nothing the result returns to the prior (this Gaussian, cut by the bounds and by the ordering rules below, so not centred on the reference), and the figure shows it.
 
 **Ordering rules (since 1.3.1).** Two hard rules are part of the prior, in the sense of Tarantola (2005, section 1.4.2): a model that breaks one has prior probability zero.
 
@@ -103,7 +121,7 @@ Both rules apply to the whole layer grid, including the grid layers below the Mo
 
 Set `monotonic=False` where a low-velocity zone is the target, for example a melt body under a ridge axis (Crawford et al. 1999). A station where the rule costs fit (chi-square clearly higher than with `monotonic=False`) is a station where the data ask for a velocity decrease or where the curve has a problem; compare the two before interpreting it.
 
-The reference is a prior, not a starting model. Chains start from independent draws of the prior, so the result does not depend on where they start; R-hat compares chains that began far apart.
+The reference is the centre of the prior Gaussians, not a fixed starting model. The first chain starts at the reference model (when it is a valid model) and the others from independent draws of the prior; R-hat compares chains that began far apart, so the result does not depend on where they start.
 
 ## 5. Sampling
 
@@ -116,9 +134,9 @@ Delayed-rejection adaptive Metropolis with parallel tempering (`compy.inversion.
 - `<stem>.npz`: all draws, the prior draws and the data.
 - `<stem>.png`: data and fit, residuals, Vs with prior, reference and twelve sampled models, and what the data constrain (`compy.plotting.auto.station_figure`). Depth is on a linear scale. The solution of the inversion is the set of sampled models; the median is a summary of it and is not itself a model that was tested against the data (Tarantola 2005, section 2.2).
 
-**Resolution.** For each parameter, `resolution` is the width of the posterior over the width of the prior (16-84 %, of ln Vs for velocities). A depth is marked resolved when the ratio of the layer that holds it is at most 0.6 and the depth is above the level that holds 90 % of the sensitivity of the lowest frequency. Typical deep-ocean values: sediment thickness 0.02-0.25; top 700 m of crust 0.55-1.0; 0.7-6 km 0.15-0.7; the Vp, density and gain factors 1.0. Read unresolved depths as the prior. With the ordering rules a layer can also be narrowed through its neighbours: a fast layer that the data resolve raises the lower limit of everything below it. So "resolved" means narrower than the prior, given the rules; it does not mean that the data sense that depth directly.
+**Resolution.** For each parameter, `resolution` is the width of the posterior over the width of the prior (16-84 %, of ln Vs for velocities). A depth is marked resolved when the ratio of the layer that holds it is at most 0.6 and the depth is above the level that holds 90 % of the sensitivity of the lowest frequency. Typical deep-ocean values: sediment thickness 0.02-0.25; top 700 m of crust 0.55-1.0; 0.7-6 km 0.15-0.7; the Vp, density and gain factors 1.0. Do not interpret unresolved depths. Their layer velocity is not much narrower than its prior, but the median at a given depth can still be far from the prior median when the data fix a layer boundary. With the ordering rules a layer can also be narrowed through its neighbours: a fast layer that the data resolve raises the lower limit of everything below it. So "resolved" means narrower than the prior, given the rules; it does not mean that the data sense that depth directly.
 
-**Quality.** *good*: converged, chi-square within the 95 % point for N data, the gain, Vp and density factors within 2 sigma of their priors, some depth resolved, no resolved layer at a hard bound. *usable*: weaker limits (R-hat 1.1, twice the chi-square point, 3 sigma). *poor*: anything else. A pulled factor usually means a wrong calibration: at 7D.J35A (pressure gain 4.4) the inversion asks for a gain factor of 0.83, Vp 25 % above the rock relation and Vs of 4.7 km/s.
+**Quality.** *good*: converged, chi-square within the 95 % point for N data, the gain, Vp and density factors within 2 sigma of their priors, some depth resolved, no resolved layer at a hard bound. *usable*: weaker limits (R-hat 1.1, twice the chi-square point, 3 sigma). *poor*: anything else. The label judges the inversion: it does not test the coherence or the phase of the data, so screen the compliance first. A pulled factor usually means a wrong calibration: at 7D.J35A (pressure gain 4.4) the inversion asks for a gain factor of 0.83, Vp 25 % above the rock relation and Vs of 4.7 km/s.
 
 ## 7. Limits
 
@@ -135,6 +153,6 @@ Delayed-rejection adaptive Metropolis with parallel tempering (`compy.inversion.
 
 ## References
 
-Read in full or in the sections used: Aminian et al. (2025) GJI 242, ggaf253. Mosegaard & Tarantola (1995) JGR 100, 12431-12447. Tarantola (2005) Inverse Problem Theory, SIAM (chapters 1 and 2). Crawford et al. (1999) JGR 104, 2923-2939. Crawford (1994) PhD thesis, UCSD. Crawford (2004) GJI 157, 1130-1145. Crawford et al. (2002) EPSL. Hulme et al. (2003, 2005) GJI. Janiszewski et al. (2019) GJI 217. Mosher et al. (2021) GJI 227. Zha (2014) PhD thesis, Columbia (contains Zha et al. 2014 and Zha & Webb 2016).
+Read in full or in the sections used: Aminian et al. (2025) GJI 242, ggaf253. Crawford et al. (1991, 1998) JGR. Mosegaard & Tarantola (1995) JGR 100, 12431-12447. Tarantola (2005) Inverse Problem Theory, SIAM (chapters 1 and 2). Crawford et al. (1999) JGR 104, 2923-2939. Crawford (1994) PhD thesis, UCSD. Crawford (2004) GJI 157, 1130-1145. Crawford et al. (2002) EPSL. Hulme et al. (2003, 2005) GJI. Janiszewski et al. (2019) GJI 217. Mosher et al. (2021) GJI 227. Zha (2014) PhD thesis, Columbia (contains Zha et al. 2014 and Zha & Webb 2016).
 
-Used through a secondary source, named where used: Brocher (2005) BSSA 95 (R package hydrogeo). Carlson & Raskin (1984) (Crawford 1994). Christensen & Shaw (1970) (Zha 2014). Crawford et al. (1991, 1998) JGR (Crawford 1994, 2004; Zha 2014). Haario et al. (2001, 2006) (ComPy 1.2.3; Zha 2014). Hamilton (1976, 1979) (ComPy 1.2.3; Zha 2014). Shen et al. (2013) (Zha 2014). Vehtari et al. (2021) (ComPy 1.2.3).
+Used through a secondary source, named where used: Brocher (2005) BSSA 95 (R package hydrogeo). Carlson & Raskin (1984) (Crawford 1994). Christensen & Shaw (1970) (Zha 2014). Haario et al. (2001, 2006) (ComPy 1.2.3; Zha 2014). Hamilton (1976, 1979) (ComPy 1.2.3; Zha 2014). Shen et al. (2013) (Zha 2014). Vehtari et al. (2021) (ComPy 1.2.3).

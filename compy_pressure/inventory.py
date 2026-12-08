@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Build the master channel table from all StationXML files in a folder."""
 
 # %%
@@ -14,7 +15,11 @@ from obspy import read_inventory
 from openpyxl import load_workbook
 from openpyxl.styles import Alignment
 
-from compy_pressure.common import PROJECT_DIRECTORY
+from compy_pressure.common import (
+    INVENTORY_DIR_VARIABLE,
+    PROJECT_DIRECTORY,
+    input_folder,
+)
 
 try:
     import fcntl
@@ -23,7 +28,6 @@ except ImportError:  # Windows
 
     fcntl = None
 
-XML_DIRECTORY = Path.home() / "Desktop/ComPy/data/INVENTORIES"
 OUTPUT_DIRECTORY = PROJECT_DIRECTORY / "exports"
 
 # The document lists six checks under "Calibration tests". Separate the three
@@ -593,8 +597,8 @@ def main():
     parser.add_argument(
         "--inventory-dir",
         type=Path,
-        default=XML_DIRECTORY,
-        help="Folder containing StationXML files (searched recursively)",
+        help="Folder containing StationXML files (searched recursively); "
+        f"else ${INVENTORY_DIR_VARIABLE}",
     )
     parser.add_argument(
         "--output-dir",
@@ -603,7 +607,13 @@ def main():
         help="Folder for master_inventory.csv and master_inventory.xlsx",
     )
     args = parser.parse_args()
-    master_df = build_master_dataset(args.inventory_dir)
+    try:
+        inventory_dir = input_folder(
+            args.inventory_dir, INVENTORY_DIR_VARIABLE, "--inventory-dir"
+        )
+    except ValueError as exc:
+        parser.error(str(exc))
+    master_df = build_master_dataset(inventory_dir)
     station_ids = master_df["Seed_id"].str.split(".").str[:2].str.join(".")
     print(
         f"Loaded {len(master_df)} channel epochs from {station_ids.nunique()} stations."

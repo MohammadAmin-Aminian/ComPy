@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Standard figures of the pressure atlas (Matplotlib, Agg-safe).
 
 Every figure uses frequency and period axes on a log scale, levels in

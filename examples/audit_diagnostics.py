@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """ComPy 1.3 audit: diagnostics, anomaly ranking and checks on archived results.
 
 Runs on the stage C/E products committed in ``docs/results`` (no waveforms,

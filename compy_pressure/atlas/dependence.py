@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Dependence between the classes of a set of gauges: which labels come together, and what is missing.
 
 A set of gauges can be cut into classes in many ways (sensor type, water depth, ocean, ...). When two classes
@@ -45,7 +46,9 @@ def classes_from_edges(
     """Cut numbers into ordered classes at the given limits (intervals closed on the left).
 
     ``edges = [350, 2000]`` with ``unit = "m"`` gives the classes ``< 350 m``, ``350–2000 m`` and ``> 2000 m``.
-    Values that are not finite get the label ``missing``, which is a category only when it occurs.
+    A value equal to an edge goes to the class above it: 2000 m is in ``> 2000 m``, which holds the values from
+    the last edge up, and ``350–2000 m`` holds 350 m but not 2000 m. Values that are not finite get the label
+    ``missing``, which is a category only when it occurs.
     """
     v = np.asarray(values, dtype=float)
     e = np.asarray(edges, dtype=float)
@@ -401,6 +404,7 @@ def within_group_link(
         null[i] = information(yy)
     return dict(
         link=max(0.0, (observed - null.mean()) / low),
-        p_value=float((1 + (null >= observed).sum()) / (n_shuffles + 1)),
+        # a shuffle that reproduces the observed table can differ from it by rounding
+        p_value=float((1 + (null >= observed - 1e-12).sum()) / (n_shuffles + 1)),
         entropy_min=low,
     )

@@ -11,14 +11,14 @@ they conflict with it. This transfer changes documentation only, not science.
 
 ## Repository and verified software checkpoint
 
-- Repository: <https://github.com/MohammadAmin-Aminian/bruit-fm>.
+- Repository: PressureQC (not public).
 - Main workspace: `~/Projects/pressure-qc`.
 - Reviewed software checkpoint: `7ac2e639e84268f1ef2317412d5e1ef4537874af`.
   This handoff is committed after that checkpoint; use the latest main.
-- [PR #1](https://github.com/MohammadAmin-Aminian/bruit-fm/pull/1) is merged and
+- PR #1 is merged and
   closed. A fresh remote check found no open PRs and no local branch commits
   absent from all origin refs. Contributor branches/worktrees are preserved.
-- [Post-merge main CI](https://github.com/MohammadAmin-Aminian/bruit-fm/actions/runs/39587156168)
+- Post-merge main CI
   passed. Full local suite at the software checkpoint: **447 passed**, 117
   warnings; Ruff/format/whitespace checks passed. Wheel installation outside the
   checkout and nine safe module-help entry points passed locally and in CI.

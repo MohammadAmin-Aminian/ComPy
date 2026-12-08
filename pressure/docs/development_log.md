@@ -7,7 +7,6 @@
 
 **Station metadata and quality assessment for ocean-bottom noise research.**
 
-[![Checks](https://github.com/MohammadAmin-Aminian/bruit-fm/actions/workflows/checks.yml/badge.svg)](https://github.com/MohammadAmin-Aminian/bruit-fm/actions/workflows/checks.yml)
 ![Python](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)
 ![ObsPy](https://img.shields.io/badge/Metadata-ObsPy%20StationXML-276749)
 

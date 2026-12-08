@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Diagnostic figures of the pressure-gauge audit (ObsPy-free).
 
 =====================================  =========================================
@@ -218,12 +219,13 @@ def plot_infragravity_residuals(table):
     """
     res = table["infragravity_median_residual_db"]
     depth = table["Profondeur"] / 1000
-    basins = [
-        b
-        for b in ("Pacific", "Atlantic", "Indian", "Mediterranean")
-        if np.any((table["basin"] == b) & np.isfinite(res))
-    ]
-    fig, axes = plt.subplots(1, len(basins), figsize=(3.6 * len(basins), 4.2), sharey=True,
+    # Every basin with a residual gets a panel, as in table_audit.infragravity.
+    preferred = ("Pacific", "Atlantic", "Indian", "Mediterranean")
+    present = np.unique(table["basin"][np.isfinite(res)]).tolist()
+    basins = [b for b in preferred if b in present]
+    basins += [b for b in present if b not in preferred]
+    ncols = max(len(basins), 1)
+    fig, axes = plt.subplots(1, ncols, figsize=(3.6 * ncols, 4.2), sharey=True,
                              constrained_layout=True, squeeze=False)  # fmt: skip
     for ax, b in zip(axes[0], basins):
         for kind in TYPES:
@@ -239,7 +241,7 @@ def plot_infragravity_residuals(table):
             lw=1.2,
             label=f"median {np.median(res[sel]):+.1f} dB",
         )
-        ax.set_title(b, fontsize=9)
+        ax.set_title(b or "No basin", fontsize=9)
         ax.set_xlabel("Water depth [km]", fontsize=9)
         ax.legend(fontsize=6, frameon=False, loc="lower left")
         _style(ax)

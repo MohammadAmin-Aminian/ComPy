@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """The atlas from a channel table and the native-rate spectra: selection, screens, models and figures.
 
 Input channel table (CSV), one row per channel. Required columns:
@@ -6,7 +7,7 @@ Input channel table (CSV), one row per channel. Required columns:
 Optional columns (a missing column disables its step):
     gauge          gauge identifier (one channel per gauge is kept: ?DH first, then the widest band)
     deployment     "seafloor" for gauges on the seafloor (others are removed)
-    pa_units       True when the StationXML input unit is a pressure unit
+    pa_units       True when the StationXML input unit is a pressure unit (a blank cell counts as not)
     exclude_reason non-empty: removed upstream with this reason (metadata, instrument tests)
     gain_db        gain correction applied to the levels [dB] (default 0)
     f_lo_hz, f_hi_hz  usable band from the response or validated cut-offs [Hz]
@@ -29,7 +30,7 @@ import numpy as np
 import pandas as pd
 
 from . import classify, cube, figures, native, screens
-from .config import db_edges
+from .config import band_rule_name, db_edges
 from .models import GRID, Atlas, band_taper, slug
 
 LAT_BINS, LAT_LABELS = (
@@ -124,7 +125,10 @@ def select(t, counts, cfg, edges, cube_kept):
         c.step(d.deployment.eq("seafloor"), "moored or unverified deployment")
     c.step(d.type.ne("Other"), "logger internal or unknown channel")
     if "pa_units" in d:
-        c.step(d.pa_units.astype(bool), "StationXML input units not pressure")
+        from .band_rule import _flag
+
+        # Only an explicit yes counts: astype(bool) would turn a blank cell (NaN) into True.
+        c.step(d.pa_units.map(_flag), "StationXML input units not pressure")
     if "exclude_reason" in d:
         for why in [w for w in d.exclude_reason.dropna().unique() if str(w).strip()]:
             c.step(d.exclude_reason.fillna("").ne(why), str(why))
@@ -136,7 +140,8 @@ def select(t, counts, cfg, edges, cube_kept):
         d["gauge"] = d.gauge.where(
             d.gauge.notna(), d.seed_id
         )  # a channel without a gauge id is its own gauge
-        d["band_oct"] = np.log2(d.f_hi / d.f_lo)
+        with np.errstate(divide="ignore"):  # an empty band is -inf octaves wide
+            d["band_oct"] = np.log2(d.f_hi / d.f_lo)
         d["is_dh"] = d.cha.str[1:].eq("DH")
         live = d[c.live].sort_values(
             ["gauge", "is_dh", "band_oct"], ascending=[True, False, False]
@@ -224,6 +229,7 @@ def standard_models(A):
 
 def build(table_path, out, cfg, workers=8, make_figures=True):
     """Run the atlas: cubes, selection, screens, models, figures. Returns the atlas object."""
+    rule = band_rule_name(cfg)  # before anything is written
     out = Path(out)
     tdir = out / "tables"
     tdir.mkdir(parents=True, exist_ok=True)
@@ -233,7 +239,6 @@ def build(table_path, out, cfg, workers=8, make_figures=True):
     )  # the pipeline's key is seed_id
     t["gain_db"] = t.get("gain_db", pd.Series(0.0, index=t.index)).fillna(0.0)
     t = classify.add_classes(t, cfg)
-    rule = cfg["population"].get("band_rule", "atlas")
     if rule in ("W", "V"):
         from . import band_rule
 
@@ -260,9 +265,7 @@ def build(table_path, out, cfg, workers=8, make_figures=True):
     a_tab = a_tab.rename(columns={"seed_id": "key"})
     bands = screens.band_screen(daily2, drops, a_tab, cfg)
     bands.to_csv(tdir / "screen_gauge_band.csv", index=False)
-    edge = (
-        0.0 if cfg["population"].get("band_rule", "atlas") in ("W", "V") else 1.0
-    )  # rules W and V: hard edges
+    edge = 0.0 if rule in ("W", "V") else 1.0  # rules W and V: hard edges
     U = np.vstack(
         [
             band_taper(lo, hi, edge_octaves=edge)

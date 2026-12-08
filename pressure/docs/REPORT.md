@@ -4,6 +4,9 @@
 
 Mohammad-Amin Aminian · Institut de Physique du Globe de Paris (IPGP) · October 2026
 
+> The figures, PDF reports and scored tables of this campaign are not
+> distributed with ComPy; the paths under `reports/` below name them.
+>
 > **Status.** All numbers are outputs of PressureQC v1.2.0 with *provisional*
 > thresholds. No gain or response correction has been applied to any data. The
 > thresholds, metadata corrections and station acceptance still need to be
@@ -12,7 +15,7 @@ Mohammad-Amin Aminian · Institut de Physique du Globe de Paris (IPGP) · Octobe
 > **Gain-corrected version.** Everything in this report is also redone after
 > multiplying each pressure channel by its calibration gain (265 channels
 > corrected), in
-> [`reports/2026-10-28_gain_corrected/`](https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/docs/reports/2026-10-28_gain_corrected/README.md).
+> `reports/2026-10-28_gain_corrected/`.
 > This report itself shows the uncorrected results.
 
 ---
@@ -79,11 +82,7 @@ Mohammad-Amin Aminian · Institut de Physique du Globe de Paris (IPGP) · Octobe
 | Seismometer channels | 1,345 epochs (457 vertical, 888 horizontal) at 378 pressure stations: Trillium Compact, Trillium 240, Güralp, geophones and others |
 | Networks (30) | 1L 1T 2A 2D 4N 5F 7B 7D 7K 8J AU IM X3 X9 XE XI XW YD YF YI YO YR YV Z3 Z4 ZM ZS ZU ZX ZZ |
 
-<p align="center">
-  <img src="https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/docs/reports/2026-10-26_j38a_report/img/network/basin_map.png?raw=true" width="90%"
-       alt="Pressure stations coloured by ocean basin">
-  <br><em>Figure 1. Pressure stations by ocean basin.</em>
-</p>
+*Figure 1. Pressure stations by ocean basin.* (Figure not distributed with ComPy.)
 
 ## 3. Processing
 
@@ -111,13 +110,7 @@ drive.
 
 ## 4. Pressure noise across the networks
 
-<p align="center">
-  <img src="https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/docs/reports/2026-10-26_j38a_report/img/network/by_ocean_basin.png?raw=true" width="100%"
-       alt="Pressure PSDs grouped by ocean basin">
-  <br><em>Figure 2. Median pressure PSD of every channel, grouped by ocean basin.
-  Black: group median. Red bars: Webb (1998) Fig. 2 ranges (≤ 0.2 Hz). Green band:
-  Brown et al. (2014) range (≥ 0.2 Hz).</em>
-</p>
+*Figure 2. Median pressure PSD of every channel, grouped by ocean basin. Black: group median. Red bars: Webb (1998) Fig. 2 ranges (≤ 0.2 Hz). Green band: Brown et al. (2014) range (≥ 0.2 Hz).* (Figure not distributed with ComPy.)
 
 The groups differ in the way Webb (1998) describes:
 
@@ -129,18 +122,9 @@ The groups differ in the way Webb (1998) describes:
 The few curves that rise steeply above 1 Hz or sit tens of dB below the group
 are the metadata cases discussed in §9 (step 2).
 
-<p align="center">
-  <img src="https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/docs/reports/2026-10-26_j38a_report/img/network/by_depth_medians.png?raw=true" width="85%"
-       alt="Median pressure PSD by water depth">
-  <br><em>Figure 3. Median pressure PSD by water-depth class. The infragravity
-  band (< 20 mHz) falls with depth as surface gravity waves decay.</em>
-</p>
+*Figure 3. Median pressure PSD by water-depth class. The infragravity band (< 20 mHz) falls with depth as surface gravity waves decay.* (Figure not distributed with ComPy.)
 
-<p align="center">
-  <img src="https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/docs/reports/2026-10-26_j38a_report/img/network/by_sensor_type_medians.png?raw=true" width="85%"
-       alt="Median pressure PSD by sensor type">
-  <br><em>Figure 4. Median pressure PSD by sensor type (DPG, APG, hydrophone).</em>
-</p>
+*Figure 4. Median pressure PSD by sensor type (DPG, APG, hydrophone).* (Figure not distributed with ComPy.)
 
 ## 5. Quality-control tests
 
@@ -173,13 +157,7 @@ The class of each channel is set from its scores:
 Two thirds of the channels cannot be scored on Test 2. Most deployments have no
 second station within 100 km, at a similar depth and with 30 overlapping days.
 
-<p align="center">
-  <img src="https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/docs/reports/2026-10-26_all_station_qc/report/img/metrics.png?raw=true" width="100%"
-       alt="Distributions of the three QC metrics">
-  <br><em>Figure 5. Distributions of the three QC metrics. Green dashes: score 1
-  inside. Red dashes: score 0 outside. The pile at −40 dB in Test 3 is 2A, YD and
-  Z4, which sit about 50 dB below the model.</em>
-</p>
+*Figure 5. Distributions of the three QC metrics. Green dashes: score 1 inside. Red dashes: score 0 outside. The pile at −40 dB in Test 3 is 2A, YD and Z4, which sit about 50 dB below the model.* (Figure not distributed with ComPy.)
 
 | Sensor type | good | questionable | bad | nonworking | metadata error | not ocean pressure |
 |---|---:|---:|---:|---:|---:|---:|
@@ -189,13 +167,7 @@ second station within 100 km, at a similar depth and with 30 overlapping days.
 | Internal pressure (LDI) | 0 | 0 | 0 | 0 | 0 | 17 |
 | **Total** | **456** | **171** | **189** | **5** | **8** | **17** |
 
-<p align="center">
-  <img src="https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/docs/reports/2026-10-26_all_station_qc/report/img/class_map.png?raw=true" width="90%"
-       alt="Map of channels coloured by QC class">
-  <br><em>Figure 6. One dot per channel, coloured by class. Red clusters are
-  mostly whole networks: 2A (East Pacific Rise), YD (Ionian Sea), YR (Oregon
-  margin), 1T (Mayotte) and Z4 (off central Chile).</em>
-</p>
+*Figure 6. One dot per channel, coloured by class. Red clusters are mostly whole networks: 2A (East Pacific Rise), YD (Ionian Sea), YR (Oregon margin), 1T (Mayotte) and Z4 (off central Chile).* (Figure not distributed with ComPy.)
 
 <details>
 <summary><b>Results by network</b> (click to expand)</summary>
@@ -278,21 +250,9 @@ stations the network run gives:
 RR52 matches the published 0.67 within 2 %. The single-station pilot gave
 0.6787 with the same method.
 
-<p align="center">
-  <img src="https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/docs/reports/2026-10-28_seismic_calibration/report/img/calibration/gain_histograms.png?raw=true" width="100%"
-       alt="Distributions of the calibration multipliers">
-  <br><em>Figure 8. Calibration multipliers in dB (0 = StationXML response).
-  Green dashes: score 1 inside. Red dashes: score 0 outside. Values beyond ±12 dB
-  are piled at the ends. 104 of the 127 microseism values in the piles come from
-  low-coherence weeks (coh² < 0.5) and are not scored.</em>
-</p>
+*Figure 8. Calibration multipliers in dB (0 = StationXML response). Green dashes: score 1 inside. Red dashes: score 0 outside. Values beyond ±12 dB are piled at the ends. 104 of the 127 microseism values in the piles come from low-coherence weeks (coh² < 0.5) and are not scored.* (Figure not distributed with ComPy.)
 
-<p align="center">
-  <img src="https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/docs/reports/2026-10-28_seismic_calibration/report/img/calibration/method_comparison.png?raw=true" width="100%"
-       alt="Calibration methods compared channel by channel">
-  <br><em>Figure 9. The three methods compared channel by channel. Black line:
-  equal gains.</em>
-</p>
+*Figure 9. The three methods compared channel by channel. Black line: equal gains.* (Figure not distributed with ComPy.)
 
 **Why most channels have no calibration.** Every method needs a usable vertical
 seismometer recorded alongside the pressure channel:
@@ -316,22 +276,11 @@ metadata error and 17 that are not ocean pressure. Compared with the QC-only
 classes, 29 channels moved from good to questionable and 12 from questionable
 to good.
 
-<p align="center">
-  <img src="https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/docs/reports/2026-10-28_seismic_calibration/report/img/calibration/final_class_map.png?raw=true" width="90%"
-       alt="Map of final classes">
-  <br><em>Figure 10. Final class of every pressure channel after the QC tests and
-  calibration checks.</em>
-</p>
+*Figure 10. Final class of every pressure channel after the QC tests and calibration checks.* (Figure not distributed with ComPy.)
 
 ### Seismometer noise
 
-<p align="center">
-  <img src="https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/docs/reports/2026-10-28_seismic_calibration/report/img/seismic/by_ocean_basin_vertical_medians.png?raw=true" width="85%"
-       alt="Vertical seismometer noise by ocean basin">
-  <br><em>Figure 11. Median vertical-acceleration PSD by ocean basin, with the
-  Peterson (1993) NLNM and NHNM (dashed). 1,345 seismometer channel epochs (457
-  vertical, 888 horizontal) at 378 stations in 20 networks have PPSDs.</em>
-</p>
+*Figure 11. Median vertical-acceleration PSD by ocean basin, with the Peterson (1993) NLNM and NHNM (dashed). 1,345 seismometer channel epochs (457 vertical, 888 horizontal) at 378 stations in 20 networks have PPSDs.* (Figure not distributed with ComPy.)
 
 The Indian Ocean verticals are the noisiest below 0.05 Hz, by about 20 dB over
 the other basins. The Atlantic verticals are the quietest in the 0.02–0.06 Hz
@@ -343,11 +292,11 @@ in 6-hour windows removes about 14 dB of vertical noise at 2–10 mHz. The metho
 is available as `compy_pressure-tilt`.
 
 The full calibration report, with every figure, is in
-[`reports/2026-10-28_seismic_calibration/`](https://github.com/MohammadAmin-Aminian/bruit-fm/tree/v1.3.0/docs/reports/2026-10-28_seismic_calibration)
-([PDF](https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/docs/reports/2026-10-28_seismic_calibration/report/PressureQC_seismic_calibration_report.pdf)).
+`reports/2026-10-28_seismic_calibration/`
+(PDF).
 The completed table, with one row per pressure epoch and every score and
 metric, is
-[`table/pressure_qc_calibration_table.csv`](https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/docs/reports/2026-10-28_seismic_calibration/table/pressure_qc_calibration_table.csv).
+`table/pressure_qc_calibration_table.csv`.
 
 ## 7. Worked example: one station through every check
 
@@ -372,10 +321,7 @@ station estimate.
 
 ### QC test 1: expected pressure levels
 
-<p align="center">
-  <img src="https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/docs/reports/2026-10-26_j38a_report/img/j38a_test1_levels.png?raw=true" width="85%"
-       alt="J38A pressure PSD compared with the Webb 1998 and Brown 2014 limits">
-</p>
+*J38A pressure PSD compared with the Webb 1998 and Brown 2014 limits* (Figure not distributed with ComPy.)
 
 *Figure 12. 7D.J38A BDH pressure PSD (2,816 windows): median (blue line) and
 5th–95th percentiles (blue band). It is shown against the Webb (1998) Fig. 2
@@ -389,10 +335,7 @@ are expected to be exceeded by a seafloor gauge under North Pacific swell.*
 
 ### QC test 2: nearby stations
 
-<p align="center">
-  <img src="https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/docs/reports/2026-10-26_j38a_report/img/j38a_test2_nearby.png?raw=true" width="85%"
-       alt="J38A compared with the median of its six neighbours">
-</p>
+*J38A compared with the median of its six neighbours* (Figure not distributed with ComPy.)
 
 *Figure 13. Top: J38A daily pressure spectrum against the equal-weight median of
 six neighbouring Cascadia gauges within 100 km and 10 % water depth. Bottom:
@@ -403,10 +346,7 @@ daily differences (dashed). Over 176 common days the median difference is
 
 ### QC test 3: infragravity waves (Godin model)
 
-<p align="center">
-  <img src="https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/docs/reports/2026-10-26_j38a_report/img/j38a_test3_godin.png?raw=true" width="85%"
-       alt="J38A infragravity band compared with the Godin 2013 model">
-</p>
+*J38A infragravity band compared with the Godin 2013 model* (Figure not distributed with ComPy.)
 
 *Figure 14. J38A pressure PSD at 1–20 mHz (blue: median and 5th–95th
 percentiles) against Godin et al. (2013) Eq. 6 at the station's depth of
@@ -420,10 +360,7 @@ gauge.*
 
 ### Calibration 1: Rayleigh waves
 
-<p align="center">
-  <img src="https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/docs/reports/2026-10-26_j38a_report/img/j38a_cal1_rayleigh.png?raw=true" width="85%"
-       alt="J38A Rayleigh-wave pressure/vertical calibration">
-</p>
+*J38A Rayleigh-wave pressure/vertical calibration* (Figure not distributed with ComPy.)
 
 *Figure 15. Rayleigh-wave calibration of J38A LDH against LHZ (1 Hz) at
 30–70 mHz, with pressure sign +1 and every eligible M ≥ 5.5 USGS event.
@@ -435,10 +372,7 @@ is the fit to the stacked median ratio.*
 
 ### Calibration 2: microseisms
 
-<p align="center">
-  <img src="https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/docs/reports/2026-10-26_j38a_report/img/j38a_cal2_microseism.png?raw=true" width="85%"
-       alt="J38A microseism admittance calibration">
-</p>
+*J38A microseism admittance calibration* (Figure not distributed with ComPy.)
 
 *Figure 16. Microseism calibration of J38A over one week (15–22 February 2012;
 118 of 168 one-hour windows kept). The panels show pressure/vertical coherence,
@@ -450,10 +384,7 @@ apparent velocity of the water-layer model. In the best coherent sub-band
 
 ### Calibration 3: local P waves
 
-<p align="center">
-  <img src="https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/docs/reports/2026-10-26_yv_pilot/report/img/cal_localp_RR40.png?raw=true" width="70%"
-       alt="RR40 local P-wave calibration by frequency band">
-</p>
+*RR40 local P-wave calibration by frequency band* (Figure not distributed with ComPy.)
 
 *Figure 17. Local P-wave calibration of YV.RR40 BDH against BHZ, using local
 earthquakes recorded during the RHUM-RUM deployment. Top: pressure multiplier
@@ -466,10 +397,10 @@ the estimate falls to about 0.44 at both YV DPGs, which still needs explaining,
 so local P is used as a diagnostic.*
 
 The full J38A report, with every figure, is in
-[`reports/2026-10-26_j38a_report/`](https://github.com/MohammadAmin-Aminian/bruit-fm/tree/v1.3.0/docs/reports/2026-10-26_j38a_report)
-([PDF](https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/docs/reports/2026-10-26_j38a_report/PressureQC_pressure_QC_report_2026-10-26.pdf)).
+`reports/2026-10-26_j38a_report/`
+(PDF).
 The RR40 example comes from the
-[YV pilot report](https://github.com/MohammadAmin-Aminian/bruit-fm/tree/v1.3.0/docs/reports/2026-10-26_yv_pilot).
+YV pilot report.
 
 ## 8. Provisional noise model
 
@@ -492,48 +423,15 @@ the same command reruns once the stations are approved.
 5. Report the 5th, 10th, 50th, 90th and 95th percentiles, with the number of
    stations at each frequency.
 
-<p align="center">
-  <img src="https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/docs/reports/2026-10-28_provisional_decisions/noise_model/noise_model_all.png?raw=true" width="70%"
-       alt="Provisional pressure noise model of the 311 accepted stations">
-  <br><em>Figure 18a. Provisional pressure noise model of the 311 accepted
-  stations: median (line), 10–90 % (dark band) and 5–95 % (light band), each
-  station weighted equally. Red bars: Webb (1998) Fig. 2 ranges. Green: Brown et
-  al. (2014) range at ≥ 0.2 Hz. The step near 15 Hz is where the 40–50 Hz
-  channels stop and fewer, higher-rate stations remain.</em>
-</p>
+*Figure 18a. Provisional pressure noise model of the 311 accepted stations: median (line), 10–90 % (dark band) and 5–95 % (light band), each station weighted equally. Red bars: Webb (1998) Fig. 2 ranges. Green: Brown et al. (2014) range at ≥ 0.2 Hz. The step near 15 Hz is where the 40–50 Hz channels stop and fewer, higher-rate stations remain.* (Figure not distributed with ComPy.)
 
-<p align="center">
-  <img src="https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/docs/reports/2026-10-28_provisional_decisions/noise_model/noise_model_all_heatmap.png?raw=true" width="85%"
-       alt="Heat map of the station-balanced pressure PSD density">
-  <br><em>Figure 18b. The same model as a heat map: the station-balanced
-  probability of each 1 dB level at each frequency (colour, % per dB), with the
-  median (solid) and the 5th and 95th percentiles (dashed). The bright ridge is
-  the typical deep-water spectrum. The faint upper branch in the notch
-  (0.02–0.1 Hz, up to 50 dB) comes from shallow sites, where swell reaches the
-  seafloor.</em>
-</p>
+*Figure 18b. The same model as a heat map: the station-balanced probability of each 1 dB level at each frequency (colour, % per dB), with the median (solid) and the 5th and 95th percentiles (dashed). The bright ridge is the typical deep-water spectrum. The faint upper branch in the notch (0.02–0.1 Hz, up to 50 dB) comes from shallow sites, where swell reaches the seafloor.* (Figure not distributed with ComPy.)
 
-<p align="center">
-  <img src="https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/docs/reports/2026-10-28_provisional_decisions/noise_model/noise_model_basin_lines.png?raw=true" width="100%"
-       alt="Median PSD of every accepted station, by ocean basin">
-  <br><em>Figure 18c. Every accepted PPSD as a line: the median PSD of each
-  station over its whole record (blue), inside its usable band, with the group
-  median (black), by ocean basin. The lines show which stations make up each
-  percentile band. For example, the Pacific curves that stay high through the
-  notch come from the 30 accepted Pacific stations shallower than 1 km, 19 of
-  them 7D gauges on the Cascadia shelf.</em>
-</p>
+*Figure 18c. Every accepted PPSD as a line: the median PSD of each station over its whole record (blue), inside its usable band, with the group median (black), by ocean basin. The lines show which stations make up each percentile band. For example, the Pacific curves that stay high through the notch come from the 30 accepted Pacific stations shallower than 1 km, 19 of them 7D gauges on the Cascadia shelf.* (Figure not distributed with ComPy.)
 
-Each grouping has the same three kinds of figure: percentile bands, a heat map
-and all station lines.
-
-| Grouping | Percentile bands | Heat map | All station lines |
-|---|---|---|---|
-| All stations | [bands](https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/docs/reports/2026-10-28_provisional_decisions/noise_model/noise_model_all.png) | [heat map](https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/docs/reports/2026-10-28_provisional_decisions/noise_model/noise_model_all_heatmap.png) | [lines](https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/docs/reports/2026-10-28_provisional_decisions/noise_model/noise_model_all_lines.png) |
-| Ocean basin | [bands](https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/docs/reports/2026-10-28_provisional_decisions/noise_model/noise_model_basin.png) | [heat map](https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/docs/reports/2026-10-28_provisional_decisions/noise_model/noise_model_basin_heatmap.png) | [lines](https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/docs/reports/2026-10-28_provisional_decisions/noise_model/noise_model_basin_lines.png) |
-| Water depth | [bands](https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/docs/reports/2026-10-28_provisional_decisions/noise_model/noise_model_depth_bin.png) | [heat map](https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/docs/reports/2026-10-28_provisional_decisions/noise_model/noise_model_depth_bin_heatmap.png) | [lines](https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/docs/reports/2026-10-28_provisional_decisions/noise_model/noise_model_depth_bin_lines.png) |
-| Sensor type | [bands](https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/docs/reports/2026-10-28_provisional_decisions/noise_model/noise_model_type.png) | [heat map](https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/docs/reports/2026-10-28_provisional_decisions/noise_model/noise_model_type_heatmap.png) | [lines](https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/docs/reports/2026-10-28_provisional_decisions/noise_model/noise_model_type_lines.png) |
-| Local season | [bands](https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/docs/reports/2026-10-28_provisional_decisions/noise_model/noise_model_season.png) | [heat map](https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/docs/reports/2026-10-28_provisional_decisions/noise_model/noise_model_season_heatmap.png) | [lines](https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/docs/reports/2026-10-28_provisional_decisions/noise_model/noise_model_season_lines.png) |
+Each grouping (all stations, ocean basin, water depth, sensor type, local
+season) has the same three kinds of figure: percentile bands, a heat map and
+all station lines. They are not distributed with ComPy.
 
 **Median level (10th–90th percentile) in dB re 1 Pa²/Hz** at five frequencies:
 
@@ -557,41 +455,17 @@ group are in the CSV files. APGs sit about 60 dB above DPGs and hydrophones in
 the notch, which matches their known high noise floor there. APGs should
 therefore be modelled separately.
 
-<p align="center">
-  <img src="https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/docs/reports/2026-10-28_provisional_decisions/noise_model/noise_model_depth_bin_medians.png?raw=true" width="85%"
-       alt="Median pressure noise by water depth">
-  <br><em>Figure 19. Median pressure noise by water depth. The infragravity
-  cut-off moves to lower frequency as the water deepens, because surface
-  gravity waves shorter than about twice the depth do not reach the seafloor.
-  Stations shallower than 1 km have no noise notch: swell and wind waves reach
-  the gauge at 0.05–0.1 Hz. The deepest stations have the strongest microseism
-  peak.</em>
-</p>
+*Figure 19. Median pressure noise by water depth. The infragravity cut-off moves to lower frequency as the water deepens, because surface gravity waves shorter than about twice the depth do not reach the seafloor. Stations shallower than 1 km have no noise notch: swell and wind waves reach the gauge at 0.05–0.1 Hz. The deepest stations have the strongest microseism peak.* (Figure not distributed with ComPy.)
 
-<p align="center">
-  <img src="https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/docs/reports/2026-10-28_provisional_decisions/noise_model/noise_model_basin.png?raw=true" width="100%"
-       alt="Provisional noise model by ocean basin">
-  <br><em>Figure 20. Provisional noise model by ocean basin. The Pacific has the
-  strongest microseisms and the widest notch spread, because its 90th
-  percentile includes shallow sites. The Mediterranean has the weakest
-  microseisms. The Southern Ocean stations are hydrophones without
-  low-frequency response, so only frequencies above 0.5 Hz are covered.</em>
-</p>
+*Figure 20. Provisional noise model by ocean basin. The Pacific has the strongest microseisms and the widest notch spread, because its 90th percentile includes shallow sites. The Mediterranean has the weakest microseisms. The Southern Ocean stations are hydrophones without low-frequency response, so only frequencies above 0.5 Hz are covered.* (Figure not distributed with ComPy.)
 
-<p align="center">
-  <img src="https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/docs/reports/2026-10-28_provisional_decisions/noise_model/noise_model_season_medians.png?raw=true" width="85%"
-       alt="Median pressure noise by local season">
-  <br><em>Figure 21. Median pressure noise by local season. Winter is DJF in the
-  north and JJA in the south. The microseism peak is about 10 dB stronger in
-  winter than in summer (26 against 16 dB at 0.2 Hz), and the infragravity band
-  about 2 dB stronger. Above 1 Hz the seasons agree within 2 dB.</em>
-</p>
+*Figure 21. Median pressure noise by local season. Winter is DJF in the north and JJA in the south. The microseism peak is about 10 dB stronger in winter than in summer (26 against 16 dB at 0.2 Hz), and the infragravity band about 2 dB stronger. Above 1 Hz the seasons agree within 2 dB.* (Figure not distributed with ComPy.)
 
 Figures by sensor type and every CSV are in
-[`reports/2026-10-28_provisional_decisions/noise_model/`](https://github.com/MohammadAmin-Aminian/bruit-fm/tree/v1.3.0/docs/reports/2026-10-28_provisional_decisions/noise_model).
+`reports/2026-10-28_provisional_decisions/noise_model/`.
 A first version built from all 352 *good* stations, before the acceptance rules
 of §9, is kept in
-[`reports/2026-10-28_noise_model_provisional/`](https://github.com/MohammadAmin-Aminian/bruit-fm/tree/v1.3.0/docs/reports/2026-10-28_noise_model_provisional).
+`reports/2026-10-28_noise_model_provisional/`.
 Its medians agree with this one within 2 dB in every cell of the table, except
 the shallow (< 1 km) notch, which is 4 dB lower there.
 
@@ -606,7 +480,7 @@ down so it can be reviewed and changed, and none applies a gain.
 
 All the rules of §3–§6, and the acceptance and metadata rules below, are frozen
 as
-[`policy_v1_provisional.json`](https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/docs/reports/2026-10-28_provisional_decisions/policy_v1_provisional.json)
+`policy_v1_provisional.json`
 (version 1.0-provisional). They are unchanged from the values set before the
 results were seen.
 
@@ -617,15 +491,7 @@ stations in the same ocean basin, at 0.1–2 Hz inside the channel's usable band
 A network is flagged when its median offset is at least 15 dB over at least 3
 channels.
 
-<p align="center">
-  <img src="https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/docs/reports/2026-10-28_provisional_decisions/metadata_offsets.png?raw=true" width="100%"
-       alt="Level offset of each channel from comparable good gauges, by network">
-  <br><em>Figure 22. Level offset of each pressure channel from the good-station
-  median of its basin, 0.1–2 Hz. Dots: channels coloured by final class. Bars:
-  network median, purple and starred when flagged. Grey: within ±15 dB. Four
-  networks sit far outside as a block; 1T's bad channels scatter between −10
-  and −25 dB with a network median of −10 dB.</em>
-</p>
+*Figure 22. Level offset of each pressure channel from the good-station median of its basin, 0.1–2 Hz. Dots: channels coloured by final class. Bars: network median, purple and starred when flagged. Grey: within ±15 dB. Four networks sit far outside as a block; 1T's bad channels scatter between −10 and −25 dB with a network median of −10 dB.* (Figure not distributed with ComPy.)
 
 | Network | Sensor | Channels | Network offset | Multiplier that would match comparable gauges | Independent check | Flag |
 |---|---|---:|---:|---:|---|---|
@@ -659,19 +525,12 @@ station-balanced noise model as year-long deployments. Each accepted channel
 carries its accepted band (the usable band of the QC tests) and time range (the
 whole epoch).
 
-<p align="center">
-  <img src="https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/docs/reports/2026-10-28_provisional_decisions/acceptance_map.png?raw=true" width="90%"
-       alt="Map of provisional decisions">
-  <br><em>Figure 23. Provisional decision for every pressure channel. Accepted
-  stations cover every ocean basin. The rejected clusters are mostly whole
-  networks: the Cascadia margin (YR, and the 7D internal-pressure channels), 1T
-  at Mayotte, and the metadata networks 2A, YD, Z4, X9 and 4N.</em>
-</p>
+*Figure 23. Provisional decision for every pressure channel. Accepted stations cover every ocean basin. The rejected clusters are mostly whole networks: the Cascadia margin (YR, and the 7D internal-pressure channels), 1T at Mayotte, and the metadata networks 2A, YD, Z4, X9 and 4N.* (Figure not distributed with ComPy.)
 
 The decision table, with one row per pressure epoch, its decision and reason,
 the accepted band and time range, and the metadata offset, is
-[`acceptance.csv`](https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/docs/reports/2026-10-28_provisional_decisions/acceptance.csv)
-(also [.xlsx](https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/docs/reports/2026-10-28_provisional_decisions/acceptance.xlsx)).
+`acceptance.csv`
+(also .xlsx).
 
 ## 10. Limitations and next steps
 
@@ -712,12 +571,12 @@ logs of each run:
 
 | Report | Contents |
 |---|---|
-| [2026-10-23 fresh pressure PPSD](https://github.com/MohammadAmin-Aminian/bruit-fm/tree/v1.3.0/docs/reports/2026-10-23_fresh_pressure_ppsd) | Pressure PPSDs of the whole drive, failures by cause |
-| [2026-10-26 YV pilot](https://github.com/MohammadAmin-Aminian/bruit-fm/tree/v1.3.0/docs/reports/2026-10-26_yv_pilot) | Six YV stations through every test and calibration; RR52 reproduces the published gain |
-| [2026-10-26 J38A report](https://github.com/MohammadAmin-Aminian/bruit-fm/tree/v1.3.0/docs/reports/2026-10-26_j38a_report) | 7D.J38A in full, and the pressure PPSDs of all networks by group |
-| [2026-10-26 all-station QC](https://github.com/MohammadAmin-Aminian/bruit-fm/tree/v1.3.0/docs/reports/2026-10-26_all_station_qc) | The three QC tests on all 846 channels; scored table |
-| [2026-10-28 seismic PPSDs and calibrations](https://github.com/MohammadAmin-Aminian/bruit-fm/tree/v1.3.0/docs/reports/2026-10-28_seismic_calibration) | Seismometer PPSDs; three calibration checks on every pressure channel; completed table |
-| [2026-10-28 provisional decisions](https://github.com/MohammadAmin-Aminian/bruit-fm/tree/v1.3.0/docs/reports/2026-10-28_provisional_decisions) | Provisional policy, metadata flags, acceptance list and the noise model of the accepted stations |
+| 2026-10-23 fresh pressure PPSD | Pressure PPSDs of the whole drive, failures by cause |
+| 2026-10-26 YV pilot | Six YV stations through every test and calibration; RR52 reproduces the published gain |
+| 2026-10-26 J38A report | 7D.J38A in full, and the pressure PPSDs of all networks by group |
+| 2026-10-26 all-station QC | The three QC tests on all 846 channels; scored table |
+| 2026-10-28 seismic PPSDs and calibrations | Seismometer PPSDs; three calibration checks on every pressure channel; completed table |
+| 2026-10-28 provisional decisions | Provisional policy, metadata flags, acceptance list and the noise model of the accepted stations |
 
 ## 12. References
 

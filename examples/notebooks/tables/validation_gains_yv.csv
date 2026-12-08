@@ -1,0 +1,15 @@
+# Pressure-gauge gain of eight stations of network YV: ComPy against the published values.
+# gain_compy: Rayleigh-wave calibration of stage D (whole-archive run of 4-5 November 2026), median over
+# earthquakes; gain_compy_std: spread over the earthquakes; events: earthquakes accepted.
+# gain_published, gain_published_std: Table 1 of Aminian et al. (2025, GJI 242, ggaf253).
+# Units: gains are dimensionless factors on the nominal sensitivity; depth_m in metres.
+# Source: data of the ComPy software paper (SoftwareX, in preparation), file data/fig03_validation/gain_published.csv.
+station,depth_m,gain_compy,gain_compy_std,events,gain_published,gain_published_std
+RR28,4550,0.7999,0.0314,13,0.78,0.039
+RR29,4829,0.7118,0.027,12,0.7,0.035
+RR34,4265,0.5829,0.0124,4,0.58,0.029
+RR36,3560,0.6563,0.1769,9,0.64,0.032
+RR38,4560,0.6142,0.0184,12,0.6,0.03
+RR40,4780,0.7612,0.0346,19,0.74,0.037
+RR50,4118,0.6955,0.1865,12,0.68,0.034
+RR52,2918,0.6765,0.0169,5,0.67,0.034

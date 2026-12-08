@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Plot saved PSD distributions, their time evolution, and all individual curves."""
 
 import argparse

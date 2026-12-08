@@ -1,13 +1,16 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Build descriptive station-balanced pressure noise percentiles from approved PPSDs.
 
 The --plan mode requires no approvals and writes a selection audit only. Actual
 model calculation requires an adopted policy, fingerprint-bound decisions and
-explicit usable frequency/time intervals. Original spectra and masters are
-never changed. No calibration multiplier is applied.
+explicit usable frequency/time intervals. Windows of constant data (below the
+PPSD histogram floor) are left out with a warning. Original spectra and masters
+are never changed. No calibration multiplier is applied.
 """
 
 import argparse
 import json
+import warnings
 from collections import defaultdict
 from pathlib import Path
 
@@ -65,6 +68,17 @@ def selected_samples(ppsd, row):
     left = (1 / np.asarray(ppsd.period_bin_right_edges))[order]
     right = (1 / np.asarray(ppsd.period_bin_left_edges))[order]
     keep = (left >= low) & (right <= high)
+    # Constant data is saved at about -3077 dB, below the histogram floor
+    # (-250 dB in this project); such windows would pin the low percentile.
+    floor = getattr(ppsd, "db_bin_edges", [-250.0])[0]
+    dropouts = retained & (values[:, keep] < floor).any(axis=1)
+    if dropouts.any():
+        warnings.warn(
+            f"{row['Seed_id']}: {int(dropouts.sum())} constant-data windows "
+            "in the approved range left out of the noise model",
+            stacklevel=2,
+        )
+        retained &= ~dropouts
     indices = np.flatnonzero(keep)
     if not retained.any() or not len(indices):
         raise ValueError(f"No fully supported approved windows/bins: {row['Seed_id']}")

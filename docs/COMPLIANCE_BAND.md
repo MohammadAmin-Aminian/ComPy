@@ -26,11 +26,14 @@ place it between 0.7 and 1.4 f_c. The upper values come from shallow sites or fr
 
 ## What the archive shows
 
-- **Pressure.** Of the 379 screened gauges of the pressure atlas, the 164 that have an infragravity plateau and fall
+- **Pressure.** These numbers come from the merged product used before the native atlas build (1-octave PPSDs
+  joined to a 1.25 Hz product, 379 screened gauges). Of those gauges, the 164 that have an infragravity plateau and fall
   20 dB below it do so at a fixed kH = 4.27, interquartile 4.07-4.33, from 500 to 5500 m and for every sensor type
   (124 gauges deeper than 500 m); the period of that edge grows as
   H^0.44 (network-bootstrap interval 0.39-0.52; theory 0.5). At f_c the pressure is 33 dB below the plateau
-  (interquartile 30-36 dB) at gauges deeper than 1 km. kH = 4.27 is 0.82 f_c.
+  (interquartile 30-36 dB) at gauges deeper than 1 km. kH = 4.27 is 0.82 f_c. The native build of 18-20 November
+  2026 (381 gauges, the models of `docs/PRESSURE_ATLAS.md`) gives kH = 4.4, quartiles 4.0-4.5 (207 gauges deeper
+  than 500 m), which is 0.84 f_c; its lower quartile lies at the 0.8 f_c limit.
 - **Coherence.** In stage C of the 287 stations (wide gates, the input of stage E), the median Z-P coherence of the
   bins is 0.95 at 0.5-0.8 f_c, **0.76** at 0.8-0.9 f_c and **0.45** at 0.9-1.0 f_c (173 stations).
 - **Shape of the curve.** Extrapolating each station's curve from its lower bins: one step lower in the band

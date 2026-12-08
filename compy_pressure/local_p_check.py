@@ -1,10 +1,12 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Local-earthquake P-wave pressure/vertical check for one channel pair.
 
-Method: docs/local_p_method.md. Reads waveforms, StationXML and a catalogue in
+Method: pressure/docs/local_p_method.md of the ComPy repository. Reads waveforms, StationXML and a catalogue in
 place and writes only into a fresh results directory. It never applies a gain,
 assigns a score or updates a master. Steady-state (Deng Eq. 5) windows give
 conditional gain candidates; pre-multiple windows (p = rho c0 v / eta, time
-gated) are diagnostics only. Every rejected event keeps its reason.
+gated) are diagnostics only. Every rejected candidate keeps its reason;
+catalogue rows dropped before ranking are counted by reason in the summary.
 """
 
 import argparse
@@ -33,7 +35,7 @@ from scipy.signal.windows import tukey  # noqa: E402
 
 from compy_pressure import local_p_physics as lp  # noqa: E402
 from compy_pressure.archive import WaveformFile  # noqa: E402
-from compy_pressure.common import PROJECT_DIRECTORY  # noqa: E402
+from compy_pressure.common import protected_input_folders  # noqa: E402
 from compy_pressure.local_p_io import local_p_output  # noqa: E402
 from compy_pressure.ppsd import atomic_json, response_handling  # noqa: E402
 from compy_pressure.rayleigh_calibration import (  # noqa: E402
@@ -98,13 +100,10 @@ DEFAULTS = {
     "screening_hours_m55": 1.0,
     "event_plots": 6,
 }
-PROTECTED_DEFAULTS = (
-    Path.home() / "Desktop/ComPy/data",
-    Path.home() / "Projects/pressure-qc/exports",
-    Path.home() / "Projects/pressure-qc/results",
-    PROJECT_DIRECTORY / "exports",
-)
 VERTICAL_UNITS = {"M/S"}
+# Mean resultant length of the valid-bin phases below which a band's polarity
+# is indeterminate (0.5: phases spread over more than about 220 degrees).
+MIN_PHASE_RESULTANT = 0.5
 
 
 class EventRejected(Exception):
@@ -638,6 +637,8 @@ def analyse_event(
     for lo, hi in options["bands_hz"]:
         sel = valid & (f >= lo) & (f < hi)
         count = int(sel.sum())
+        # Band width in resolution cells; it does not count the valid bins,
+        # which may cover much less than one cell (method note, step 7).
         independent = (hi - lo) / (2 * half_bandwidth)
         item = {
             "band_hz": [lo, hi],
@@ -653,6 +654,9 @@ def analyse_event(
                     "gain_model_low": float(np.median(g_nc[sel] * low[sel])),
                     "gain_model_high": float(np.median(g_nc[sel] * high[sel])),
                     "phase_deg": lp.circular_mean_deg(phase[sel]),
+                    "phase_resultant": float(
+                        np.abs(np.mean(np.exp(1j * np.deg2rad(phase[sel]))))
+                    ),
                     "coherence_median": float(np.median(signal["coherence"][sel])),
                     "snr_pressure_median": float(np.median(snr_p[sel])),
                     "snr_vertical_median": float(np.median(snr_v[sel])),
@@ -663,6 +667,9 @@ def analyse_event(
                     [item["phase_deg"]], options["polarity_tolerance_deg"]
                 )[0]
             )
+            # Phases spread round the circle have no mean direction to classify.
+            if item["phase_resultant"] < MIN_PHASE_RESULTANT:
+                item["polarity"] = 0
         bands.append(item)
     arrays = {
         "frequency_hz": f,
@@ -853,6 +860,26 @@ def screened(event_time, screening, options):
     return None
 
 
+# Two catalogues may list one earthquake with different ids and origins.
+SAME_EVENT_SECONDS = 5.0
+SAME_EVENT_KM = 50.0
+
+
+def same_event(item, event):
+    """True if a screening item is the event itself (same id or same origin)."""
+    if item["id"] == event["id"]:
+        return True
+    if abs(item["time"] - event["time"]) > SAME_EVENT_SECONDS:
+        return False
+    try:
+        distance_m = gps2dist_azimuth(
+            item["latitude"], item["longitude"], event["latitude"], event["longitude"]
+        )[0]
+    except (KeyError, TypeError):
+        return False
+    return distance_m / 1000 <= SAME_EVENT_KM
+
+
 def overlapping_event(event, catalog, model, latitude, longitude, start, end):
     """Another catalogue event that overlaps this event's window, or None."""
     for other in catalog:
@@ -885,11 +912,19 @@ def process_event(event, ctx):
         "q_source": f"TauP {o['taup_model']} first P ray parameter",
     }
     ctx.current.update(record)
+    depth = ctx.depth
+    if getattr(ctx, "depth_from_epoch", False):
+        # Deployments of one station code can sit at different depths.
+        depth = water_depth(v_epoch)
+        if not depth:
+            raise EventRejected("no_water_depth_for_epoch")
     if geometry.distance_km > o["max_distance_km"]:
         raise EventRejected("beyond_max_distance")
     if geometry.hypocentral_km < o["min_hypocentral_km"]:
         raise EventRejected("too_close_for_plane_wave")
-    screening_hit = screened(event["time"], ctx.screening, o)
+    # The event's own entry in the screening list must not screen it out.
+    others = [item for item in ctx.screening if not same_event(item, event)]
+    screening_hit = screened(event["time"], others, o)
     if screening_hit:
         raise EventRejected("screening_catalogue_event", screening_hit)
     rate = ctx.rate
@@ -991,7 +1026,7 @@ def process_event(event, ctx):
         raise EventRejected("pressure_vertical_onset_mismatch", f"{delta:+.3f} s")
     onset_time = seg_start + on_v / rate
     regime, length, tau_min, tau_max = choose_window(
-        geometry, float(onset_time - t_pred), ctx.depth, o
+        geometry, float(onset_time - t_pred), depth, o
     )
     length = quantize(length, 1 / rate)
     n = int(round(length * rate))
@@ -1022,6 +1057,8 @@ def process_event(event, ctx):
             "noise_start_utc": str(seg_start + n0 / rate),
             "noise_end_utc": str(seg_start + (n0 + n) / rate),
             "earliest_predicted_p_utc": str(t_pred - search),
+            # Always true: noise_window_start ends the window at or before
+            # earliest P. Kept as a post-condition for the file format.
             "noise_guard_passed": n0 + n <= earliest_p,
             "round_trip_min_s": round(tau_min, 4),
             "round_trip_max_s": round(tau_max, 4),
@@ -1037,10 +1074,21 @@ def process_event(event, ctx):
         rate,
         ctx.responses_for(p_epoch, v_epoch),
         regime,
-        ctx.depth,
+        depth,
         geometry.eta,
         o,
     )
+    # An onset offset dt turns a band's mean phase by 360 f dt; beyond the
+    # polarity tolerance a delay cannot be told from a sign flip.
+    f = arrays["frequency_hz"]
+    for b in bands:
+        if "polarity" not in b:
+            continue
+        sel = arrays["valid"] & (f >= b["band_hz"][0]) & (f < b["band_hz"][1])
+        turn = 360.0 * float(np.mean(f[sel])) * abs(delta)
+        if turn > o["polarity_tolerance_deg"]:
+            b["polarity"] = 0
+            b["polarity_timing_limited"] = True
     ctx.current.update(diagnostics)
     ctx.current["bands"] = bands
     # Same string form as the master's channel_start_time / channel_end_time.
@@ -1316,10 +1364,16 @@ def run_station(
     start=None,
     end=None,
     options=None,
-    protected=PROTECTED_DEFAULTS,
+    protected=None,
 ):
-    """Run the local P check of one station and write its results."""
+    """Run the local P check of one station and write its results.
+
+    ``protected`` lists the folders that must not receive the output; the
+    default is ``compy_pressure.common.protected_input_folders()``.
+    """
     o = {**DEFAULTS, **(options or {})}
+    if protected is None:
+        protected = protected_input_folders()
     out = assert_fresh_output(results_dir, protected)
     out.mkdir(parents=True, exist_ok=True)
     started = datetime.now(UTC).isoformat()
@@ -1340,7 +1394,7 @@ def run_station(
         "code": git_state(),
         "options": o,
         "inputs": before,
-        "method_note": "docs/local_p_method.md",
+        "method_note": "pressure/docs/local_p_method.md",
     }
     events_out, spectra, plots = [], {}, []
     regime_counts = {}
@@ -1377,6 +1431,7 @@ def run_station(
                 [rate] + [float(e.channel.sample_rate) for e in p_epochs + v_epochs]
             ),
             depth=float(depth),
+            depth_from_epoch=not water_depth_m,
             responses_for=responses_for,
             current={},
         )
@@ -1387,16 +1442,35 @@ def run_station(
         start = max(first, UTCDateTime(start)) if start else first
         end = min(last, UTCDateTime(end)) if end else last
         candidates = []
+        excluded = {
+            "outside_coverage": 0,
+            "not_earthquake": 0,
+            "no_magnitude": 0,
+            "beyond_max_distance": 0,
+        }
         for event in catalog_events_all:
             if not start <= event["time"] < end - 600:
+                excluded["outside_coverage"] += 1
                 continue
             if event["type"] and event["type"] != "earthquake":
+                excluded["not_earthquake"] += 1
                 continue
-            distance = (
-                gps2dist_azimuth(event["latitude"], event["longitude"], lat, lon)[0]
-                / 1000
-            )
-            if distance > o["max_distance_km"] or event["magnitude"] is None:
+            if event["magnitude"] is None:
+                excluded["no_magnitude"] += 1
+                continue
+            # Distance from the deployment that recorded the event; a station
+            # code may have several positions.
+            try:
+                here = epoch_for(v_epochs, event["time"], event["time"] + 600).station
+                ev_lat, ev_lon = here.latitude, here.longitude
+            except EventRejected:
+                ev_lat, ev_lon = lat, lon
+            distance_m = gps2dist_azimuth(
+                event["latitude"], event["longitude"], ev_lat, ev_lon
+            )[0]
+            distance = distance_m / 1000
+            if distance > o["max_distance_km"]:
+                excluded["beyond_max_distance"] += 1
                 continue
             # Deterministic priority: magnitude corrected for geometrical spreading.
             score = event["magnitude"] - 1.5 * np.log10(max(distance, 10.0) / 10.0)
@@ -1407,6 +1481,15 @@ def run_station(
                 "station": {"latitude": lat, "longitude": lon},
                 "water_depth_m": float(depth),
                 "water_depth_source": source,
+                # Without an explicit depth each event uses its own epoch's depth.
+                "vertical_epoch_water_depths_m": [
+                    [
+                        str(e.channel.start_date or ""),
+                        str(e.channel.end_date or ""),
+                        float(depth) if water_depth_m else water_depth(e),
+                    ]
+                    for e in v_epochs
+                ],
                 "analysis_rate_hz": rate,
                 "native_rates_hz": rates,
                 "eta_min_p": lp.eta_min_for_p(o["sound_speed"], o["p_velocity_min"]),
@@ -1416,7 +1499,9 @@ def run_station(
                 "round_trip_vertical_s": lp.round_trip_time(depth),
                 "coverage_utc": [str(start), str(end)],
                 "catalogue_events": len(catalog_events_all),
+                # Survivors of all four filters, whose drops are counted below.
                 "candidates_within_distance": len(candidates),
+                "catalogue_excluded_counts": excluded,
                 "candidates_processed": min(len(candidates), o["max_events"]),
             }
         )
@@ -1563,7 +1648,8 @@ def run_station(
         after = {str(p): {**file_state(p), "sha256": sha256(p)} for p in inputs}
         summary["inputs_unchanged"] = after == before
         summary["finished_utc"] = datetime.now(UTC).isoformat()
-        summary["events_file"] = str(out / "events.csv")
+        # events.csv is written only when there is at least one event row.
+        summary["events_file"] = str(out / "events.csv") if rows else None
         atomic_json(out / "summary.json", json.loads(json.dumps(summary, default=str)))
         if not summary["inputs_unchanged"]:
             raise RuntimeError("Protected input changed during the run")

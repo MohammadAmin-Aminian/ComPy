@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Errors of a stacked compliance estimate, measured from its own windows.
 
 A compliance curve is a ratio of spectra stacked over thousands of windows.

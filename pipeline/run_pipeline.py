@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Run A → B → D → C → E → figures → report, with logs and a run manifest.
 
 Set COMPY_RUN_DIR and COMPY_PIPELINE_CONFIG as in pipeline/README.md.

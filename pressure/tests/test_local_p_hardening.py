@@ -137,7 +137,9 @@ def test_fingerprint_tracks_root_added_and_modified_waveforms(tmp_path, monkeypa
     assert campaign.fingerprint({**row, "waveform_dir": str(relocated)}, {}) != changed
 
 
-def test_fresh_files_protect_sidecars_and_raw_roots(tmp_path):
+def test_fresh_files_protect_sidecars_and_raw_roots(tmp_path, monkeypatch):
+    raw = tmp_path / "raw"
+    monkeypatch.setenv("COMPY_PRESSURE_DATA_DIR", str(raw))
     good = tmp_path / "results/LOCAL_P/catalogs/catalog.csv"
     assert fresh_file(good) == good
     good.parent.mkdir(parents=True)
@@ -145,7 +147,7 @@ def test_fresh_files_protect_sidecars_and_raw_roots(tmp_path):
     with pytest.raises(FileExistsError):
         fresh_file(good)
     with pytest.raises(ValueError):
-        local_p_output(Path.home() / "Desktop/ComPy/data/results/LOCAL_P/unsafe")
+        local_p_output(raw / "results/LOCAL_P/unsafe")
     with pytest.raises(ValueError):
         local_p_output(tmp_path / "results/LOCAL_P/../../wrong")
 
@@ -284,3 +286,8 @@ def test_drift_fit_refuses_degenerate_inliers():
     t = UTCDateTime("2020-01-01")
     with pytest.raises(ValueError, match="distinct"):
         fit([t, t + 86400, t + 172800], [0.0, 5.0, 0.0], t, -1.0)
+    # Theil-Sen slope -5.15 s/day, intercept 14.15 s: only the first two
+    # events (both on day 1) lie within 1 s, so two inliers share one time.
+    days = [1, 1, 1, 3, 3]
+    with pytest.raises(ValueError, match="distinct"):
+        fit([t + d * 86400 for d in days], [9.8, 9.0, 6.6, 1.8, -6.0], t, 1.0)

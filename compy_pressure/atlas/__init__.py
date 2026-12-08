@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Global seafloor pressure-noise atlas (ComPy 1.3.2).
 
 From an SDS archive and StationXML to station-balanced noise models of seafloor

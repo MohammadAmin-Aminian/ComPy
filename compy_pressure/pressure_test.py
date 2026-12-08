@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Descriptive pressure comparisons with Webb (1998, ≤0.2 Hz) and Brown (≥0.2 Hz)."""
 
 import argparse

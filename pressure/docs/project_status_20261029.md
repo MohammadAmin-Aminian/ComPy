@@ -1,7 +1,7 @@
 # Project status, 29 October 2026
 
 Start here next session, together with
-[`integration/README.md`](https://github.com/MohammadAmin-Aminian/bruit-fm/blob/v1.3.0/integration/README.md).
+`integration/README.md`.
 
 **30 October.** PressureQC 1.3.0 is the last release: the owner moved
 everything into ComPy (PR #10), and this repository is kept as a

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Stage C: compliance function of one station for each DPG gain (ComPy 1.2.2).
 
 Method (Aminian et al. 2025, section 4.2, with the 2.2 stacked estimator):
@@ -15,11 +16,15 @@ Method (Aminian et al. 2025, section 4.2, with the 2.2 stacked estimator):
     Bendat & Piersol uncertainty, phase, per-window mean and scatter.
   * Monthly stacks with the same band and threshold test temporal stability.
   * Covariance of the stack from its own windows (compy.inversion.errors:
-    bootstrap over windows, slow level and tilt from 30-day blocks), saved with
-    the result as cov_rel for the inversion (ComPy 1.3).
+    bootstrap over windows, slow level and tilt from the longest of 30-, 5- or
+    1-day blocks that gives at least six blocks, none for records too short;
+    cov_block_days saves which), saved with the result as cov_rel for the
+    inversion (ComPy 1.3).
 
 Gains: 'pressure' from config.PRESSURE_GAINS; 'compy' from
 work/<STA>/calibration/compy_gain.json (Stage D). Missing gains are skipped.
+With --end, 'compy' is the median of the calibration events before the end if
+there are at least three, and is left out otherwise (summary: epoch_gain).
 """
 
 import argparse
@@ -54,7 +59,8 @@ INITIAL_BAND_LOW = 0.007
 INITIAL_BAND_HIGH_FRACTION = 0.8
 #: Upper end of the band search as a fraction of f_c = sqrt(g / 2 pi H) (ComPy 1.3.2).
 #: 0.8 f_c is kH = 4.0 in deep water, where the pressure of the archive's 379 gauges
-#: is 20 dB below its infragravity plateau (kH = 4.27, interquartile 4.07-4.33), and
+#: is 20 dB below its infragravity plateau (kH = 4.27, interquartile 4.07-4.33; 4.4 in
+#: the later native-rate build of 381 gauges), and
 #: the limit the inversion already applied (``auto.compliance_data``). Above it the
 #: coherence of the whole archive falls from 0.95 to 0.76 (0.8-0.9 f_c) and 0.45
 #: (0.9-1.0 f_c), and the compliance bends away from the lower bins. Papers use
@@ -78,6 +84,8 @@ GATE = getattr(config, "COMPLIANCE_GATE", "inclusive")
 SAVE_WINDOW_LEVELS = getattr(config, "SAVE_WINDOW_LEVELS", True)
 #: Gain label whose levels are saved, in this order of preference.
 LEVEL_LABELS = ("compy", "pressure", "nominal")
+#: Calibration events needed before ``--end`` for an epoch 'compy' gain (stage D's minimum).
+EPOCH_MIN_EVENTS = 3
 
 
 def gains_for(station):
@@ -99,8 +107,8 @@ def gains_for(station):
         if not info.get("error") and info.get("gain"):
             gains["compy"] = float(info["gain"])
     if not gains:
-        # No calibration: nominal response (g = 1), flagged; stage E samples
-        # the gain over a wide range (e_invert.GAIN_BOUNDS["nominal"]).
+        # No calibration: nominal response (g = 1), flagged; stage E gives the
+        # gain a Gaussian prior of 20 % (compy.inversion.auto.GAIN_SIGMA["nominal"]).
         gains["nominal"] = 1.0
     return gains
 
@@ -153,6 +161,7 @@ def run_gain(windows, depth, gain, fc):
     """Threshold choice, coherence band and final stacked estimate."""
     initial = (INITIAL_BAND_LOW, INITIAL_BAND_HIGH_FRACTION * fc)
     attempts = {}
+    best = None
     for threshold in THRESHOLDS:
         criteria = SelectionCriteria(
             threshold, (10.0, 50.0), (-170.0, -150.0), f"gji2025_{threshold}"
@@ -178,6 +187,10 @@ def run_gain(windows, depth, gain, fc):
         attempts[threshold] = {"n_windows": final.n_windows, "band": band}
         if final.n_windows >= MIN_WINDOWS or threshold == THRESHOLDS[-1]:
             return final, threshold, attempts
+        best = (final, threshold)
+    if best is not None:
+        # A lower threshold failed: keep the earlier valid stack (best attempt).
+        return best[0], best[1], attempts
     return None, None, attempts
 
 
@@ -266,6 +279,8 @@ def response_check(result, stages, calibration_band=(0.02, 0.06)):
     from compy.response_check import _pole_hz, compliance_bias, fit_leak_factor
 
     in_band = (result.freqs >= result.band[0]) & (result.freqs <= result.band[1])
+    # A bin no window kept (NaN compliance) has no phase; its 0 would bias k.
+    in_band &= np.isfinite(getattr(result, "compliance", np.zeros_like(result.freqs)))
     poles = [_pole_hz(p, rad) for _, ps, rad in stages for p in ps if abs(p) > 0]
     if not poles or in_band.sum() < 3:
         return None
@@ -324,16 +339,29 @@ def main():
         # and the ComPy gain as the median of per-event gains in that epoch.
         end = UTCDateTime(args.end)
         windows = [w for w in windows if w[0].stats.endtime <= end]
-        cal = json.loads(
-            (WORK / station / "calibration" / "compy_gain.json").read_text()
-        )
-        before = [
-            g
-            for t, g in zip(cal["events_used"], cal["event_gains"])
-            if UTCDateTime(t) < end
-        ]
-        if before:
+        path = WORK / station / "calibration" / "compy_gain.json"
+        cal = json.loads(path.read_text()) if path.exists() else {}
+        before = []
+        if not cal.get("error"):
+            before = [
+                g
+                for t, g in zip(cal.get("events_used", []), cal.get("event_gains", []))
+                if UTCDateTime(t) < end
+            ]
+        # Stage D's minimum of three events; otherwise the whole-record gain would
+        # come (partly) from the excluded epoch, so the 'compy' label is dropped.
+        if len(before) >= EPOCH_MIN_EVENTS:
             gains["compy"] = float(np.median(before))
+            source = "epoch median"
+        elif "compy" in gains:
+            del gains["compy"]
+            gains = gains or {"nominal": 1.0}
+            source = "dropped"
+            print(f"{station}: {len(before)} calibration events before {args.end} "
+                  f"(< {EPOCH_MIN_EVENTS}); 'compy' gain dropped for the epoch", flush=True)  # fmt: skip
+        else:
+            source = None
+        epoch_gain = {"events_before_end": len(before), "compy_source": source}
         out = out / "epoch"
     out.mkdir(parents=True, exist_ok=True)
     summary = {"station": station, "depth_m": depth, "f_c_hz": fc,
@@ -341,6 +369,8 @@ def main():
                "window_s": WINDOW_S, "nseg": NSEG, "gains": gains, "gate": GATE,
                "paper_table1": PAPER_TABLE1.get(station), "results": {},
                "epoch_end": args.end}  # fmt: skip
+    if args.end:
+        summary["epoch_gain"] = epoch_gain
     for label, gain in gains.items():
         result, threshold, attempts = run_gain(windows, depth, gain, fc)
         entry = {"gain": gain, "attempts": {str(k): v for k, v in attempts.items()}}
@@ -348,14 +378,16 @@ def main():
             summary["results"][label] = entry
             continue
         in_band = (result.freqs >= result.band[0]) & (result.freqs <= result.band[1])
+        # A bin no window kept (NaN compliance, exclusive gate) has no measurement.
+        measured = in_band & np.isfinite(result.compliance)
         entry.update({
             "threshold": threshold, "band_hz": result.band,
             "n_windows": result.n_windows, "n_averages": result.n_averages,
             "rejected": result.rejected,
-            "median_coherence_in_band": float(np.median(result.coherence[in_band])),
-            "median_phase_deg_in_band": float(np.median(np.abs(result.phase_deg[in_band]))),
+            "median_coherence_in_band": float(np.median(result.coherence[measured])),
+            "median_phase_deg_in_band": float(np.median(np.abs(result.phase_deg[measured]))),
             "median_relative_uncertainty": float(np.median(
-                result.uncertainty[in_band] / result.compliance[in_band])),
+                result.uncertainty[measured] / result.compliance[measured])),
             "monthly": monthly(windows, result, depth, gain),
             "response_check": response_check(
                 result, stages, getattr(config, "CALIBRATION_BAND", (0.02, 0.06))),

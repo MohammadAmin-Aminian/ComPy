@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Validated numerical primitives shared by ComPy's public modules.
 
 All physical quantities use SI units. Coherence arguments are explicitly
@@ -24,7 +25,9 @@ FREE_AIR_GRADIENT = 3.07e-6
 
 #: Equivalent number of independent averages contributed by each Hann window
 #: at 50 % overlap, relative to non-overlapping segments (Welch 1967, eq. 17
-#: with c(0.5) = 0.167): 1 / (1 + 2 c²) = 0.947.
+#: with c(0.5) = 0.167): 1 / (1 + 2 c²) = 0.947. This is the limit for many
+#: segments; K segments give K / (1 + 2 c² (K-1)/K) exactly, so K times this
+#: factor is low by 5.3 % for K = 1 and 1.3 % for K = 4 (errors too large, safe).
 HANN_HALF_OVERLAP_DOF = 1 / (1 + 2 * 0.167**2)
 
 
@@ -129,6 +132,12 @@ def sliding_window(a, ws, ss=None, hann=True):
 def welch_averages(n_samples, nseg):
     """Effective independent averages of a 50 %-overlap Hann Welch estimate.
 
+    Uses Welch's large-K limit. The exact count for K segments is
+    K / (1 + 2 c² (K-1)/K), so the result is low by 5.3 % for one segment,
+    2.6 % for two and 1.3 % for four (a 35-minute window at 1.25 Hz with
+    1024-sample segments). A Bendat-Piersol error from it is then 2.8 %,
+    1.4 % and 0.7 % too large: on the safe side.
+
     Args:
         n_samples (int): Samples in the record.
         nseg (int): Samples per Welch segment.
@@ -197,12 +206,18 @@ def legacy_wave_attraction_correction(freq, depth, coherence=1.0):
     omega**2/(omega**2 + 2g/R) was applied, so it entered multiplied by
     omega**2 and was effectively dropped. Version 1.2.0 adds it in
     acceleration/pressure units. The difference is largest at low frequency
-    (tens of per cent near 7 mHz at 3 km water depth). Add the returned value
-    to a pre-1.2.0 normalized compliance to obtain the 1.2.0 estimator; pass the
-    amplitude coherence used in that estimate (scalar or per frequency).
+    (tens of per cent near 7 mHz at 3 km water depth). Pass the amplitude
+    coherence used in that estimate (scalar or per frequency).
 
-    The 2.0 estimator still multiplied the wave-attraction term by the
-    coherence (fixed in 2.2, docs/AUDIT_2026-10.md D1). To reach the 2.2
+    The released versions before 1.2.0 also wrote the free-air constant 2g/R
+    as ``3.07 * 10e-6`` (3.07e-5, ten times too large), which the returned
+    value does not undo. To obtain the 1.2.0 estimator, first multiply the
+    old compliance by ``(omega**2 + 3.07e-5) / (omega**2 + 3.07e-6)``, then
+    add the returned value. Adding the returned value alone leaves the result
+    low by up to about 2.7 % at 5 mHz, 1.4 % at 7 mHz and 0.7 % at 10 mHz.
+
+    The 1.2.0 estimator still multiplied the wave-attraction term by the
+    coherence (fixed in 1.2.2, docs/AUDIT_2026-10.md D1). To reach the 1.2.2
     estimator, also add ``k (1 - coherence) a_w/p / (omega**2 + 2g/R)`` with
     a_w/p the first output of ``compy.gravitational_attraction``.
     """

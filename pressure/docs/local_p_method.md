@@ -139,9 +139,11 @@ not local P.
 
 ## 4. Estimator
 
-1. **Events.** Catalogue events (provenance, location/depth errors kept) with
-   epicentral distance ≤ 300 km, hypocentral distance ≥ 10 km, inside both
-   channel epochs and waveform coverage. TauP `iasp91` predicts first P, first S
+1. **Events.** Catalogue events (provenance, location/depth errors kept) of
+   type earthquake (or no type) with a magnitude, epicentral distance ≤ 300 km,
+   hypocentral distance ≥ 10 km, inside both channel epochs and waveform
+   coverage. Rows dropped before ranking are counted by reason in the summary
+   (`catalogue_excluded_counts`). TauP `iasp91` predicts first P, first S
    and the P ray parameter (receiver at the seafloor). Candidates are ranked
    deterministically by magnitude and distance; the number processed is capped.
 2. **Onsets.** An AIC onset (Maeda 1985) is measured independently on the
@@ -151,7 +153,8 @@ not local P.
    unless a lag is explicitly estimated (`--timing-lag-search S`): a coarse lag
    maximizing the 0.5–2 Hz envelope correlation within ±S, refined by the
    onset difference (≤ 3 s) and rounded to a sample. A sign flip does not move
-   an onset, so polarity remains testable; the phase slope (timing) does not.
+   an onset, so polarity remains testable in the bands where the remaining
+   onset difference is small enough (step 6); the phase slope (timing) does not.
    A third mode predicts the lag from a fitted logger clock-drift line and
    refines it the same way. The mode per channel is a recorded decision
    based on timing evidence only (`docs/local_p_timing.json`).
@@ -162,7 +165,9 @@ not local P.
    V2 takes the earlier of these endpoints, rounded down on the working grid.
    If necessary it moves the noise window earlier; it never moves the signal
    window or relaxes a threshold. Insufficient padding is rejected. Event
-   records save noise start/end, earliest predicted P and the guard result.
+   records save noise start/end and earliest predicted P. The guard holds by
+   construction, so the saved `noise_guard_passed` flag is always true: a
+   post-condition, not a test.
    Events with another catalogue P arrival in the expanded noise/signal span
    are rejected. V1 documented this guard but omitted its enforcement; v1
    outputs remain archived and explicitly marked legacy/unverified on export.
@@ -185,6 +190,12 @@ not local P.
    signal/noise power ratios ≥ 10; `|R(f)|/|S| ≥ 0.1` on both responses;
    `f ≤ 0.8·Nyquist`; `f ≥ 2W` (`W = NW/T`); at least 2W inside the flat part of
    the passband weight. Polarity is classified from `arg(S_obs,v/S_pred,v)`.
+   A delay Δt turns this phase by `360°·f·Δt`, so a band is left
+   indeterminate (0) when the measured onset difference alone would turn its
+   mean phase by more than the 45° tolerance (`360°·f̄·|Δt| > 45°`, f̄ the mean
+   valid-bin frequency). An accepted 0.1 s difference leaves only bands below
+   about 1.25 Hz. A band is also indeterminate when its valid-bin phases have
+   no clear mean direction (mean resultant length below 0.5).
    Model ranges from depth ± 5%, η ∈ [η_min, 1], c₀ ∈ [1450, 1540] m/s and
    ρ ∈ [1020, 1050] kg/m³ scale the gain into a sensitivity interval per bin.
 7. **Bands.** Octave bands 0.5–1, 1–2, 2–4, 4–8 and 8–16 Hz. Per event and
@@ -192,6 +203,11 @@ not local P.
    and spread over events. No single scalar is forced: a scalar summary is
    given only when band medians agree within their event spread, otherwise the
    result is reported as frequency dependent.
+   Limit: besides the 3 bins, a band only needs width ≥ W. The bins lie on a
+   grid padded at least 4×, so one resolution cell 2W holds 20–40 bins; three
+   valid bins can be far less than one independent estimate, and a band value
+   near a band edge is then not independent of the neighbouring band. Neither
+   check counts the valid bins in units of 2W.
 8. **Station outcome** (scientific, never a score):
    `conditional_gain_candidate` (regime A, ≥ 3 events in a band);
    `diagnostic_only` (regime B results, or regime A with < 3 events);

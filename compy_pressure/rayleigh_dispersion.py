@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Validated tabulated dispersion or explicit layered-model disba generation."""
 
 import hashlib
@@ -53,7 +54,8 @@ def dispersion_from_layers(path, band):
         from disba import GroupDispersion, PhaseDispersion
     except ImportError as exc:
         raise ImportError(
-            "Layer-model option requires installation of .[dispersion]"
+            "The layer-model option needs disba, a required dependency of ComPy, "
+            "and it failed to import: reinstall ComPy"
         ) from exc
     fmin, fmax = min(0.02, band[0]), max(0.1, band[1])
     periods = np.geomspace(1 / fmax, 1 / fmin, 160)

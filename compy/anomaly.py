@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Automatic detection of anomalies and unexpected correlations in OBS products.
 
 The detectors work on what stage C archives (``compy.results``): per-window
@@ -32,6 +33,7 @@ from __future__ import annotations
 
 import csv
 import math
+import warnings
 from dataclasses import asdict, dataclass, field
 
 import numpy as np
@@ -132,9 +134,11 @@ def to_markdown(anomalies, max_rows=None):
     ]
     for r in rows:
         effect = "–" if r["effect_pct"] is None else f"{r['effect_pct']:+.2f}"
+        # An unescaped "|" (as in |Z/P|) would end the table cell.
+        summary = str(r["summary"]).replace("|", "\\|")
         lines.append(
             f"| {r['rank']} | {r['station']} | {r['category']} | {r['kind']} | "
-            f"{r['summary']} | {r['significance']:.1f} | {effect} | {r['score']:.1f} |"
+            f"{summary} | {r['significance']:.1f} | {effect} | {r['score']:.1f} |"
         )
     return "\n".join(lines)
 
@@ -186,7 +190,11 @@ def lag1_autocorrelation(x):
 # --------------------------------------------------------------------------
 @dataclass
 class Changepoint:
-    """A shift in the median of a series."""
+    """A shift in the median of a series.
+
+    ``index`` is the position in the input arrays of the first sample after
+    the shift; ``time`` is its time.
+    """
 
     index: int
     time: float
@@ -236,6 +244,8 @@ def changepoints(t, x, *, min_size=50, max_changes=6, threshold=5.0):
     ok = np.isfinite(t) & np.isfinite(x)
     t, x = t[ok], x[ok]
     order = np.argsort(t)
+    # Changepoint.index refers to the caller's arrays, not to the finite subset.
+    source = np.flatnonzero(ok)[order]
     t, x = t[order], x[order]
     if len(x) < 2 * min_size:
         return []
@@ -275,7 +285,7 @@ def changepoints(t, x, *, min_size=50, max_changes=6, threshold=5.0):
     for k, z in sorted(found):
         i = bounds.index(k)
         left, right = x[bounds[i - 1] : k], x[k : bounds[i + 1]]
-        out.append(Changepoint(index=int(order[k]), time=float(t[k]),
+        out.append(Changepoint(index=int(source[k]), time=float(t[k]),
                                shift=float(np.median(right) - np.median(left)),
                                before=float(np.median(left)), after=float(np.median(right)),
                                significance=float(min(z, 10.0)),
@@ -739,7 +749,11 @@ def scan_phase(s):
             "the Z or P response (or polarity) is not the one removed; |compliance| is unreliable",
             10.0, float("nan"), evidence={"residual_deg": res.round(1).tolist(), "label": s.label}))  # fmt: skip
         return out, m
-    n_avg = float(s.summary.get("results", {}).get(s.label, {}).get("n_averages", 1e4))
+    n_avg = s.summary.get("results", {}).get(s.label, {}).get("n_averages")
+    # Without the stage C count, 1e4 averages are assumed: the phase error is
+    # then mostly the floor and the significance may be too high; flagged below.
+    n_assumed = n_avg is None
+    n_avg = 1e4 if n_assumed else float(n_avg)
     coh = np.clip(s.coherence[sel], 1e-3, 0.999)
     sigma_deg = np.degrees(np.sqrt(1 - coh**2) / (coh * np.sqrt(2 * n_avg)))
     sigma_deg = np.maximum(sigma_deg, 0.5)  # floor for systematics
@@ -768,6 +782,13 @@ def scan_phase(s):
                       "rms_constant": m["constant"]["rms_deg"], "rms_timing": m["timing"]["rms_deg"],
                       "rms_dpg": m["dpg_corner"]["rms_deg"], "rms_seismometer": m["seismometer_corner"]["rms_deg"],
                       "bias_range_band_bottom_pct": [float(lo), float(hi)]}))  # fmt: skip
+        if n_assumed:
+            note = "; n_averages unknown (1e4 assumed), significance may be too high"
+            out[-1].summary += note
+            out[-1].evidence["n_averages_assumed"] = True
+            warnings.warn(f"{s.station}: n_averages missing from the summary for {s.label!r}; "
+                          "phase_residual significance assumes 1e4 averages and may be too high",
+                          stacklevel=2)  # fmt: skip
     return out, m
 
 
@@ -919,10 +940,16 @@ def scan_monthly(s, *, min_windows=30):
     rho, p = stats.spearmanr(np.arange(len(keys)), mean_dev)
     info["trend"] = (float(rho), float(p))
     if p < 0.01:
-        slope = np.polyfit(np.arange(len(keys)), mean_dev, 1)[0]
+        # Calendar months: monthly_matrix drops months, so the index is not time.
+        try:
+            month = np.array([12 * int(k[:4]) + int(k[5:7]) for k in keys])
+            month -= month[0]
+        except (TypeError, ValueError):
+            month = np.arange(len(keys))
+        slope = np.polyfit(month, mean_dev, 1)[0]
         out.append(Anomaly(s.station, "temporal", "monthly_drift",
                            f"monthly compliance drifts {slope:+.2f} %/month (Spearman {rho:+.2f})",
-                           p_to_sigma(p), float(slope * len(keys)),
+                           p_to_sigma(p), float(slope * (month[-1] + 1)),
                            evidence={"spearman": float(rho), "p_value": float(p)}))  # fmt: skip
     # frequency dependence of the scatter: low/high band ratio
     spread = dev.std(axis=0)
@@ -1003,6 +1030,12 @@ def scan_station(s):
 def scan_network(stations, infos, *, n_permutations=500, seed=0, name="network"):
     """Cross-station detectors on the results of :func:`scan_station`.
 
+    The significance of ``synchronous_steps`` is a rough binomial score, not
+    a calibrated one: it takes a fixed chance of 30/400 that a station has a
+    step in the group's window (one step in a 400-day record) and does not
+    correct for the many windows scanned. With several steps per station or
+    shorter records it is too high; use it to rank, not as a p-value.
+
     Args:
         stations (dict): ``{code: StationProducts}``.
         infos (dict): ``{code: info}`` from :func:`scan_station`.
@@ -1021,8 +1054,9 @@ def scan_network(stations, infos, *, n_permutations=500, seed=0, name="network")
         rng = np.random.default_rng(seed)
         null = []
         for _ in range(n_permutations):
-            shuffled = {k: dict(zip(v.keys(), rng.permutation(list(v.values()))))
-                        for k, v in table.items()}  # fmt: skip
+            # Sorted stations: the null depends on the data and seed, not dict order.
+            shuffled = {k: dict(zip(table[k].keys(), rng.permutation(list(table[k].values()))))
+                        for k in sorted(table)}  # fmt: skip
             null.append(common_mode(shuffled)["network_mean_corr"])
         p = (1 + np.sum(np.array(null) >= cm["network_mean_corr"])) / (
             1 + n_permutations
@@ -1054,6 +1088,7 @@ def scan_network(stations, infos, *, n_permutations=500, seed=0, name="network")
                 f"|Z/P| steps at {len(codes)} stations within {(g[-1][0] - g[0][0]) / 86400:.0f} days "
                 f"({_iso(g[0][0])[:10]} – {_iso(g[-1][0])[:10]}: "
                 + ", ".join(f"{c} {e:+.1f} %" for (_, c, _), e in zip(g, effects)) + ")",
+                # Heuristic chance per station (see docstring), not calibrated.
                 p_to_sigma(stats.binom.sf(len(codes) - 1, len(infos), 30 / 400)), float(np.median(effects)),
                 _iso(g[0][0]), {"stations": codes}))  # fmt: skip
     bands = {"compliance band": None, "microseism band": (0.1, 0.3)}

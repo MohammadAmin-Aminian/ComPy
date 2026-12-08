@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Deep-crust synthetic compliance inversion following the compliance literature.
 
 Usage (repository root; about 25 minutes on two cores):

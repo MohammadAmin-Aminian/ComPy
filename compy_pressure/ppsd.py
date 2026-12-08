@@ -1,11 +1,15 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Calculate response-corrected PPSDs and update the master inventory exports."""
 
 import argparse
 import hashlib
 import json
 import math
+import os
+import sys
 import warnings
 from concurrent.futures import ProcessPoolExecutor
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -16,7 +20,7 @@ from obspy.core import Stats
 from obspy.signal import PPSD
 
 from compy_pressure.archive import discover_waveforms, read_window
-from compy_pressure.common import PROJECT_DIRECTORY
+from compy_pressure.common import DATA_DIR_VARIABLE, PROJECT_DIRECTORY, input_folder
 from compy_pressure.inventory import (
     EPOCH_COLUMNS,
     OUTPUT_DIRECTORY,
@@ -50,10 +54,53 @@ def response_handling(channel):
         raise ValueError("Expected raw digital counts at the response output")
     units = sensitivity.input_units.upper().replace(" ", "")
     if is_pressure_unit(units):
-        return "hydrophone", "Pa^2/Hz"
-    if units in {"M", "M/S", "M/S**2", "M/S^2", "M/S/S"}:
-        return None, "m^2/s^4/Hz"
-    raise ValueError(f"Unsupported response input units: {sensitivity.input_units}")
+        result = "hydrophone", "Pa^2/Hz"
+    elif units in {"M", "M/S", "M/S**2", "M/S^2", "M/S/S"}:
+        result = None, "m^2/s^4/Hz"
+    else:
+        raise ValueError(f"Unsupported response input units: {sensitivity.input_units}")
+    # PSD levels follow the stages, while some checks divide by the declared
+    # value; flag a disagreement beyond the 5 percent that evalresp tolerates.
+    ratio = stage_sensitivity_ratio(response)
+    if ratio is not None and abs(ratio - 1) > 0.05:
+        warnings.warn(
+            f"Channel {channel.code}: the response stages give {ratio:.4g} times "
+            f"the declared sensitivity at {sensitivity.frequency:g} Hz; "
+            "PSD levels follow the stages",
+            stacklevel=2,
+        )
+    return result
+
+
+@contextmanager
+def _quiet_c_stderr():
+    """evalresp prints FIR normalization notes from C; keep the warning the only message."""
+    sys.stderr.flush()
+    saved = os.dup(2)
+    try:
+        with open(os.devnull, "w") as null:
+            os.dup2(null.fileno(), 2)
+            yield
+    finally:
+        os.dup2(saved, 2)
+        os.close(saved)
+
+
+def stage_sensitivity_ratio(response):
+    """|Stage response| over |declared sensitivity| at its frequency, or None."""
+    sensitivity = response.instrument_sensitivity
+    frequency = sensitivity.frequency
+    if not frequency or not np.isfinite(frequency) or frequency <= 0:
+        return None
+    try:
+        with warnings.catch_warnings(), _quiet_c_stderr():
+            warnings.simplefilter("ignore")
+            value = response.get_evalresp_response_for_frequencies(
+                [frequency], output="DEF"
+            )[0]
+    except Exception:
+        return None
+    return float(abs(value) / abs(sensitivity.value))
 
 
 def select_epoch(row):
@@ -425,7 +472,9 @@ def run_processing(
 def main():
     """Command-line entry point."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--data-dir", type=Path, required=True)
+    parser.add_argument(
+        "--data-dir", type=Path, help=f"SDS waveform folder; else ${DATA_DIR_VARIABLE}"
+    )
     parser.add_argument("--master-dir", type=Path, default=OUTPUT_DIRECTORY)
     parser.add_argument("--results-dir", type=Path, default=RESULT_DIRECTORY)
     parser.add_argument("--seed-id", action="append", dest="seed_ids")
@@ -442,6 +491,12 @@ def main():
         "--rebuild", action="store_true", help="Recalculate saved results"
     )
     args = vars(parser.parse_args())
+    try:
+        args["data_dir"] = input_folder(
+            args["data_dir"], DATA_DIR_VARIABLE, "--data-dir"
+        )
+    except ValueError as error:
+        parser.error(str(error))
     data = args.pop("data_dir")
     master = args.pop("master_dir")
     results = args.pop("results_dir")

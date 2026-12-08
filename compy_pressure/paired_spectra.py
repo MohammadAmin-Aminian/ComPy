@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Synchronized pressure/upward-displacement spectra, coherence and admittance."""
 
 import argparse
@@ -12,7 +13,12 @@ from obspy import UTCDateTime, read_inventory
 from scipy.signal.windows import hann
 
 from compy_pressure.archive import discover_waveforms, read_window
-from compy_pressure.common import complete_samples, write_csv
+from compy_pressure.common import (
+    DATA_DIR_VARIABLE,
+    complete_samples,
+    input_folder,
+    write_csv,
+)
 from compy_pressure.inventory import (
     EPOCH_COLUMNS,
     OUTPUT_DIRECTORY,
@@ -299,6 +305,8 @@ def run_paired_spectra(
             "No tilt correction or event selection",
             "Sensor bands and depth unverified",
             "Segments may be correlated; no confidence interval or calibration score",
+            "Squared coherence is not bias-corrected: unrelated signals give about "
+            "1/N for N segments (see coherence_noise_95th_percentile)",
             "Timing/polarity follow metadata; no independent clock verification",
         ],
     }
@@ -372,8 +380,7 @@ def run_paired_spectra(
     if npts < 4 or not np.isclose(npts / rate, segment_seconds, rtol=0, atol=1e-8):
         raise ValueError("Segment duration must contain an integer number of samples")
     if records is None:
-        if data_dir is None:
-            data_dir = Path.home() / "Desktop/ComPy/data/Data"
+        data_dir = input_folder(data_dir, DATA_DIR_VARIABLE, "--data-dir (data_dir)")
         records = discover_waveforms(data_dir, {row.Seed_id, vrow.Seed_id})
     pr = [r for r in records if r.seed_id == row.Seed_id]
     vr = [r for r in records if r.seed_id == vrow.Seed_id]
@@ -526,6 +533,11 @@ def run_paired_spectra(
             "no_complete_pairs", "Fewer than two synchronized, nonflat segments"
         )
     pp, zz, zp, h, coherence, valid = averaged_products(powers_p, powers_z, cross)
+    # Squared coherence of N unrelated segments has mean 1/N and 95th percentile
+    # 1 - 0.05**(1/(N-1)); with few segments, pure noise looks coherent.
+    segments = len(powers_p)
+    summary["coherence_noise_mean"] = 1 / segments
+    summary["coherence_noise_95th_percentile"] = 1 - 0.05 ** (1 / (segments - 1))
     valid &= mask[band]
     f = f[band]
     if not valid.any():

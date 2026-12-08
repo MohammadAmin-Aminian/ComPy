@@ -205,7 +205,7 @@ def test_hierarchical_smoothing_weight_marginal():
     # One parameter in [-1, 1] with roughness theta**2 (k = 1) and alpha on
     # [0.5, 50]: the joint alpha**(k/2 - 1) exp(-alpha theta**2 / 2) has the
     # theta marginal integral alpha**(-1/2) exp(-alpha theta**2 / 2) dalpha.
-    from scipy.integrate import quad
+    from scipy.integrate import quad, trapezoid
 
     def target(x):
         return (0.0, float(x[0] ** 2), x) if abs(x[0]) <= 1 else None
@@ -216,8 +216,8 @@ def test_hierarchical_smoothing_weight_marginal():
     dens = np.array(
         [quad(lambda a: a**-0.5 * np.exp(-a * x * x / 2), 0.5, 50)[0] for x in t]
     )
-    dens /= np.trapezoid(dens, t)
-    expected = np.trapezoid(np.abs(t) * dens, t)
+    dens /= trapezoid(dens, t)
+    expected = trapezoid(np.abs(t) * dens, t)
     assert np.mean(np.abs(out["theta"][:, 0])) == pytest.approx(expected, rel=0.04)
     assert np.all((out["alpha"] >= 0.5) & (out["alpha"] <= 50))
 

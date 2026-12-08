@@ -133,4 +133,4 @@ Software verification: **130 tests passed**, Ruff check/format, Bash syntax and
 Git whitespace checks passed. The retained test warnings describe ObsPy's inability
 to map pressure units onto seismic motion units; response handling tests confirm
 pressure follows its declared pressure response without seismic differentiation.
-The pushed fixes also passed [GitHub Checks](https://github.com/MohammadAmin-Aminian/bruit-fm/actions/runs/37952188324).
+The pushed fixes also passed GitHub Checks.

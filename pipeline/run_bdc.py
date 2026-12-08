@@ -1,13 +1,15 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Run stages B (clean), D (calibrate) and C (compliance) per station as soon
 as stage A has finished that station, with at most --jobs stations at once.
 
 A station counts as finished in stage A when every expected 6-day chunk has
-written its QC file and no output of that station changed for SETTLE_S
-seconds. Logs go to logs/<stage>_<STA>.log; a station's chain stops at the
-first failing stage.
+written its QC file, marked complete, and no output of that station changed
+for SETTLE_S seconds. Logs go to logs/<stage>_<STA>.log; a station's chain
+stops at the first failing stage.
 """
 
 import argparse
+import json
 import os
 import subprocess
 import sys
@@ -44,8 +46,17 @@ def stage_a_done(station, chunks):
     if (WORK / station / "stageA.done").exists():  # written by a_fast.py
         return True
     qc = WORK / station / "qc"
+
+    def finished(path):
+        # A chunk that stopped part-way leaves "complete": false; files written
+        # before the key existed count as finished; one being written is not.
+        try:
+            return bool(json.loads(path.read_text()).get("complete", True))
+        except (OSError, ValueError):
+            return False
+
     if not all(
-        (qc / f"{station}.{d.year}.{d.julday:03d}.json").exists() for d in chunks
+        finished(qc / f"{station}.{d.year}.{d.julday:03d}.json") for d in chunks
     ):
         return False
     files = [
