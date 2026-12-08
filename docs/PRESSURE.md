@@ -110,8 +110,13 @@ Two examples run from Python:
 The method has five steps:
 
 - **Events.** Teleseisms at most 150 km deep from the catalogue, by magnitude
-  level, largest first. Smaller levels, down to Mw 6, are used only when too
-  few events are accepted.
+  level: Mw > 7, then Mw ≥ 6.5, then Mw ≥ 6. By default
+  (`event_sampling="all"`) every eligible event of every level is tried
+  (except one within 24 h of an event already tried), and
+  every accepted one enters the station median, so station gains include
+  Mw 6–7 events. With `event_sampling="bounded"` the lower levels are searched
+  only while fewer than `min_events` are accepted. `--no-magnitude-fallback`
+  keeps Mw > 7 only.
 - **Windows.** One window per event, centred on the Rayleigh-wave group
   arrival predicted by the dispersion file.
 - **Spectra.** The full responses are removed from the native-rate pressure
@@ -145,7 +150,10 @@ GeoJSON. It writes the same outputs as in 1.2.4:
 
 - `work/<STA>/calibration/compy_gain.json`: `gain`, `gain_std`,
   `event_gains`, `events_used`, `band_hz`, `depth_m`, or `error`;
-- `<STA>_compy_calibration.npz` and `.png`.
+- `<STA>_compy_calibration.npz` and `.png`. The figure title gives the
+  station gain (median of the event gains, as in `compy_gain.json`); the
+  dashed curve is the median event ratio scaled by its own fitted gain,
+  which can differ by about 1 %.
 
 Stages C and G are therefore unchanged; stage F's calibration figure accepts
 the new frequency grid. Three settings in `config.py`
@@ -172,7 +180,10 @@ in separate folders:
 The new gains are consistently 1.4–1.9 % higher. That is within the ±5 % gain
 prior of the inversion (stage E); RR52's published gain is 0.67. Fewer RR52
 events pass than in 1.2.4: the method refuses records whose sample grids do not
-line up (11 events) and tilt corrections beyond 10° (10 events). The likely cause is the Rayleigh phase
+line up (11 events) and tilt corrections beyond 10° (10 events). That run's
+check of the TiSKitPy projection also refused oblique tilts of about 6–10°;
+the check is now corrected, so some of those 10 events may pass on a rerun.
+The likely cause of the higher gains is the Rayleigh phase
 velocity behind the water-layer prediction: RR52's dispersion here, against
 the old module's own model. PressureQC's microseism method gave 0.702, 0.778 and
 1.159 for these gauges. These XE gauges are PressureQC's first Rayleigh-wave

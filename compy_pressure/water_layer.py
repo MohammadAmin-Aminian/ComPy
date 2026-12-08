@@ -19,9 +19,11 @@ The ratio is P/a = rho H tan(x)/x with x = 2 pi f H sqrt(1/alpha² - 1/c²)
 grows without bound, and so does its sensitivity to alpha, c and H.
 """
 
+import warnings
+
 import numpy as np
 
-GUARD = 0.9 * np.pi / 2  # rayleigh_calibration rejects bins at or beyond this x
+GUARD = 0.9 * np.pi / 2  # rayleigh_calibration refuses a band if any bin reaches this x
 
 
 def _x(f, phase_velocity, depth, sound_speed):
@@ -93,8 +95,9 @@ def gain_bias(f, phase_velocity, depth, *, model_density=1028.0, model_sound_spe
 
     The observed ratio is the true P/a (g = 1); the expected ratio uses the
     model water column and phase velocity. Bins past the guard are dropped
-    as in ``rayleigh_calibration``. A value of 1.02 means the calibration
-    reports a pressure multiplier 2 % too high.
+    here, but ``rayleigh_calibration`` refuses the whole band when any model
+    bin is past it and gives no gain; a warning says so. A value of 1.02
+    means the calibration reports a pressure multiplier 2 % too high.
     """
     c = np.broadcast_to(np.asarray(phase_velocity, float), np.shape(f))
     true_c = (
@@ -104,7 +107,14 @@ def gain_bias(f, phase_velocity, depth, *, model_density=1028.0, model_sound_spe
     )
     rho_t = model_density if true_density is None else true_density
     alpha_t = model_sound_speed if true_sound_speed is None else true_sound_speed
-    keep = usable(f, c, depth, model_sound_speed) & usable(f, true_c, depth, alpha_t)
+    keep = usable(f, c, depth, model_sound_speed)
+    if not keep.all():
+        warnings.warn(
+            "band reaches the resonance guard: rayleigh_calibration gives no gain "
+            "here; this bias is for the bins below the guard only",
+            stacklevel=2,
+        )
+    keep &= usable(f, true_c, depth, alpha_t)
     if keep.sum() < 3:
         raise ValueError("fewer than three bins below the resonance guard")
     observed = ratio(np.asarray(f)[keep], true_c[keep], depth, rho_t, alpha_t)

@@ -346,7 +346,8 @@ def plot_paper_comparison(summary, dispersion, destination, show=False):
                 color="black",
                 ls="--",
                 lw=2,
-                label="Corrected P/a ratio",
+                label="Corrected P/a ratio "
+                f"(gain of median ratio {fit['pressure_multiplier']:.2f})",
             )
         for i, ax in enumerate(axes):
             ax.set_xscale("log")
@@ -368,7 +369,10 @@ def plot_paper_comparison(summary, dispersion, destination, show=False):
         axes[1].set_ylabel("Spectral ratio / ρh")
         axes[1].set_xlabel("Frequency [Hz]")
         station = summary["station"].split(".")[-1]
-        gain_text = f"{fit['pressure_multiplier']:.2f}" if fit else "unresolved"
+        # The title shows the station gain (median of event gains), as written
+        # to the results; the dashed curve keeps the median-ratio fit.
+        station_gain = summary.get("median_pressure_multiplier")
+        gain_text = f"{station_gain:.2f}" if station_gain is not None else "unresolved"
         axes[1].set_title(f"Spectral Ratio [Gain factor of {station} is {gain_text}]")
         axes[1].legend(loc="upper right", fontsize=12)
         fig.text(
@@ -707,7 +711,10 @@ def clean_rotator_axis(stream):
     if len(vertical) != 1 or len(vertical[0]) != 32:
         raise ValueError("CleanRotator changed the synchronized basis shape")
     direction = np.asarray(vertical[0].data[:3], dtype=float)
-    if not np.isfinite(direction).all() or not np.isclose(np.linalg.norm(direction), 1):
+    # TiSKitPy's three rotated axes are not exactly orthogonal: the norm falls
+    # below 1 by up to about 1e-4 at its 10 degree limit, so allow 1e-3.
+    norm_error = abs(np.linalg.norm(direction) - 1)
+    if not np.isfinite(direction).all() or not norm_error < 1e-3:
         raise ValueError("Invalid CleanRotator projection")
     return (
         direction,
