@@ -1,5 +1,6 @@
 import hashlib
 import json
+import math
 
 import numpy as np
 import pytest
@@ -98,7 +99,19 @@ def test_real_coherent_contamination_can_pass_phase_while_biasing_amplitude():
         f, np.angle(contaminated, deg=True), np.ones_like(f), [0.03, 0.05], "nominal"
     )
     assert result["status"] == "consistent_with_prescribed"
-    assert abs(contaminated[0] / h_true[0]) == pytest.approx(1.1)
+    # A coherent 10 % term 30 degrees out of phase biases |H| by 8.8 % but
+    # shifts the phase by only atan2(0.1 sin 30, 1 + 0.1 cos 30) = 2.64 degrees.
+    shifted = h_true + 0.1 * h_true * np.exp(1j * np.radians(30))
+    result = phase_band(
+        f, np.angle(shifted, deg=True), np.ones_like(f), [0.03, 0.05], "nominal"
+    )
+    expected = math.degrees(
+        math.atan2(
+            0.1 * math.sin(math.radians(30)), 1 + 0.1 * math.cos(math.radians(30))
+        )
+    )
+    assert result["status"] == "consistent_with_prescribed"
+    assert result["prescribed_rms_deg"] == pytest.approx(expected, rel=1e-9)
 
 
 def test_cached_model_context_is_same_bin_sensitivity_not_new_gain_fit():

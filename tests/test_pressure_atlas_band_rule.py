@@ -64,10 +64,16 @@ def test_empirical_cap_is_where_a_type_leaves_the_reference():
 
 def test_empirical_cap_ignores_shallow_gauges_and_small_groups():
     P = GRID
-    med = np.tile(-30.0, (9, len(P)))
-    typ = ["Hydrophone"] * 8 + ["DPG"]
-    caps = band_rule.empirical_caps(med, P, typ, np.full(9, 3000.0))
+    # 8 deep hydrophones, 8 deep APGs that match them, one DPG, and 24 APGs
+    # shallower than 1000 m that are 30 dB louder and must not count
+    typ = ["Hydrophone"] * 8 + ["APG"] * 8 + ["DPG"] + ["APG"] * 24
+    med = np.tile(-30.0, (len(typ), len(P)))
+    med[17:] = 0.0
+    depth = np.r_[np.full(17, 3000.0), np.full(24, 200.0)]
+    caps = band_rule.empirical_caps(med, P, typ, depth)
     assert np.isnan(caps["DPG"])  # one gauge: fewer than 8
+    # the deep APGs match the reference down to the shortest period of the grid
+    assert caps["APG"] == pytest.approx(1 / P.min(), rel=1e-12)
 
 
 def test_channel_limits_dpg_and_apg_and_hydrophone():
@@ -109,6 +115,12 @@ def test_channel_limits_take_the_response_of_each_epoch():
     assert (
         f_lo[2] >= 1 / 300.0
     )  # a window without long context has no level beyond 300 s
+    # an APG epoch reaches below 1/300 Hz, so only the context limit can raise it
+    a = band_rule.channel_limits("APG", 125.0, np.zeros(len(GRID)))
+    assert a.f_lo_hz[0] < 1 / 300.0
+    f_lo, _ = band_rule.window_limits(a, [0, 0], [True, False])
+    assert f_lo[0] == a.f_lo_hz[0]
+    assert f_lo[1] == pytest.approx(1 / 300.0, rel=1e-12)
 
 
 def test_band_mask_keeps_bins_with_centre_in_the_band():

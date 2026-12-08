@@ -286,3 +286,8 @@ def test_drift_fit_refuses_degenerate_inliers():
     t = UTCDateTime("2020-01-01")
     with pytest.raises(ValueError, match="distinct"):
         fit([t, t + 86400, t + 172800], [0.0, 5.0, 0.0], t, -1.0)
+    # Theil-Sen slope -5.15 s/day, intercept 14.15 s: only the first two
+    # events (both on day 1) lie within 1 s, so two inliers share one time.
+    days = [1, 1, 1, 3, 3]
+    with pytest.raises(ValueError, match="distinct"):
+        fit([t + d * 86400 for d in days], [9.8, 9.0, 6.6, 1.8, -6.0], t, 1.0)

@@ -112,8 +112,18 @@ def test_correct_compliance_inverts_the_bias():
     k = 0.4
     corrected = rc.correct_compliance(eta, SIO, F, k)
     bias = rc.compliance_bias(SIO, F, k)
-    assert np.allclose(corrected * (1 + bias / 100), eta)
+    # eta is near 2e-11, so the tolerance must be relative only
+    np.testing.assert_allclose(corrected * (1 + bias / 100), eta, rtol=1e-12, atol=0)
     assert np.all(corrected > eta)  # k < 1 biases compliance low
+
+    # Independent single-pole high-pass H = i f / (i f + fc): metadata corner
+    # 2 mHz, true corner 0.4 * 2 mHz, gain refitted over 9 points in 20-60 mHz.
+    def ratio(f):
+        return np.abs((1j * f / (1j * f + 0.002)) / (1j * f / (1j * f + 0.4 * 0.002)))
+
+    expected = eta * np.mean(ratio(np.geomspace(0.02, 0.06, 9))) / ratio(F)
+    np.testing.assert_allclose(corrected, expected, rtol=1e-10, atol=0)
+    assert corrected[0] / eta[0] == pytest.approx(1.0289, abs=5e-4)
 
 
 def test_scale_leak_poles_keeps_unit_gain_at_normalisation():

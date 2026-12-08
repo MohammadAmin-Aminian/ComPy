@@ -2,6 +2,8 @@
 
 import hashlib
 
+# Required dependency: a missing or broken install must fail, not skip.
+import disba  # noqa: F401
 import numpy as np
 import pytest
 from scipy.optimize import brentq
@@ -15,7 +17,6 @@ def write_model(path, layers):
 
 
 def test_disba_homogeneous_model_matches_rayleigh_secular_equation(tmp_path):
-    pytest.importorskip("disba")
     path = tmp_path / "layers.csv"
     write_model(path, [[1, 6, 3, 2.7], [0, 6, 3, 2.7]])
     original = path.read_bytes()
@@ -88,7 +89,6 @@ def test_network_model_input_changes_cache_dependency(synthetic_station, tmp_pat
 def test_layer_model_calibration_saves_generated_table_and_preserves_master(
     synthetic_station, tmp_path
 ):
-    pytest.importorskip("disba")
     from compy_pressure.rayleigh_calibration import run_calibration
 
     data, exports, catalog, _ = synthetic_station
