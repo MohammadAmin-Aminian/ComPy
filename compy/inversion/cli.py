@@ -19,6 +19,7 @@ import argparse
 import sys
 import tarfile
 import urllib.request
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -50,15 +51,34 @@ def read_compliance(path, depth=None, band=None):
 
     A stage C ``.npz`` of ComPy 1.3 carries the measured covariance; an earlier
     one, or a CSV, gets ``errors.default_covariance`` from its uncertainties.
+    A ``band`` whose data bins lie inside the frequencies of the measured
+    covariance keeps its usable bins in that band; a band selecting a bin
+    beyond them falls back to ``errors.default_covariance`` with a warning.
     """
     path = Path(path)
     if path.suffix == ".npz":
         d = dict(np.load(path))
         depth = float(d["depth"]) if depth is None else depth
         lo, hi = d["band"] if band is None else band
-        if "cov_rel" in d and band is None:
+        fc = d.get("cov_freqs")
+        sel = (d["freqs"] >= lo - 1e-12) & (d["freqs"] <= hi + 1e-12)
+        fb = d["freqs"][sel]
+        # Judge the bins the band selects, not its edges: a rounded band is fine.
+        measured = "cov_rel" in d and (
+            band is None
+            or fb.size == 0
+            or (fb.min() >= fc[0] - 1e-12 and fb.max() <= fc[-1] + 1e-12)
+        )
+        if measured:
             keep = d["cov_usable"].astype(bool)
-            f = d["cov_freqs"][keep]
+            if band is not None:
+                keep &= (fc >= lo - 1e-12) & (fc <= hi + 1e-12)
+                if keep.sum() < 3:
+                    raise SystemExit(
+                        f"{path}: {keep.sum()} usable frequencies in the band; "
+                        "an inversion needs at least three."
+                    )
+            f = fc[keep]
             eta = np.interp(f, d["freqs"], d["compliance"])
             return (
                 f,
@@ -67,7 +87,14 @@ def read_compliance(path, depth=None, band=None):
                 depth,
                 "bootstrap of the windows",
             )
-        sel = (d["freqs"] >= lo - 1e-12) & (d["freqs"] <= hi + 1e-12)
+        if "cov_rel" in d:
+            warnings.warn(
+                f"{path}: the band selects bins {fb.min():g}-{fb.max():g} Hz, beyond "
+                f"{fc[0]:g}-{fc[-1]:g} Hz where the covariance was measured; using "
+                "errors.default_covariance from the uncertainties instead",
+                UserWarning,
+                stacklevel=2,
+            )
         f, eta, sigma = d["freqs"][sel], d["compliance"][sel], d["uncertainty"][sel]
     else:
         table = np.atleast_1d(np.genfromtxt(path, delimiter=",", names=True))

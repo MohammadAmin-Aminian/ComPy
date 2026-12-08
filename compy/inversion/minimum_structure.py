@@ -37,7 +37,10 @@ def crawford_thin_layers(reference, top=50.0, growth=1.1, vp_vs_start=1.87):
 
     Crawford (2004) uses a top layer of 0.05 km and a growth factor of 1.1, and
     Crawford (1994) a starting Vp/Vs of 1.87. Layers stop at the base of the reference,
-    so a CRUST1.0 column gives the Moho as the last interface.
+    so a CRUST1.0 column gives the Moho as the last interface. The nearest layer edge
+    moves onto each internal interface of the reference (one is added where that edge
+    is the seafloor, the base or another interface), so every thin layer lies inside
+    one reference layer.
 
     Args:
         reference (array): Rows ``[thickness, rho, vp, vs]``; the last is the half-space.
@@ -61,6 +64,21 @@ def crawford_thin_layers(reference, top=50.0, growth=1.1, vp_vs_start=1.87):
         edges.pop()  # no sliver above the last interface
     edges = np.array([*edges, base])
     tops = np.r_[0.0, np.cumsum(reference[:-1, 0])]
+    # Keep the internal interfaces: Vp and rho stay fixed in the inversion, so a
+    # moved interface is a forward error. Move the nearest free edge onto each.
+    fixed = np.zeros(len(edges), bool)
+    fixed[[0, -1]] = True
+    for z in np.unique(tops[1:-1]):
+        if not 0.0 < z < base:
+            continue
+        k = int(np.argmin(np.abs(edges - z)))
+        if np.isclose(edges[k], z, rtol=0.0, atol=1e-9):
+            fixed[k] = True
+        elif fixed[k]:
+            k = int(np.searchsorted(edges, z))
+            edges, fixed = np.insert(edges, k, z), np.insert(fixed, k, True)
+        else:
+            edges[k], fixed[k] = z, True
     rows = reference[
         np.searchsorted(tops, 0.5 * (edges[:-1] + edges[1:]), side="right") - 1
     ]

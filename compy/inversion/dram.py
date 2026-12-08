@@ -234,8 +234,10 @@ def attraction_compliance(freqs, depth):
 def slice_model(model, dz, max_depth):
     """Split a layered model into slices of at most ``dz`` down to ``max_depth``.
 
-    Slice edges include every interface, so the sliced model is the same
-    Earth. The half-space is sliced too and kept below ``max_depth``.
+    Slice edges include every interface above ``max_depth``. The model is cut
+    at ``max_depth`` and its half-space is put below, so the sliced model is
+    the same Earth only if ``max_depth`` lies at or below the last interface;
+    a layer reaching deeper is replaced by the half-space there.
     Returns the sliced model and slice mid-depths [m].
     """
     model = np.asarray(model, float)
@@ -256,7 +258,9 @@ def vs_kernels(depth, freqs, model, *, dz=50.0, max_depth=20000.0, rel=0.01):
     together with density fixed, close to the coupling of ``CrustalModel``
     (whose density also follows Vp, a minor effect on compliance). Sums of
     ``K * dz / 1000`` over depth approximate the response to a uniform
-    relative change. Returns ``(z_mid, K)`` with K shaped (len(freqs), slices).
+    relative change. The kernels are those of the model cut at ``max_depth``
+    (see ``slice_model``): give a ``max_depth`` below the last interface to
+    keep a deep Moho. Returns ``(z_mid, K)`` with K shaped (len(freqs), slices).
     """
     fine, mid = slice_model(model, dz, max_depth)
     fwd = Forward(depth, freqs)

@@ -33,13 +33,16 @@ def invert_occam(
     out of reach it keeps the best-fitting one. A halving line search stops
     a step from degrading the fit. Roughness is the ``order``-th difference of
     ln(Vs) between layers. Chi-square is computed on the compliance itself,
-    ``sum(((Data - prediction) / s) ** 2)``. With ``moho_jump=True`` every finite
-    layer stays below the half-space Vs, so Vs increases across the Moho.
+    ``sum(((Data - prediction) / s) ** 2)``. Vs lies between ``vs_min`` and
+    Vp / sqrt(2) (Poisson ratio >= 0, as in ``minimum_structure``). With
+    ``moho_jump=True`` every finite layer stays below the half-space Vs, so Vs
+    increases across the Moho.
 
     For the form in Crawford (2004), which smooths Vs itself, see
     ``compy.inversion.minimum_structure``.
 
-    Returns a dict with ``model``, ``chi2``, ``mu``, ``roughness``,
+    Returns a dict with ``model``, ``chi2``, ``target_chi2``, ``reached_target``
+    (False means no model of this form fits the data), ``mu``, ``roughness``,
     ``iterations`` and a per-iteration ``history``.
     """
     model = _validate_model(model).copy()
@@ -53,7 +56,9 @@ def invert_occam(
     if n <= order:
         raise ValueError("need more finite layers than the roughness order")
     target = len(Data) if target_chi2 is None else positive(target_chi2, "target_chi2")
-    lo, hi = np.log(positive(vs_min, "vs_min")), np.log(0.98 * model[:-1, 2])
+    # Vp/Vs below sqrt(2) gives a negative Poisson ratio, and below sqrt(4/3) a
+    # negative bulk modulus, which the forward model would still accept.
+    lo, hi = np.log(positive(vs_min, "vs_min")), np.log(model[:-1, 2] / np.sqrt(2))
     if moho_jump:
         hi = np.minimum(hi, np.log(model[-1, 3]) - 1e-4)
     D = np.diff(np.eye(n), n=order, axis=0)
@@ -130,6 +135,8 @@ def invert_occam(
     return dict(
         model=final,
         chi2=c_now,
+        target_chi2=float(target),
+        reached_target=c_now <= target,
         mu=float(mu_now),
         roughness=rough(x),
         iterations=len(history) - 1,

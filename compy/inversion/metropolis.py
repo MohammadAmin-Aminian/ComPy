@@ -130,7 +130,8 @@ def _metropolis(
         Optional ``(lower, upper)`` uniform Vs prior in m/s, as scalars or
         arrays with one entry per finite layer (the half-space is fixed).
         Replaces the bounds otherwise derived from ``starting_model``, so the
-        prior no longer depends on where a chain starts.
+        prior no longer depends on where a chain starts. Without
+        ``initial_state``, ``starting_model`` must lie inside these bounds.
     vary_thickness
         If False, only Vs is sampled and the layer geometry stays fixed: the
         many-thin-layer "minimum structure" parameterization of Crawford et
@@ -302,6 +303,13 @@ def _metropolis(
             )
     if initial_state is None:
         current = initial.copy()
+        # A start outside explicit bounds makes every move out of support:
+        # the chain would never leave it.
+        if vs_bounds is not None and not in_support(current):
+            raise ValueError(
+                "starting_model lies outside the Vs prior bounds (vs_bounds); "
+                "give an initial_state inside them"
+            )
     else:
         current = couple(_validate_model(initial_state).copy())
         if (
@@ -445,7 +453,8 @@ def invert_compliance(
     it, the deprecated ``rhumrum_starting_model`` template of ``sta`` is used. s must be supplied.
     Set return_profiles=False to avoid the large metre-grid profile array.
     adapt_until, target_acceptance, initial_state and diagnostics are optional
-    sampler-tuning keywords documented in ``_inversion``.
+    sampler-tuning keywords documented in ``_metropolis``.
+    Returns (chain, profiles, misfits, prediction, likelihood, rate).
     """
     chain, profiles, _, misfits, prediction, likelihood, rate = _metropolis(
         Data,
@@ -504,10 +513,12 @@ def invert_compliance_broad_bounds(
     data_covariance=None,
     elastic_from_vs=None,
 ):
-    """Metropolis sampler with broader shallow Vs bounds; returns the seven-tuple of ``invert_compliance``.
+    """Metropolis sampler with broader shallow Vs bounds.
 
     adapt_until, target_acceptance, initial_state and diagnostics are optional
-    sampler-tuning keywords documented in ``_inversion``.
+    sampler-tuning keywords documented in ``_metropolis``.
+    Returns (chain, profiles, prior, misfits, prediction, likelihood, rate);
+    ``invert_compliance`` returns the same without ``prior``.
     """
     return _metropolis(
         Data,

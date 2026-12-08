@@ -951,33 +951,33 @@ def station_starting_model(sta):
         start_model[1:6] = 2700
         start_model[6:16] = 3700
         start_model[16:45] = 4050
-        start_model[45:99] = 4510
+        start_model[45:100] = 4510
 
     elif sta == "RR29":
         start_model[0:1] = 340
         start_model[1:5] = 2700
         start_model[5:14] = 3700
         start_model[14:44] = 4050
-        start_model[44:99] = 4510
+        start_model[44:100] = 4510
 
     elif sta == "RR34":
         start_model[0:2] = 340
         start_model[2:7] = 2700
         start_model[7:15] = 3700
         start_model[15:42] = 4050
-        start_model[42:99] = 4500
+        start_model[42:100] = 4500
 
     elif sta == "RR36":
         start_model[0:4] = 2700
         start_model[4:15] = 3700
         start_model[15:42] = 4050
-        start_model[42:99] = 4370
+        start_model[42:100] = 4370
 
     elif sta == "RR38":
         start_model[0:4] = 2700
         start_model[4:15] = 3700
         start_model[15:42] = 4050
-        start_model[42:99] = 4190
+        start_model[42:100] = 4190
 
     elif sta == "RR40":
         start_model[0:4] = 2700
