@@ -290,7 +290,12 @@ def load_campaign(log_root, manifest_path=DEFAULT_MANIFEST, verify_spectra=True)
 
 
 def summarize_group(rows):
-    """Calculate transparent descriptive statistics for one station group."""
+    """Calculate transparent descriptive statistics for one station group.
+
+    The weekly median coherence² >= 0.8 count ignores the number of segments N:
+    unrelated signals give a median of 1 - 2**(-1/(N-1)), which is 0.5 for
+    N = 2, so the count is only comparable between stations with many segments.
+    """
     nominal = [row["median_nominal_transfer_amplitude_m_pa"] for row in rows]
     fixed = [row["median_fixed_reference_transfer_amplitude_m_pa"] for row in rows]
     nominal_spread = geometric_spread_factor(nominal)
@@ -495,9 +500,66 @@ def markdown_report(rows, statistics, source_summary):
         f"{item['station']} ({item['median_coherence_squared']:.3f})"
         for item in statistics["lowest_median_coherence"]
     )
-    rr52 = next(row for row in rows if row["station"] == "YV.RR52")
-    rr52_nominal = rr52["median_nominal_transfer_amplitude_m_pa"]
-    rr52_fixed = rr52["median_fixed_reference_transfer_amplitude_m_pa"]
+    # Station and phase statements are built from the rows, so a rerun with
+    # another manifest or interval cannot print stale claims.
+    rr52 = next((row for row in rows if row["station"] == "YV.RR52"), None)
+    rr52_lines = []
+    if rr52 is not None:
+        yv_median = statistics["networks"]["YV"]["median_coherence_squared"]["median"]
+        rr52_lines = [
+            (
+                f"RR52, the pilot reference, has coherence² "
+                f"{rr52['median_coherence_squared']:.3f} (YV network median "
+                f"{yv_median:.3f}), "
+                f"{rr52['ruan_high_coherence_bins']}/{rr52['valid_band_bins']} "
+                f"Ruan-reference bins, {rr52['selected_days']}/"
+                f"{rr52['available_days']} selected days and phase "
+                f"{rr52['median_nominal_transfer_phase_deg']:+.1f}°. Its "
+                "nominal/fixed display amplitudes remain "
+                f"{rr52['median_nominal_transfer_amplitude_m_pa']:.3e}/"
+                f"{rr52['median_fixed_reference_transfer_amplitude_m_pa']:.3e} m/Pa."
+            ),
+            "",
+        ]
+    c07w = next((row for row in rows if row["station"] == "YL.C07W"), None)
+    c07w_difference = (
+        None if c07w is None else c07w["first_method_publication_difference_percent"]
+    )
+    c07w_text = (
+        "."
+        if c07w_difference is None
+        else (
+            f"; C07W remains the known mixed-state outlier at {c07w_difference:+.2f}%."
+        )
+    )
+    families_by_network = {}
+    for row in rows:
+        families = families_by_network.setdefault(row["network"], set())
+        if row["phase_family"] != "indeterminate":
+            families.add(row["phase_family"])
+    families_found = set().union(*families_by_network.values())
+    if len(families_found) < 2:
+        # One family (or none) is no split, so no split sentence is printed.
+        phase_text = (
+            "All stations with a determinate phase fall in one phase family, "
+            "so there is no split."
+        )
+    else:
+        split_text = (
+            "The split is by network: positive scalar gains cannot cause it."
+            if all(len(families) <= 1 for families in families_by_network.values())
+            else "The split does not follow the networks; positive scalar gains "
+            "cannot cause it."
+        )
+        phase_text = (
+            f"The phase separates into {phase_counts.get('near_0_deg', 0)} "
+            f"near-0° and {phase_counts.get('near_180_deg', 0)} near-180° "
+            f"stations. {split_text} Treat it as an unresolved "
+            "pressure/vertical sign or "
+            "response-convention difference until metadata and processing "
+            "conventions are audited; do not pool signed admittance curves yet."
+        )
+    segments_all = overall["retained_segments"]
     weekly_count = overall["stations_with_weekly_median_coherence_at_least_0_8"]
     lines = [
         "# Baseline microseism pressure–vertical comparison",
@@ -528,16 +590,7 @@ def markdown_report(rows, statistics, source_summary):
         "",
         f"Highest weekly medians: {top}. Lowest: {bottom}.",
         "",
-        (
-            f"RR52, the pilot reference, is close to the YV network median: "
-            f"coherence² {rr52['median_coherence_squared']:.3f}, "
-            f"{rr52['ruan_high_coherence_bins']}/{rr52['valid_band_bins']} "
-            f"Ruan-reference bins, {rr52['selected_days']}/"
-            f"{rr52['available_days']} selected days and phase "
-            f"{rr52['median_nominal_transfer_phase_deg']:+.1f}°. Its nominal/fixed "
-            f"display amplitudes remain {rr52_nominal:.3e}/{rr52_fixed:.3e} m/Pa."
-        ),
-        "",
+        *rr52_lines,
         "## Network comparison",
         "",
         (
@@ -566,14 +619,7 @@ def markdown_report(rows, statistics, source_summary):
     lines.extend(
         [
             "",
-            (
-                f"The phase separates into {phase_counts.get('near_0_deg', 0)} "
-                f"near-0° and {phase_counts.get('near_180_deg', 0)} near-180° "
-                "stations. The split is by network: positive scalar gains cannot "
-                "cause it. Treat it as an unresolved pressure/vertical sign or "
-                "response-convention difference until metadata and processing "
-                "conventions are audited; do not pool signed admittance curves yet."
-            ),
+            phase_text,
             "",
             (
                 "The nominal-to-fixed spread factors are descriptive only. A lower "
@@ -599,7 +645,7 @@ def markdown_report(rows, statistics, source_summary):
                 f"{yl_paper['difference_range_percent'][0]:+.2f}% to "
                 f"{yl_paper['difference_range_percent'][1]:+.2f}% (median "
                 f"{yl_paper['median_difference_percent']:+.2f}%) in reciprocal "
-                "`1/g`; C07W remains the known mixed-state outlier at +86.76%. "
+                f"`1/g`{c07w_text} "
                 "These numbers come from method 1, not from a microseism fit."
             ),
             "",
@@ -625,7 +671,8 @@ def markdown_report(rows, statistics, source_summary):
             "- Campaign intervals were selected independently and are not "
             "synchronized; "
             "network/source-season differences remain.",
-            "- Coverage ranges from 24 to 168 hourly segments, so short records should "
+            f"- Coverage ranges from {segments_all['minimum']} to "
+            f"{segments_all['maximum']} hourly segments, so short records should "
             "not be ranked as equivalent week-long estimates.",
             "- The diagnostics contain no horizontal/tilt correction, local-event/coda "
             "screen, modal prediction, gain uncertainty or classification.",

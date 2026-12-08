@@ -5,6 +5,7 @@ import argparse
 import csv
 import hashlib
 import json
+import warnings
 from pathlib import Path
 from uuid import uuid4
 
@@ -155,6 +156,25 @@ def run_station(
     row = select_station(rows, station)
     fixed_gain = float(row["fixed_pressure_multiplier"])
     saved = row.get("saved_comparison", "")
+    if comparison is not None or (saved and not fresh_pair):
+        # A reused paired run fixes the interval and inputs; warn if others were given.
+        ignored = [
+            name
+            for name, given in (
+                ("start", start is not None),
+                ("days", days != 7),
+                ("master_dir", master_dir is not None),
+                ("data_dir", data_dir is not None),
+            )
+            if given
+        ]
+        if ignored:
+            warnings.warn(
+                f"{station}: {', '.join(ignored)} ignored because a saved paired "
+                "comparison is reused; use --fresh-pair without --comparison for "
+                "a new interval",
+                stacklevel=2,
+            )
     if comparison is not None:
         comparison_path = Path(comparison).expanduser().resolve()
     elif saved and not fresh_pair:
@@ -238,7 +258,11 @@ def main():
     parser.add_argument("--station", help="Fully qualified NETWORK.STATION")
     parser.add_argument("--list", action="store_true", help="List supported stations")
     parser.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
-    parser.add_argument("--start", help="Optional UTC start; otherwise choose midpoint")
+    parser.add_argument(
+        "--start",
+        help="Optional UTC start; otherwise choose midpoint. Ignored, with a "
+        "warning, when a saved comparison is reused (see --fresh-pair)",
+    )
     parser.add_argument("--days", type=int, default=7)
     parser.add_argument("--comparison", type=Path, help="Reuse an explicit saved run")
     parser.add_argument(

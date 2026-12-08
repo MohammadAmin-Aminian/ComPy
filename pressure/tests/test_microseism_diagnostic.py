@@ -46,12 +46,16 @@ def synthetic_arrays():
     }
 
 
-def test_daily_complex_averaging_and_published_reference_screen():
+def test_daily_complex_averaging_and_published_reference_screen(monkeypatch):
     arrays = synthetic_arrays()
     daily = diagnostic.daily_products(arrays)
     assert len(daily) == 2
     np.testing.assert_allclose(daily[0]["transfer"][1:4], [2, 3, 4])
     np.testing.assert_allclose(daily[1]["transfer"][1:4], [4, 6, 8])
+    # Two windows per day are too few for the daily rule by default.
+    assert not any(item["passes_saikia_reference"] for item in daily)
+    monkeypatch.setattr(diagnostic, "MINIMUM_DAILY_WINDOWS", 2)
+    daily = diagnostic.daily_products(arrays)
     assert all(item["passes_saikia_reference"] for item in daily)
 
 
