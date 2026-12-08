@@ -92,6 +92,16 @@ PREFIXES = {
     "paired": "paired",
 }
 _CANCEL_EVENT = None
+# Pressure units that is_pressure does not accept; such gauges are reported.
+UNSUPPORTED_PRESSURE_UNITS = {
+    "HPA",
+    "KPA",
+    "MPA",
+    "MBAR",
+    "BAR",
+    "DBAR",
+    "PSI",
+}
 # Spawned workers inherit these before NumPy loads: one BLAS/FFT thread each.
 THREAD_VARIABLES = (
     "OPENBLAS_NUM_THREADS",
@@ -452,6 +462,8 @@ def run_stage(
             "run inventory stage after adding XML"
         )
     selected = select_rows(master, files)
+    # The report is reloaded from the last run: only a pressure-selecting run lists.
+    report.pop("unsupported_pressure_units", None)
     if pressure_only or stage in {
         "pressure",
         "infragravity",
@@ -459,6 +471,22 @@ def run_stage(
         "nearby",
         "paired",
     }:
+        # Gauges declared in a multiple of the pascal are not processed: list them.
+        unsupported = sorted(
+            {
+                row.Seed_id
+                for _, row in selected.iterrows()
+                if str(row.get("input_units", "")).upper().replace(" ", "")
+                in UNSUPPORTED_PRESSURE_UNITS
+            }
+        )
+        if unsupported:
+            report["unsupported_pressure_units"] = unsupported
+            print(
+                f"{stage}: {len(unsupported)} pressure channels skipped, input units "
+                f"not in pascals: {', '.join(unsupported)}",
+                flush=True,
+            )
         selected = selected[[is_pressure(row) for _, row in selected.iterrows()]]
     if channels:
         codes = selected.Seed_id.str.rsplit(".", n=1).str[-1]

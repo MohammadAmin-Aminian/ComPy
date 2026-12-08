@@ -250,6 +250,39 @@ def daily_spectra(times, values, duration, minimum_hours):
     )
 
 
+def covered_intervals(times, duration, days):
+    """Merged (start, end) seconds of each listed UTC day covered by windows."""
+    spans = {str(day): [] for day in days}
+    for start in times:
+        day = UTCDateTime(start.date)
+        if str(start.date) in spans and start + duration <= day + 86400:
+            spans[str(start.date)].append(float(start - day))
+    merged = []
+    for day in days:
+        intervals = []
+        for left in sorted(spans[str(day)]):
+            if intervals and left <= intervals[-1][1]:
+                intervals[-1][1] = max(intervals[-1][1], left + duration)
+            else:
+                intervals.append([left, left + duration])
+        merged.append(np.array(intervals, dtype=float).reshape(-1, 2))
+    return merged
+
+
+def simultaneous_seconds(first, second):
+    """Seconds of a day covered at both stations (merged intervals)."""
+    return float(
+        sum(
+            np.clip(
+                np.minimum(second[:, 1], right) - np.maximum(second[:, 0], left),
+                0,
+                None,
+            ).sum()
+            for left, right in first
+        )
+    )
+
+
 @dataclass
 class DailyPressure:
     """Daily pressure spectra of one channel."""
@@ -265,6 +298,7 @@ class DailyPressure:
     hashes: dict
     window_counts: list
     coverage_hours: list
+    windows: list = None
 
 
 def load_daily(row, criteria):
@@ -317,6 +351,7 @@ def load_daily(row, criteria):
         },
         counts,
         coverage,
+        covered_intervals(ppsd.times_processed, ppsd.ppsd_length, days),
     )
 
 
@@ -325,6 +360,17 @@ def align_pair(target, reference, criteria):
     if target.processing != reference.processing:
         return None, "incompatible_processing_settings"
     days, ti, ri = np.intersect1d(target.days, reference.days, return_indices=True)
+    if target.windows is not None and reference.windows is not None:
+        # A common day needs enough hours recorded at both stations at the same
+        # time; otherwise variation within the day reads as a station offset.
+        shared = np.array(
+            [
+                simultaneous_seconds(target.windows[i], reference.windows[j])
+                for i, j in zip(ti, ri, strict=True)
+            ]
+        )
+        joint = shared + 1e-6 >= criteria.minimum_daily_coverage_hours * 3600
+        days, ti, ri = days[joint], ti[joint], ri[joint]
     if len(days) < criteria.minimum_common_days:
         return {"days": days}, "insufficient_common_days"
     minimum = max(
@@ -364,7 +410,11 @@ def align_pair(target, reference, criteria):
 
 
 def reference_group(target, pairs, criteria):
-    """One epoch/location per station, equal weights and joint daily coverage."""
+    """One epoch/location per station, equal weights and joint daily coverage.
+
+    Each day and frequency needs minimum_reference_stations; the median is over
+    the stations present there, so the set can change from day to day.
+    """
     unique = {}
     for pair in sorted(
         pairs,
@@ -770,10 +820,16 @@ def run_nearby_test(
             raise ValueError(str(cache[key]))
         return cache[key]
 
-    summaries, updates, figures = [], [], []
+    summaries, updates, figures, failures = [], [], [], []
     for _, target_row in targets.iterrows():
-        metadata(target_row)
-        target = load(target_row)
+        # One unusable target must not drop the master entries of the others.
+        try:
+            metadata(target_row)
+            target = load(target_row)
+        except (ValueError, TypeError) as exc:
+            print(f"{target_row.Seed_id}: nearby=failed; {exc}", flush=True)
+            failures.append(exc)
+            continue
         audits, pairs = [], []
         for _, reference_row in references.iterrows():
             audit = candidate(target_row, reference_row, criteria)
@@ -957,6 +1013,11 @@ def run_nearby_test(
                 plt.close(figure)
         figures.extend(plots)
         json_path = destination / "comparison.json"
+        # Compare with the fullest set at each frequency: a narrower reference
+        # band is absent on every day there and is no step in time.
+        finite = np.isfinite(group["residual"][:, keep])
+        counts = group["counts"][:, keep]
+        fullest = np.where(finite, counts, 0).max(axis=0, initial=0)
         summary = {
             "seed_id": target_row.Seed_id,
             "status": status,
@@ -977,6 +1038,12 @@ def run_nearby_test(
             "compared_frequency_bins": int(keep.sum()),
             "joint_common_days": int(
                 np.isfinite(group["residual"][:, keep]).any(axis=1).sum()
+            )
+            if keep.any()
+            else 0,
+            # A reference that starts or stops shifts the peer median on its own.
+            "partial_reference_set_days": int(
+                (finite & (counts < fullest)).any(axis=1).sum()
             )
             if keep.any()
             else 0,
@@ -1015,6 +1082,11 @@ def run_nearby_test(
                 "if needed",
                 "residual": "Target daily median minus the same-day peer median; "
                 "daily differences summarized per frequency",
+                "common_day": "UTC day on which target and reference windows "
+                "overlap in time for at least minimum_daily_coverage_hours",
+                "partial_reference_set_days": "Joint days on which, at one or more "
+                "compared frequencies, fewer reference stations enter the peer "
+                "median than on the best-covered day at that frequency",
                 "spread": "Empirical daily spread, not a confidence interval",
             },
             "limitations": [
@@ -1025,6 +1097,10 @@ def run_nearby_test(
                 "are correlated.",
                 "A level difference can be environmental; "
                 "no correction or pass/fail is inferred.",
+                "Each daily median uses all windows of its own station, so on "
+                "partly covered days variation within the day can enter.",
+                "The peer median uses the references present on each day; a "
+                "reference that starts or stops can put a step in the residual.",
             ],
         }
         json_path.write_text(json.dumps(summary, indent=2, allow_nan=False) + "\n")
@@ -1047,13 +1123,15 @@ def run_nearby_test(
             f"{keep.sum()} frequency bins; saved {destination}",
             flush=True,
         )
-    if update_master:
+    if update_master and updates:
         update_nearby_test_results(master_dir, updates)
     if show:
         plt.show()
     else:
         for figure in figures:
             plt.close(figure)
+    if failures:
+        raise failures[0]
     return (summaries, updates) if return_updates else summaries
 
 

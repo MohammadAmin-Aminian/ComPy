@@ -401,7 +401,9 @@ python examples/plot_deep_posterior.py deep-crust
 
 `compy_pressure` runs QC and calibration on every pressure gauge in a waveform
 archive. It reads an SDS archive and its StationXML and writes one master table
-that scores every pressure channel:
+with every pressure channel. Each check records a status and its diagnostics;
+no pass/fail score is set automatically (the pressure-level test writes one only
+with `--write-score` and explicit sensor bounds):
 
 - response-corrected PPSDs;
 - spectral QC against the Webb (1998) and Brown et al. (2014) seafloor limits,

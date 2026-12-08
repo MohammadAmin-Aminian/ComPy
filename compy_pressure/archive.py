@@ -92,10 +92,26 @@ def discover_waveforms(directory, seed_ids=None):
         seed_id = waveform_seed_id(path)
         if not path.is_file() or seed_id is None:
             continue
-        if seed_ids is not None and seed_id not in seed_ids:
+        # A file named with an alias location is wanted for its header id;
+        # headers are checked against the name when indexed.
+        if (
+            seed_ids is not None
+            and seed_id not in seed_ids
+            and alias_seed_id(seed_id) not in seed_ids
+        ):
             continue
         paths.append(path)
-    return index_waveform_files(paths)
+    records = index_waveform_files(paths)
+    if seed_ids is not None:
+        # An alias-named file whose header keeps the alias location is not wanted.
+        records = [
+            r
+            for r in records
+            if r.seed_id in seed_ids or waveform_seed_id(r.path) in seed_ids
+        ]
+        if not records:
+            raise FileNotFoundError("No matching daily SDS MiniSEED files")
+    return records
 
 
 def _record_span(path, seed_id):

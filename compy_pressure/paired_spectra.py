@@ -305,6 +305,8 @@ def run_paired_spectra(
             "No tilt correction or event selection",
             "Sensor bands and depth unverified",
             "Segments may be correlated; no confidence interval or calibration score",
+            "Squared coherence is not bias-corrected: unrelated signals give about "
+            "1/N for N segments (see coherence_noise_95th_percentile)",
             "Timing/polarity follow metadata; no independent clock verification",
         ],
     }
@@ -531,6 +533,11 @@ def run_paired_spectra(
             "no_complete_pairs", "Fewer than two synchronized, nonflat segments"
         )
     pp, zz, zp, h, coherence, valid = averaged_products(powers_p, powers_z, cross)
+    # Squared coherence of N unrelated segments has mean 1/N and 95th percentile
+    # 1 - 0.05**(1/(N-1)); with few segments, pure noise looks coherent.
+    segments = len(powers_p)
+    summary["coherence_noise_mean"] = 1 / segments
+    summary["coherence_noise_95th_percentile"] = 1 - 0.05 ** (1 / (segments - 1))
     valid &= mask[band]
     f = f[band]
     if not valid.any():
