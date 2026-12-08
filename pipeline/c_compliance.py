@@ -59,7 +59,8 @@ INITIAL_BAND_LOW = 0.007
 INITIAL_BAND_HIGH_FRACTION = 0.8
 #: Upper end of the band search as a fraction of f_c = sqrt(g / 2 pi H) (ComPy 1.3.2).
 #: 0.8 f_c is kH = 4.0 in deep water, where the pressure of the archive's 379 gauges
-#: is 20 dB below its infragravity plateau (kH = 4.27, interquartile 4.07-4.33), and
+#: is 20 dB below its infragravity plateau (kH = 4.27, interquartile 4.07-4.33; 4.4 in
+#: the later native-rate build of 381 gauges), and
 #: the limit the inversion already applied (``auto.compliance_data``). Above it the
 #: coherence of the whole archive falls from 0.95 to 0.76 (0.8-0.9 f_c) and 0.45
 #: (0.9-1.0 f_c), and the compliance bends away from the lower bins. Papers use
@@ -278,6 +279,8 @@ def response_check(result, stages, calibration_band=(0.02, 0.06)):
     from compy.response_check import _pole_hz, compliance_bias, fit_leak_factor
 
     in_band = (result.freqs >= result.band[0]) & (result.freqs <= result.band[1])
+    # A bin no window kept (NaN compliance) has no phase; its 0 would bias k.
+    in_band &= np.isfinite(getattr(result, "compliance", np.zeros_like(result.freqs)))
     poles = [_pole_hz(p, rad) for _, ps, rad in stages for p in ps if abs(p) > 0]
     if not poles or in_band.sum() < 3:
         return None
@@ -375,14 +378,14 @@ def main():
             summary["results"][label] = entry
             continue
         in_band = (result.freqs >= result.band[0]) & (result.freqs <= result.band[1])
-        # A bin no window kept (NaN compliance, exclusive gate) has no uncertainty.
+        # A bin no window kept (NaN compliance, exclusive gate) has no measurement.
         measured = in_band & np.isfinite(result.compliance)
         entry.update({
             "threshold": threshold, "band_hz": result.band,
             "n_windows": result.n_windows, "n_averages": result.n_averages,
             "rejected": result.rejected,
-            "median_coherence_in_band": float(np.median(result.coherence[in_band])),
-            "median_phase_deg_in_band": float(np.median(np.abs(result.phase_deg[in_band]))),
+            "median_coherence_in_band": float(np.median(result.coherence[measured])),
+            "median_phase_deg_in_band": float(np.median(np.abs(result.phase_deg[measured]))),
             "median_relative_uncertainty": float(np.median(
                 result.uncertainty[measured] / result.compliance[measured])),
             "monthly": monthly(windows, result, depth, gain),

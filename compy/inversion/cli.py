@@ -78,8 +78,20 @@ def read_compliance(path, depth=None, band=None):
                         f"{path}: {keep.sum()} usable frequencies in the band; "
                         "an inversion needs at least three."
                     )
-            f = fc[keep]
-            eta = np.interp(f, d["freqs"], d["compliance"])
+            eta = np.interp(fc, d["freqs"], d["compliance"])
+            # A bin no window kept (NaN, exclusive gate) has no datum.
+            empty = keep & ~np.isfinite(eta)
+            if empty.any():
+                print(
+                    f"{path}: {int(empty.sum())} bins that no window kept are left out"
+                )
+                keep &= ~empty
+                if keep.sum() < 3:
+                    raise SystemExit(
+                        f"{path}: {keep.sum()} usable frequencies in the band; "
+                        "an inversion needs at least three."
+                    )
+            f, eta = fc[keep], eta[keep]
             return (
                 f,
                 eta,
@@ -95,6 +107,10 @@ def read_compliance(path, depth=None, band=None):
                 UserWarning,
                 stacklevel=2,
             )
+        empty = sel & ~np.isfinite(d["compliance"])  # a bin no window kept has no datum
+        if empty.any():
+            print(f"{path}: {int(empty.sum())} bins that no window kept are left out")
+            sel &= ~empty
         f, eta, sigma = d["freqs"][sel], d["compliance"][sel], d["uncertainty"][sel]
     else:
         table = np.atleast_1d(np.genfromtxt(path, delimiter=",", names=True))
@@ -165,7 +181,7 @@ def main(argv=None):
         "--gain-sigma", type=float, help="prior sigma of the gain factor"
     )
     parser.add_argument("--response", default="unchecked", choices=sorted(auto.RESPONSE_TILT),
-                        help="low-frequency pressure response: checked against the tide or not")  # fmt: skip
+                        help="low-frequency pressure response: corrected for the leak corner, or unchecked")  # fmt: skip
     parser.add_argument("--sediment-prior", type=float, nargs=2, metavar=("MEAN", "SIGMA"),
                         help="Gaussian prior on sediment thickness [m], e.g. from a sediment map")  # fmt: skip
     parser.add_argument(
@@ -173,7 +189,11 @@ def main(argv=None):
         action="store_true",
         help="drop the rule that Vs never decreases with depth (thick slow sediment)",
     )
-    parser.add_argument("--out", help="output stem; default <input>_auto")
+    parser.add_argument(
+        "--out",
+        help="output stem; default <station>_auto next to the input "
+        "(station = file name before '_compliance')",
+    )
     parser.add_argument("--processes", type=int, default=None)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--no-figure", action="store_true")
@@ -209,11 +229,13 @@ def main(argv=None):
         if args.out
         else Path(args.compliance).with_name(station + "_auto")
     )
+    # The whole stem, as result.save takes it: with_suffix would cut "XE.CC05_auto" at the dot.
+    stem = stem.with_suffix("") if stem.suffix in (".npz", ".json") else stem
     result.save(stem)
     if not args.no_figure:
         from compy.plotting.auto import station_figure
 
-        station_figure(result, stem.with_suffix(".png"))
+        station_figure(result, stem.with_name(stem.name + ".png"))
     q = result.quality()
     print(f"{station}: {q['label']}; chi-square {q['chi2']:.1f} for {q['n_data']} data; "
           f"max R-hat {q['max_rhat']:.3f}; gain factor {q['gain']:.3f}")  # fmt: skip

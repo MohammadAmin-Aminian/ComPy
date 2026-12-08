@@ -200,3 +200,22 @@ def test_stage_a_done_waits_for_complete_qc_files(pipeline, tmp_path):
     assert run_bdc.stage_a_done("AA01", chunks)
     write([None, True])  # files of earlier runs have no "complete" key
     assert run_bdc.stage_a_done("AA01", chunks)
+
+
+def test_stage_c_response_check_ignores_an_empty_bin(pipeline):
+    """The phase 0 of a bin no window kept entered the fit and pulled k far from the truth."""
+    from compy.response_check import predicted_residual
+
+    (stage_c,) = pipeline("c_compliance")
+    stages = [(np.array([0j]), np.array([-2 * np.pi * 0.002 + 0j]), True)]
+    f = np.arange(0.005, 0.0151, 0.00122)
+    phase = 180.0 + predicted_residual(stages, f, 0.5)
+    phase = (phase + 180.0) % 360.0 - 180.0
+    eta = np.full(len(f), 2e-11)
+    eta[-1], phase[-1] = np.nan, 0.0  # no accepted window kept this bin
+    result = SimpleNamespace(
+        freqs=f, band=(f[0], f[-1]), phase_deg=phase, compliance=eta
+    )
+    check = stage_c.response_check(result, stages)
+    assert check["polarity_deg"] == 180.0
+    assert check["k"] == pytest.approx(0.5, rel=0.03)
