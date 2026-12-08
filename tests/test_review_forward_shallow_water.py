@@ -45,7 +45,9 @@ def test_forward_models_agree_in_shallow_water(depth, model):
     assert np.all(eta > 0) and np.all(legacy > 0)
     # the rounding noise of the minor-vector recursion is about 1e-7 at these depths
     np.testing.assert_allclose(eta, reference, rtol=2e-5)
-    np.testing.assert_allclose(legacy, eta, rtol=1e-9)
+    # the two codes run the same recursion but order their sums differently, so they
+    # differ by that rounding noise (1e-8 was seen on Linux, 1e-10 on macOS)
+    np.testing.assert_allclose(legacy, eta, rtol=1e-6)
 
 
 @pytest.mark.parametrize("depth", [50.0, 300.0, 3000.0])
