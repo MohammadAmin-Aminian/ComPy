@@ -398,9 +398,10 @@ def fit_wave_plus_floor(
     dict with ``surface_db`` (the level the waves would have at the surface), ``floor_db`` (a dict label to level;
     the single floor has the label ``"all"``), ``floor_gauges`` (a dict label to the number of gauges of that label
     that lie where the waves are under its floor), ``slope``, ``threshold_loss_db`` (``surface_db`` minus the mean
-    floor: the loss at which the waves sink to the level of the floor), ``rms_db`` and ``n``. A label without such
-    a gauge does not constrain its floor: it is NaN in ``floor_db`` and does not enter the mean
-    (``threshold_loss_db`` is NaN when no floor is constrained). ``floor_fit_db`` keeps the value the least squares
+    floor, divided by the slope: the loss at which the waves sink to the level of the floor; with the fixed slope
+    it is ``surface_db`` minus the mean floor), ``rms_db`` and ``n``. A label without such a gauge does not
+    constrain its floor: it is NaN in ``floor_db`` and does not enter the mean (``threshold_loss_db`` is NaN when no
+    floor is constrained, or when a free slope is not positive). ``floor_fit_db`` keeps the value the least squares
     ended with for every label; :func:`predict_wave_plus_floor` uses it for the gauges of that label, and it is not
     a measured floor.
     """
@@ -449,8 +450,9 @@ def fit_wave_plus_floor(
         floor_fit_db={name: float(p[1 + k]) for k, name in enumerate(names)},
         floor_gauges=seen,
         slope=slope,
-        threshold_loss_db=float(p[0] - mean_floor_db(floors))
-        if any(seen.values())
+        # the wave term S - slope * loss meets the floor F at loss (S - F) / slope
+        threshold_loss_db=float((p[0] - mean_floor_db(floors)) / slope)
+        if any(seen.values()) and slope > 0
         else float("nan"),
         rms_db=float(np.sqrt(np.mean((model(p) - level) ** 2))),
         n=int(len(level)),

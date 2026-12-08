@@ -46,7 +46,9 @@ def classes_from_edges(
     """Cut numbers into ordered classes at the given limits (intervals closed on the left).
 
     ``edges = [350, 2000]`` with ``unit = "m"`` gives the classes ``< 350 m``, ``350–2000 m`` and ``> 2000 m``.
-    Values that are not finite get the label ``missing``, which is a category only when it occurs.
+    A value equal to an edge goes to the class above it: 2000 m is in ``> 2000 m``, which holds the values from
+    the last edge up, and ``350–2000 m`` holds 350 m but not 2000 m. Values that are not finite get the label
+    ``missing``, which is a category only when it occurs.
     """
     v = np.asarray(values, dtype=float)
     e = np.asarray(edges, dtype=float)

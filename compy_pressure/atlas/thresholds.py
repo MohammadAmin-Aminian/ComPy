@@ -85,11 +85,12 @@ def best_split_groups(
     """:func:`best_split` with the spread of the threshold when whole groups (networks) are resampled.
 
     Returns the fields of :class:`Split` plus ``low`` and ``high``, the 16 and 84 % points of the threshold over
-    ``n_boot`` resamples of the groups with replacement, and ``n_groups``. None if no split is possible.
+    ``n_boot`` resamples of the groups with replacement, and ``n_groups``. None if no split is possible. Rows
+    without a group are left out with a warning: the resampling could never draw them.
     """
     x, y = np.asarray(x, dtype=float), np.asarray(y, dtype=float)
     groups = np.asarray(groups, dtype=object)
-    ok = np.isfinite(x) & np.isfinite(y)
+    ok = np.isfinite(x) & np.isfinite(y) & _present(groups, "group")
     x, y, groups = x[ok], y[ok], groups[ok]
     split = best_split(x, y, min_leaf)
     if split is None:
@@ -121,7 +122,8 @@ def split_by_period(
 ) -> pd.DataFrame:
     """:func:`best_split_groups` of ``x`` (for example the water depth) for the level at every period.
 
-    One line per period that has at least ``min_items`` usable gauges from ``min_groups`` groups. A threshold that
+    One line per period that has at least ``min_items`` usable gauges from ``min_groups`` groups; gauges without a
+    group are left out with a warning. A threshold that
     moves with the period along a line of constant wave loss
     (:func:`compy_pressure.atlas.swell.depth_of_loss_m`) is the mark of the hydrodynamic filter.
     """
@@ -129,10 +131,11 @@ def split_by_period(
     usable = np.asarray(usable, dtype=bool) & np.isfinite(level)
     groups = np.asarray(groups, dtype=object)
     x = np.asarray(x, dtype=float)
+    named = _present(groups, "group")
     out = []
     for j, period in enumerate(np.asarray(periods_s, dtype=float)):
-        ok = usable[:, j] & np.isfinite(x)
-        if ok.sum() < min_items or len(set(groups[ok])) < min_groups:
+        ok = usable[:, j] & np.isfinite(x) & named
+        if ok.sum() < min_items or len(pd.unique(groups[ok])) < min_groups:
             continue
         s = best_split_groups(x[ok], level[ok, j], groups[ok], **kwargs)
         if s is not None:

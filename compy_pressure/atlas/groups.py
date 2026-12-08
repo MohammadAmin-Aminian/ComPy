@@ -119,13 +119,28 @@ def standardise(features):
 
 
 def order_groups_by_depth(labels, depth_m) -> np.ndarray:
-    """Renumber the groups 0, 1, ... by the median water depth of their gauges, shallowest first."""
+    """Renumber the groups 0, 1, ... by the median water depth of their gauges, shallowest first.
+
+    Gauges without a finite depth are left out of the medians with a warning; a group with no finite depth is an
+    error.
+    """
     lab = np.asarray(labels)
     depth = np.asarray(depth_m, dtype=float)
     if lab.shape != depth.shape:
         raise ValueError("labels and depth_m must have the same shape")
+    known = np.isfinite(depth)
+    if not known.all():
+        # one NaN would make its group's median NaN, and argsort would rank that group deepest
+        warnings.warn(
+            f"{int((~known).sum())} gauge(s) without a depth are left out of the group medians",
+            stacklevel=2,
+        )
     groups = np.unique(lab)
-    rank = np.argsort(np.argsort([np.median(depth[lab == g]) for g in groups]))
+    if any(not known[lab == g].any() for g in groups):
+        raise ValueError("a group has no gauge with a finite depth")
+    rank = np.argsort(
+        np.argsort([np.median(depth[(lab == g) & known]) for g in groups])
+    )
     return rank[np.searchsorted(groups, lab)]
 
 
@@ -182,8 +197,10 @@ def leave_one_network_out_stability(
 ) -> np.ndarray:
     """Adjusted Rand index of the full grouping against the grouping refitted without one network, for each network.
 
-    Networks with fewer than ``min_gauges`` gauges are skipped. A low value means that the groups depend on one
-    network. Returns one value per network, in the order of ``numpy.unique(networks)``.
+    Networks with fewer than ``min_gauges`` gauges are skipped and have no entry. A low value means that the groups
+    depend on one network. Returns one value per network with at least ``min_gauges`` gauges, in the order of
+    ``numpy.unique(networks)`` restricted to those networks: when a network is skipped, the positions no longer
+    match ``numpy.unique(networks)``.
     """
     _sklearn()
     from sklearn.cluster import KMeans

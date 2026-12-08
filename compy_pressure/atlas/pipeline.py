@@ -7,7 +7,7 @@ Input channel table (CSV), one row per channel. Required columns:
 Optional columns (a missing column disables its step):
     gauge          gauge identifier (one channel per gauge is kept: ?DH first, then the widest band)
     deployment     "seafloor" for gauges on the seafloor (others are removed)
-    pa_units       True when the StationXML input unit is a pressure unit
+    pa_units       True when the StationXML input unit is a pressure unit (a blank cell counts as not)
     exclude_reason non-empty: removed upstream with this reason (metadata, instrument tests)
     gain_db        gain correction applied to the levels [dB] (default 0)
     f_lo_hz, f_hi_hz  usable band from the response or validated cut-offs [Hz]
@@ -125,7 +125,10 @@ def select(t, counts, cfg, edges, cube_kept):
         c.step(d.deployment.eq("seafloor"), "moored or unverified deployment")
     c.step(d.type.ne("Other"), "logger internal or unknown channel")
     if "pa_units" in d:
-        c.step(d.pa_units.astype(bool), "StationXML input units not pressure")
+        from .band_rule import _flag
+
+        # Only an explicit yes counts: astype(bool) would turn a blank cell (NaN) into True.
+        c.step(d.pa_units.map(_flag), "StationXML input units not pressure")
     if "exclude_reason" in d:
         for why in [w for w in d.exclude_reason.dropna().unique() if str(w).strip()]:
             c.step(d.exclude_reason.fillna("").ne(why), str(why))
