@@ -78,13 +78,37 @@ def _cos_sin(wd, h):
     return 1.0, -wd
 
 
+# The minor vector grows by exp(theta_a + theta_b) in a layer where both waves are
+# evanescent, and overflowed for a stack many decay lengths thick (shallow
+# water). Above _SCALED_ABOVE the layer terms are divided by that exponential,
+# and the vector is multiplied by _SHRINK (a power of two, so the ratio y3/y5 is
+# unchanged to the last bit) whenever it exceeds _SHRINK_ABOVE.
+_SCALED_ABOVE = 400.0
+_SHRINK_ABOVE = 1e20
+_SHRINK = 2.0**-100
+
+
+@_jit
+def _cos_sin_scaled(wd, h):
+    """``_cos_sin`` divided by exp(theta) for an evanescent wave, and theta."""
+    hh = math.sqrt(abs(h))
+    th = wd * hh
+    if h > 0.0 and th >= 1.5e-14:
+        e2 = math.exp(-2.0 * th)
+        return 0.5 * (1.0 + e2), -0.5 * (1.0 - e2) / hh, th
+    c, s = _cos_sin(wd, h)
+    return c, s, 0.0
+
+
 @_jit
 def _eta_kernel(k, omega, thick, rho, vp, vs):
     """Normalized compliance -k v / (omega sigma_zz) at the top of the stack.
 
     The upward pass of ``compy.inversion.propagator.raydep``. With the surface vector
     (0, -1/y3, 0, 0), the downward pass gives v = 1, sigma_zx = 0 and
-    sigma_zz = y5 / y3 at the seafloor, so no downward pass is needed.
+    sigma_zz = y5 / y3 at the seafloor, so no downward pass is needed. The
+    minor vector is rescaled on the way up (only its ratio y3/y5 is used), so
+    the result stays finite for a stack of any thickness.
     """
     out = np.empty(k.shape[0])
     b = thick.shape[0] - 1
@@ -105,10 +129,31 @@ def _eta_kernel(k, omega, thick, rho, vp, vs):
         y4 = -sow
         y5 = rho[b] - r2 * (p + y2)
         for i in range(b - 1, -1, -1):
+            big = max(abs(y1), abs(y2), abs(y3), abs(y4), abs(y5))
+            while _SHRINK_ABOVE < big < math.inf:
+                y1 *= _SHRINK
+                y2 *= _SHRINK
+                y3 *= _SHRINK
+                y4 *= _SHRINK
+                y5 *= _SHRINK
+                big *= _SHRINK
+            wd = om * thick[i]
             ha = psq - 1.0 / (vp[i] * vp[i])
-            ca, sa = _cos_sin(om * thick[i], ha)
             hb = psq - 1.0 / (vs[i] * vs[i])
-            cb, sb = _cos_sin(om * thick[i], hb)
+            growth = 0.0
+            if ha > 0.0:
+                growth += wd * math.sqrt(ha)
+            if hb > 0.0:
+                growth += wd * math.sqrt(hb)
+            if growth > _SCALED_ABOVE:
+                # every term below then carries the factor exp(-growth)
+                ca, sa, tha = _cos_sin_scaled(wd, ha)
+                cb, sb, thb = _cos_sin_scaled(wd, hb)
+                unit = math.exp(-(tha + thb))
+            else:
+                ca, sa = _cos_sin(wd, ha)
+                cb, sb = _cos_sin(wd, hb)
+                unit = 1.0
             hbs = hb * sb
             has = ha * sa
             r1 = 1.0 / rho[i]
@@ -124,6 +169,7 @@ def _eta_kernel(k, omega, thick, rho, vp, vs):
             y3 = ca * e2 - has * e4
             y4 = sa * e1 + ca * e3
             g3 = ca * e4 - sa * e2
+            g1 *= unit  # the only term without a layer exponential
             b1 = g1 - p * g3
             y1 = (ca * e1 + has * e3 + p * (g1 + b1)) * r1
             y2 = r2 * y1 - b1
@@ -141,7 +187,7 @@ class Forward:
 
     Calling the instance with a model ``[thickness, rho, vp, vs]`` (last row
     the half-space, its thickness ignored) returns compliance [1/Pa], or
-    raises ``ValueError`` if the propagator is not finite.
+    raises ``ValueError`` if the propagator is not finite and positive.
     """
 
     def __init__(self, depth, freqs):
@@ -158,7 +204,7 @@ class Forward:
             raise ValueError("model must have columns [thickness, rho, vp, vs]")
         eta = _eta_kernel(self.k, self.omega, m[:, 0].copy(), m[:, 1].copy(),
                           m[:, 2].copy(), m[:, 3].copy())  # fmt: skip
-        if not np.all(np.isfinite(eta)):
+        if not np.all(np.isfinite(eta)) or np.any(eta <= 0):
             raise ValueError(
                 "model is outside the finite real-valued propagator domain"
             )

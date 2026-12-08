@@ -49,6 +49,26 @@ def argdtray(wd, h):
     return c, s
 
 
+def _argdtray_scaled(wd, h):
+    """``argdtray`` divided by exp(th) for an evanescent wave, and th (0 otherwise)."""
+    hh = np.sqrt(abs(h))
+    th = wd * hh
+    if h > 0 and th >= 1.5e-14:
+        e2 = np.exp(-2 * th)
+        return 0.5 * (1 + e2), -0.5 * (1 - e2) / hh, th
+    c, s = argdtray(wd, h)
+    return c, s, 0.0
+
+
+def _layer_growth(wd, ha, hb):
+    """Number of e-foldings by which the minor vector grows across one layer."""
+    return wd * (np.sqrt(max(ha, 0.0)) + np.sqrt(max(hb, 0.0)))
+
+
+# A layer with more e-foldings than this is propagated with scaled terms.
+_SCALED_ABOVE = 400.0
+
+
 def raydep(P, om, d, ro, vp2, vs2):
     """
         %RAYDEP	Propagator matrix sol'n for P-SV waves, minor vector method
@@ -81,6 +101,15 @@ def raydep(P, om, d, ro, vp2, vs2):
     RoW = np.sqrt(psq - 1 / vp2[ist])
     SoW = np.sqrt(psq - 1 / vs2[ist])
     ym = np.zeros((ist + 1, 5))
+    # The minor vector grows by exp(k d) per layer and overflowed for a stack many
+    # decay lengths thick. It is multiplied by a power of two when it gets large
+    # (exact, so the surface compliance is unchanged to the last bit), and a layer
+    # of more than _SCALED_ABOVE e-foldings is propagated with terms divided by
+    # its exponential. shrinks[i] and logs[i] record the factors held by ym[i];
+    # the downward pass puts them back.
+    shrinks = np.zeros(ist + 1, dtype=int)
+    logs = np.zeros(ist + 1)
+    shrink, count, log = 2.0**-100, 0, 0.0
     i = ist
     y = np.zeros((5,))
     x = np.zeros((i + 1, 4))
@@ -93,10 +122,20 @@ def raydep(P, om, d, ro, vp2, vs2):
     # %*****PROPAGATE UP LAYERS*********
     while i > 0:
         i = i - 1
+        while 1e20 < np.max(np.abs(y)) < np.inf:
+            y *= shrink
+            count += 1
         ha = psq - 1 / vp2[i]
-        ca, sa = argdtray(om * d[i], ha)
         hb = psq - 1 / vs2[i]
-        cb, sb = argdtray(om * d[i], hb)
+        if _layer_growth(om * d[i], ha, hb) > _SCALED_ABOVE:
+            ca, sa, tha = _argdtray_scaled(om * d[i], ha)
+            cb, sb, thb = _argdtray_scaled(om * d[i], hb)
+            unit = np.exp(-(tha + thb))
+            log += tha + thb
+        else:
+            ca, sa = argdtray(om * d[i], ha)
+            cb, sb = argdtray(om * d[i], hb)
+            unit = 1.0
         hbs = hb * sb
         has = ha * sa
         r1 = 1 / ro[i]
@@ -112,11 +151,14 @@ def raydep(P, om, d, ro, vp2, vs2):
         y[3 - 1] = ca * e2 - has * e4
         y[4 - 1] = sa * e1 + ca * e3
         g3 = ca * e4 - sa * e2
+        g1 = g1 * unit  # the only term without a layer exponential
         b1 = g1 - P * g3
         y[1 - 1] = (ca * e1 + has * e3 + P * (g1 + b1)) * r1
         y[2 - 1] = r2 * y[1 - 1] - b1
         y[5 - 1] = ro[i] * g3 - r2 * (y[2 - 1] - b1)
         ym[i, :] = y
+        shrinks[i] = count
+        logs[i] = log
 
     ynorm = 1 / y[3 - 1]
     y[1 - 1 : 4] = np.array([0, -ynorm, 0, 0])
@@ -134,6 +176,10 @@ def raydep(P, om, d, ro, vp2, vs2):
         x[i, 4 - 1] = (
             ym[i, 5 - 1] * y[1 - 1] - ym[i, 3 - 1] * y[3 - 1] + ym[i, 2 - 1] * y[4 - 1]
         )
+        if shrinks[i] != count:  # ym[i] holds fewer factors than the surface vector
+            x[i, :] *= shrink ** float(count - shrinks[i])
+        if logs[i] != log:
+            x[i, :] *= np.exp(logs[i] - log)
         ls = i
         if i >= 2 - 1:
             sum = np.hypot(x[i, 0], x[i, 1])
@@ -141,8 +187,10 @@ def raydep(P, om, d, ro, vp2, vs2):
                 break
 
         ha = psq - 1 / vp2[i]
-        ca, sa = argdtray(om * d[i], ha)
         hb = psq - 1 / vs2[i]
+        if i < ist and _layer_growth(om * d[i], ha, hb) > _SCALED_ABOVE:
+            break  # nothing measurable is left below such a layer (rows stay 0)
+        ca, sa = argdtray(om * d[i], ha)
         cb, sb = argdtray(om * d[i], hb)
         hbs = hb * sb
         has = ha * sa
@@ -204,7 +252,7 @@ def normalized_compliance(depth, freq, model):
     #   sigzx = horizontal stress AT TOP OF EACH LAYER
     #   sigzz = vertical stress AT TOP OF EACH LAYER
 
-    if not np.all(np.isfinite(ncomp)):
+    if not np.all(np.isfinite(ncomp)) or np.any(ncomp <= 0):
         raise ValueError("model is outside the finite real-valued propagator domain")
     return ncomp
 
