@@ -413,7 +413,12 @@ def write_report(plan, campaign_dir, output=None, *, max_percentage=30.0):
     output.mkdir(parents=True, exist_ok=False)
     sources = pressure_sources(plan, campaign_dir)
     channels, stations = coverage_tables(plan, campaign_dir, sources)
-    write_csv(output / "coverage_channels.csv", channels, list(channels[0]))
+    # Union of keys: check_* columns exist on pressure rows only.
+    write_csv(
+        output / "coverage_channels.csv",
+        channels,
+        list(dict.fromkeys(k for row in channels for k in row)),
+    )
     fields = sorted({k for row in stations for k in row} - {"network", "station"})
     write_csv(
         output / "coverage_stations.csv", stations, ["network", "station"] + fields

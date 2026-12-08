@@ -148,7 +148,8 @@ def gain_outliers(table, g, *, min_group=4, z_min=4.0, db_min=3.0):
 def method_disagreement(table, g, *, db_min=6.0):
     out = []
     pairs = [("rayleigh", "microseism"), ("rayleigh", "local_p"), ("microseism", "local_p"),
-             ("rayleigh", "peer_offset"), ("microseism", "peer_offset")]  # fmt: skip
+             ("rayleigh", "peer_offset"), ("microseism", "peer_offset"),
+             ("local_p", "peer_offset")]  # fmt: skip
     for a, b in pairs:
         both = np.isfinite(g[a]) & np.isfinite(g[b])
         for i in np.flatnonzero(both):
@@ -211,8 +212,9 @@ def depth_structure(table, g, *, min_group=4):
                             within_p=None if within is None else float(within.pvalue),
                             within_slope_db_per_km=slope)  # fmt: skip
         if across.pvalue < 0.01 and within is not None and within.pvalue > 0.05:
+            trend = "fall" if across.statistic < 0 else "rise"
             out.append(Anomaly("all", "network", "network_gain_structure",
-                               f"{method} gains fall with depth across the table (Spearman {across.statistic:+.2f}, "
+                               f"{method} gains {trend} with depth across the table (Spearman {across.statistic:+.2f}, "
                                f"p = {across.pvalue:.1e}) but not within network × sensor groups "
                                f"(Spearman {within.statistic:+.2f}, p = {within.pvalue:.2f}, "
                                f"{slope:+.1f} dB/km): gains are network properties, not a depth effect",

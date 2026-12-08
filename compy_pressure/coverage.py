@@ -693,8 +693,10 @@ def discover_products(config, library):
             value = row.get("ppsd_npz_file", "")
             if not value or row.get("ppsd_status") not in {"complete", "partial"}:
                 continue
-            registered[str(Path(value).expanduser().resolve())].append(
-                {"registry": registry, "row": row}
+            # Relative cells are below the source root, as for configured paths.
+            path = Path(config["source_root"]) / Path(value).expanduser()
+            registered[str(path.resolve())].append(
+                {"registry": registry, "row": row, "root": config["source_root"]}
             )
     candidates = set(registered)
     for root in config["product_roots"]:
@@ -797,9 +799,14 @@ def product_coverage(product, parameters):
         (timestamp(key), timestamp(key) + chunk + length - step)
         for key in product.get("errors", {})
     ]
-    if product.get("interrupted") and product.get("completed_chunks"):
+    if product.get("interrupted"):
+        # Interrupted before any chunk finished: nothing of the interval is covered.
         resume = max(
-            timestamp(v["next_start"]) for v in product["completed_chunks"].values()
+            (
+                timestamp(v["next_start"])
+                for v in (product.get("completed_chunks") or {}).values()
+            ),
+            default=timestamp(start),
         )
         failed.append((resume, timestamp(end)))
     return subtract_intervals(covered, failed)
@@ -1088,6 +1095,9 @@ def plan_epoch(row, records, spans, rates, products, config, index):
         for r in records
         if any(overlaps(start, end, a, b) for a, b in file_intervals(r))
     ]
+    # Compare this epoch's files only: the PPSD code checks rates per epoch, so a
+    # rate change at an epoch boundary must not block both epochs.
+    rates = sorted({r["sample_rate_hz"] for r in epoch_files}) or rates
     issues = []
     if row.get("response_status") != "usable":
         issues.append(
@@ -1195,7 +1205,28 @@ def relate_product(product, row, available, epoch_files, config, index):
             clip_intervals(merge_intervals(new_spans), *epoch_bounds(row)), used_spans
         )
     )
-    windowed = [(a, b) for a, b in uncovered if b - a >= parameters["ppsd_length"]]
+    length = parameters["ppsd_length"]
+    step = length * (1 - parameters["overlap"])
+    origin = available[0][0] if available else None
+    requested_end = (product.get("requested") or [None, None])[1]
+    processed_end = (product.get("processed") or [None, None])[1]
+    windowed, requests = [], []
+    for a, b in uncovered:
+        if b - a < length:
+            continue
+        begin = a
+        if requested_end and processed_end and a == timestamp(requested_end):
+            # Windows straddling the product's requested end are in neither
+            # product: start right after the product's last window.
+            begin = max(timestamp(processed_end) - length + step, a - length)
+        if origin is not None:
+            # process_epoch places windows on origin + k * step only; an
+            # interval that holds none would end insufficient_data.
+            k = max(0, math.ceil((begin - origin) / step - 1e-10))
+            if origin + k * step + length > b:
+                continue
+        windowed.append((a, b))
+        requests.append((begin, b))
     return {
         "npz": product["npz"],
         "npz_sha256": product.get("npz_sha256", ""),
@@ -1215,7 +1246,7 @@ def relate_product(product, row, available, epoch_files, config, index):
         "sub_window_remainder_seconds": total_seconds(uncovered)
         - total_seconds(windowed),
         "_product": product,
-        "_uncovered": windowed,
+        "_uncovered": requests,
     }
 
 
@@ -1392,6 +1423,8 @@ def historical_result(channel, prefix):
             if status:
                 return {"status": status, "registry": entry["registry"], "path": ""}
             continue
+        # A relative cell is below the source root, like the product cell.
+        path = str(Path(entry.get("root") or "") / Path(path).expanduser())
         result = {"status": status, "registry": entry["registry"], "path": path}
         if not Path(path).is_file():
             return result | {"problem": "missing_saved_result"}

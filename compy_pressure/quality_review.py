@@ -217,7 +217,8 @@ def base_review(key, record):
         "master_sources": [m["path"] for m in record.get("master_rows", [])],
         "checks": {name: evidence() for name in CHECKS},
         "ppsd": None,
-        "issues": list(set(record.get("conflicts", []))),
+        # Sorted: set order follows the hash seed and enters the fingerprint.
+        "issues": sorted(set(record.get("conflicts", []))),
         "existing_scores": [
             {
                 "master": m["path"],
@@ -592,6 +593,11 @@ def build_review(config, output, *, root=ROOT, decisions=None):
             inputs, items, records, config_doc[kind], kind, networks, unjoined
         )
     attach_rayleigh(inputs, items, records, config_doc["rayleigh"], networks, unjoined)
+    # Master pressure epochs with no PPSD pointer and no evidence are not
+    # reviewed; count them so the denominator is visible.
+    not_reviewed = sum(
+        key[0].split(".")[0] in networks and key not in items for key in records
+    )
     for key, item in items.items():
         if resolve(key[3], root).is_file():
             item["inventory"] = source_record(inputs, key[3])
@@ -661,6 +667,7 @@ def build_review(config, output, *, root=ROOT, decisions=None):
         "summary": {
             "stations": len({r["station"] for r in ordered}),
             "full_source_epochs": len(ordered),
+            "master_epochs_without_ppsd_or_evidence": not_reviewed,
             "accepted_for_noise_model": sum(
                 r["accepted_for_noise_model"] for r in ordered
             ),
