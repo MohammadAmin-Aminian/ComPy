@@ -6,9 +6,10 @@ calibration table) and selects channels by one column value, by default the
 provisional final class "good". One channel is kept per station and sensor
 type, the one with the widest usable band. Only PSD bins lying entirely inside
 that channel's usable response band are used, and windows far below the
-channel's own median (dead or clipped data) are dropped. Each station's windows
-are pooled into one histogram, then stations are weighted equally at each
-frequency (compy_pressure.plot_network_ppsd.station_distribution).
+channel's own median (dead or constant data, including a channel stuck at full
+scale) are dropped. Saturated windows, whose PSD is high, are kept. Each
+station's windows are pooled into one histogram, then stations are weighted
+equally at each frequency (compy_pressure.plot_network_ppsd.station_distribution).
 
 Groupings: all, basin, type, depth_bin and season. Season is local: months are
 shifted by six for stations south of the equator, so "winter" is DJF in the
@@ -143,7 +144,10 @@ def percentile_curves(probability, db_edges, coverage):
 def group_order(grouping, names):
     """Group names in display order."""
     order = {"season": SEASONS, "depth_bin": DEPTH_ORDER}.get(grouping)
-    return [n for n in order if n in names] if order else sorted(names)
+    if not order:
+        return sorted(names)
+    # Unlisted labels (other spelling, missing depth as "nan") go last, not lost.
+    return [n for n in order if n in names] + sorted(n for n in names if n not in order)
 
 
 def build_models(results, rows, grouping):
@@ -319,10 +323,14 @@ def plot_heatmaps(models, path, title):
     """Station-balanced probability per 1 dB bin, with the percentile curves."""
     fig, axes = panel_grid(len(models))
     shown = {g: m.coverage >= MIN_STATIONS_PLOTTED for g, m in models.items()}
+    # If no group reaches the display threshold the panels stay empty.
     peak = max(
-        np.percentile(100 * m.probability[:, shown[g]], 99.5)
-        for g, m in models.items()
-        if shown[g].any()
+        (
+            np.percentile(100 * m.probability[:, shown[g]], 99.5)
+            for g, m in models.items()
+            if shown[g].any()
+        ),
+        default=1.0,
     )
     for axis, (group, m) in zip(axes.flat, models.items(), strict=False):
         density = np.ma.masked_less_equal(100 * m.probability, 0)
