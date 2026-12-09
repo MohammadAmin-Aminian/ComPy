@@ -207,3 +207,67 @@ def test_convert_dry_run_writes_nothing(raw15, tmp_path):
     r = dart.convert(raw15, tmp_path / "o", location="1", dry_run=True)
     assert r.files == [] and not (tmp_path / "o").exists()
     assert r.meta["depth_source"] == "pressure estimate"
+
+
+# ------------------------------------------------------------------------------------------- inventory
+def _ncei_json():
+    dep = lambda i, cls, s, e, cap="&nbsp;": dict(id=f"21413_{s}to{e}", group="21413", parentGroup="21413",  # noqa: E731
+                                                  className=cls, content=f'<span class="bpr_caveat">{cap}</span>',
+                                                  start=f"{s[:4]}-{s[4:6]}-{s[6:]}", end=f"{e[:4]}-{e[4:6]}-{e[6:]}",
+                                                  latitude=30.5, longitude=152.1)  # fmt: skip
+    return {"regions": {"Pacific": {
+        "wmoCodes": [dict(id="21413", content="21413", className="21413", latitude=30.5, longitude=152.1,
+                          deployed="Y", provider="NDBC")],
+        "deployments": [dep(2, "report_15sec", "20230712", "20240626"), dep(1, "report_15min", "20210724", "20230712", "LO-RES")],
+        "runups": [],
+    }}}  # fmt: skip
+
+
+def test_inventory_parsers_and_locations():
+    from compy_pressure import dart_inventory as di
+
+    t = di.parse_ncei_inventory(_ncei_json())
+    assert list(t.location) == ["01", "02"]  # numbered by start date
+    assert list(t.lo_res) == [True, False] and list(t.interval_s) == [900.0, 15.0]
+    html = '<a href="21413t2023.txt.gz">x</a><a href="56001t2019.txt.gz">y</a><a href="56001t2020.txt.gz">z</a>'
+    page = ("<b>Station 56001 - Indian Ocean 1</b> Owned and maintained by Australian Bureau of Meteorology  STB "
+            "14.046 S 110.028 E (14&#176;2'46\" S) Water depth: 5633 m")  # fmt: skip
+    dep, sites = di.build_inventory(_ncei_json(), html, {"56001": page})
+    s = sites.set_index("wmo")
+    assert s.loc["56001", "basin"] == "Indian" and s.loc["56001", "water_depth_m"] == 5633.0
+    assert s.loc["56001", "ndbc_files"] == 2 and not s.loc["56001", "in_ncei"]
+    assert s.loc["21413", "basin"] == "Pacific" and s.loc["21413", "recovered_15s"] == 1
+    assert dep.raw_csv.iloc[0].endswith("rawdata/21413/21413_20210724to20230712.csv.gz")
+
+
+def test_inventory_rejects_unknown_class():
+    from compy_pressure import dart_inventory as di
+
+    bad = _ncei_json()
+    bad["regions"]["Pacific"]["deployments"][0]["className"] = "report_1hz"
+    with pytest.raises(ValueError, match="unknown deployment class"):
+        di.parse_ncei_inventory(bad)
+
+
+def test_dart_basin_philippine_sea_is_pacific():
+    from compy_pressure import dart_inventory as di
+
+    assert di.dart_basin(28.9, 135.0) == "Pacific"  # 21420
+    assert di.dart_basin(-14.0, 110.0) == "Indian"  # 56001
+    assert di.dart_basin(8.9, 88.6) == "Indian"  # 23401
+
+
+def test_cli_download_dry_run(capsys, tmp_path):
+    from compy_pressure import dart_inventory as di
+
+    assert di.main(["download", "21413_20230712to20240626", "--out", str(tmp_path), "--dry-run"]) == 0
+    out = capsys.readouterr().out
+    assert "rawdata/21413/21413_20230712to20240626.csv.gz" in out and not any(tmp_path.iterdir())
+
+
+def test_cli_convert(raw15, tmp_path, capsys):
+    from compy_pressure import dart_inventory as di
+
+    assert di.main(["convert", str(raw15), "--out", str(tmp_path / "db"), "--location", "2", "--depth-m", "5800"]) == 0
+    assert "DA.21413.02.UDH" in capsys.readouterr().out
+    assert len(list((tmp_path / "db").glob("*.mseed"))) == 1
