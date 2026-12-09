@@ -45,6 +45,8 @@ compy-pressure-paired = "compy_pressure._commands:paired"
 compy-pressure-noise-model = "compy_pressure._commands:noise_model"
 compy-pressure-approved-noise-model = "compy_pressure._commands:approved_noise_model"
 compy-pressure-atlas = "compy_pressure._commands:atlas"
+compy-pressure-dart = "compy_pressure._commands:dart"
+compy-pressure-depth-limits = "compy_pressure._commands:depth_limits"
 
 [project.urls]
 Repository = "https://github.com/MohammadAmin-Aminian/ComPy"

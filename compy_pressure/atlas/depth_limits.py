@@ -110,6 +110,9 @@ DEFAULTS: dict = {
         "target_depths_m": [50, 100, 200, 500, 1000, 2000, 4000],
         "surface_percentiles": [5, 50, 95],
     },
+    # Paths of a run (compy-pressure-depth-limits run); see depth_limits_cli for the file contract.
+    "inputs": {"gauges_csv": None, "spectra_npz": None, "floors_csv": None, "static_limits_csv": None},
+    "output_dir": None,
 }
 
 RULES = ("max", "sum")

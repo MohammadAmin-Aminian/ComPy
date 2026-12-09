@@ -212,3 +212,36 @@ def test_depth_limits_fall_back_to_floor_and_decrease_with_depth():
 def test_settings_reject_unknown_rule():
     with pytest.raises(ValueError):
         dl.load_settings(limits={"rule": "average"})
+
+
+# ------------------------------------------------------------------------------------------- runner
+def test_cli_synthetic_dry_run_and_run(tmp_path, capsys):
+    from compy_pressure.atlas import depth_limits_cli as cli
+
+    paths = cli.synthetic_inputs(tmp_path / "in", n_sites=25)
+    cfg = dl.load_settings(inputs=paths)
+    assert cli.run(cfg, tmp_path / "out", dry_run=True) == {}
+    assert "nothing written" in capsys.readouterr().out and not (tmp_path / "out").exists()
+    res = cli.run(cfg, tmp_path / "out", make_figures=False)
+    assert (tmp_path / "out" / "limits.csv").exists() and (tmp_path / "out" / "surface_statistics.csv").exists()
+    lim = res["limits"]
+    assert set(lim.sensor_type) == {"APG", "DPG", "Hydrophone"} and set(lim.surface_percentile) == {5, 50, 95}
+    assert (lim.limit_db >= lim.floor_db - 1e-9).all()
+    z = np.load(tmp_path / "out" / "site_surface.npz")
+    assert z["elevation_psd_m2_hz"].shape == (25, z["periods_s"].size)
+    # hydrophones never give a surface value beyond their usable band (default 30 s)
+    hyd = res["summary"].type.eq("Hydrophone").to_numpy()
+    p = z["periods_s"]
+    assert not np.isfinite(z["elevation_psd_m2_hz"][hyd][:, p > 30.0]).any()
+
+
+def test_cli_input_checks(tmp_path):
+    from compy_pressure.atlas import depth_limits_cli as cli
+
+    paths = cli.synthetic_inputs(tmp_path / "in", n_sites=5)
+    with pytest.raises(ValueError, match="inputs.gauges_csv"):
+        cli.read_inputs(dl.load_settings())
+    g = pd.read_csv(paths["gauges_csv"])
+    g.drop(columns="record_days").to_csv(paths["gauges_csv"], index=False)
+    with pytest.raises(ValueError, match="record_days"):
+        cli.read_inputs(dl.load_settings(inputs=paths))
