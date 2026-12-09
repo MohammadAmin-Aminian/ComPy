@@ -27,6 +27,7 @@ docs/PRESSURE_DEPENDENCE.md):
     network_skill       tests on networks left out; comparison inside networks
     thresholds          limits chosen by the data; small decision trees
     dependence_figures  figures of the dependence analysis
+    coverage            windows rejected per network; depth of the gauges against the world's seafloor
 
 Developed on the ComPy pressure archive (975 channels, 35 networks) in November
 2026; see docs/PRESSURE_ATLAS.md.

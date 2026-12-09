@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Pressure atlas: coverage of the gauges
+
+- `compy_pressure.atlas.coverage`: `rejected_windows_per_network`, `windows_used_and_lost` (windows rejected by the
+  window screens per network and reason, and windows lost with removed channels); `depth_distribution` and
+  `depth_summary` (depth classes of all gauges and of each sensor type); `seafloor_hypsometry`, `seafloor_share`,
+  `seafloor_median_m` and `compare_with_seafloor` (the depth of the gauges against the area of the world's seafloor
+  from a global grid such as GEBCO). Additions only; tests in `tests/test_pressure_coverage.py`; docs in
+  `docs/PRESSURE_DEPENDENCE.md`. Reasons for a rejected window: no level, clipped, dead sensor, edge days, day screen.
+- They refuse a gauge or used channel missing from a table, a missing network, a repeated `seed_id`, a used column
+  that is not boolean or has gaps, reasons that do not add up, grid cells that are not finite. They warn about gauges
+  in no depth class (percentages stay over all gauges); `depth_summary` leaves depths that are not finite out.
+
 ## 1.3.5.1 — 2026-12-08
 
 Corrections and documentation. The whole code was read line by line before this release; the defects found are
@@ -288,7 +302,6 @@ the same data can give another result. No stored result of an earlier release wa
 - `welch_averages` says that it uses the large-number limit of Welch's formula: the count is 1.3 % low for the four
   segments of a default window, so the Bendat and Piersol error is 0.7 % too large (the safe side). The value is
   unchanged.
-
 
 ## 1.3.5.0 — 2026-12-04
 
