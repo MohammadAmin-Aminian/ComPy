@@ -1,0 +1,209 @@
+"""Tests of compy_pressure.dart on small synthetic files written in the NOAA formats (FORMAT_ASSUMPTIONS.md)."""
+
+import gzip
+import json
+
+import numpy as np
+import pytest
+
+from compy_pressure import dart
+
+HEADER = """// Location Name: DART Bottom Pressure Recorder (BPR) Deployment {dep}
+// Latitude: 30.5139
+// Longitude: 152.1314
+// Horizontal Datum: WGS-84
+// Operator: DOC>NOAA>NWS>NDBC
+// datetime [ISO8601], seafloor_pressure_abs_raw [dbar], temperature [K]
+"""
+
+
+def write_raw(path, dep="21413_20230712to20230714", n=6 * 3600 // 15, interval=15, pre=8, deck=8, gzip_it=True,
+              extra_lines=(), base=5982.95):  # fmt: skip
+    """Synthetic raw NCEI file: zeros before deployment, a 12.42-h tide, on-deck values after recovery."""
+    t0 = np.datetime64("2023-07-12T07:00:00")
+    rows = []
+    for i in range(pre + n + deck):
+        t = t0 + np.timedelta64(i * interval, "s")
+        if i < pre:
+            p, temp = 0.0, 273.15
+        elif i >= pre + n:
+            p, temp = 7.62, 288.75
+        else:
+            p = base + 0.5 * np.sin(2 * np.pi * i * interval / (12.42 * 3600))
+            temp = 274.86
+        rows.append(f"{t}Z\t{p:.4f}\t{temp:.4f}")
+    text = HEADER.format(dep=dep) + "\n".join(list(rows) + list(extra_lines)) + "\n"
+    if gzip_it:
+        path.write_bytes(gzip.compress(text.encode()))
+    else:
+        path.write_text(text)
+    return path
+
+
+@pytest.fixture
+def raw15(tmp_path):
+    return write_raw(tmp_path / "21413_20230712to20230714.csv.gz")
+
+
+# ------------------------------------------------------------------------------------------- parsing
+def test_parse_raw_csv(raw15):
+    rec = dart.read_ncei_csv(raw15)
+    assert rec.kind == "ncei_raw"
+    assert rec.header["Latitude"] == "30.5139"
+    assert [c[0] for c in rec.columns] == ["seafloor_pressure_abs_raw", "temperature"]
+    assert rec.times.dtype == np.dtype("datetime64[ms]")
+    assert dart.sampling_interval_s(rec.times) == (15.0, 1.0)
+
+
+def test_parse_qc_csv(tmp_path):
+    text = (HEADER.replace("seafloor_pressure_abs_raw [dbar], temperature [K]",
+                           "seafloor_pressure_abs_quality_controlled [dbar], seafloor_pressure_abs_modelled [dbar], "
+                           "seafloor_pressure_residual [dbar], temperature [K]").format(dep="x")
+            + "2023-07-12T09:22:00Z\t5983.6017\t5983.0751\t0.5266\t281.7805\n")  # fmt: skip
+    p = tmp_path / "21413_20230712to20240626_qc.csv"
+    p.write_text(text)
+    rec = dart.read_ncei_csv(p)
+    assert rec.kind == "ncei_qc" and rec.pressure_dbar()[0] == pytest.approx(5983.6017)
+
+
+@pytest.mark.parametrize(
+    "bad, message",
+    [
+        ("2023-07-12T09:22:00Z\t5983.6\n", "fields"),  # missing a column
+        ("2023-07-12 09:22:00\t5983.6\t281.0\n", "ISO 8601"),  # not ISO / no Z
+        ("2023-07-12T09:22:00Z\tabc\t281.0\n", "non-numeric"),
+    ],
+)
+def test_parser_fails_loudly_on_bad_rows(tmp_path, bad, message):
+    p = tmp_path / "21413_20230712to20230714.csv"
+    p.write_text(HEADER.format(dep="x") + bad)
+    with pytest.raises(dart.DartFormatError, match=message):
+        dart.read_ncei_csv(p)
+
+
+def test_parser_fails_on_wrong_unit_and_missing_column_line(tmp_path):
+    p = tmp_path / "a.csv"
+    p.write_text(HEADER.replace("[dbar]", "[psia]").format(dep="x") + "2023-07-12T09:22:00Z\t1\t2\n")
+    with pytest.raises(dart.DartFormatError, match="expected 'dbar'"):
+        dart.read_ncei_csv(p)
+    p.write_text("// Latitude: 1\n2023-07-12T09:22:00Z\t1\t2\n")
+    with pytest.raises(dart.DartFormatError, match="before the column line"):
+        dart.read_ncei_csv(p)
+
+
+def test_fill_values_become_nan(tmp_path):
+    p = write_raw(tmp_path / "21413_20230712to20230714.csv", gzip_it=False, n=10, pre=0, deck=0)
+    text = p.read_text().replace("\t5982.9500\t", "\t9999.0000\t", 1)
+    p.write_text(text)
+    assert np.isnan(dart.read_ncei_csv(p).pressure_dbar()).sum() == 1
+
+
+def test_ndbc_realtime_reader(tmp_path):
+    p = tmp_path / "56001t2019.txt"
+    p.write_text("#YY  MM DD hh mm ss T   HEIGHT\n#yr  mo dy hr mn  s -        m\n"
+                 "2019 04 01 00 00 00 1 9999.000\n2019 04 01 00 15 00 1 5080.545\n2019 04 01 00 16 00 2 5080.540\n")  # fmt: skip
+    rec = dart.read_any(p)
+    assert rec.kind == "ndbc_realtime" and list(rec.sample_type) == [1, 1, 2]
+    pr = rec.pressure_dbar()
+    assert np.isnan(pr[0]) and pr[1] == pytest.approx(5080.545 / 0.670 * 6894.757293168 / 1e4)
+    p.write_text("#YY  MM DD hh mm ss T   HEIGHT\n#yr  mo dy hr mn  s -        m\n2019 04 01 00 00 00 7 1.0\n")
+    with pytest.raises(dart.DartFormatError, match="measurement type"):
+        dart.read_ndbc_realtime(p)
+
+
+# ------------------------------------------------------------------------------------------- timing
+def test_regularise_gaps_duplicates_and_off_grid():
+    t = np.array(["2023-01-01T00:00:00", "2023-01-01T00:00:15", "2023-01-01T00:00:15", "2023-01-01T00:01:00"],
+                 dtype="datetime64[ms]")  # fmt: skip
+    t0, grid, rep = dart.regularise(t, [1.0, 2.0, 2.0, 5.0], 15.0)
+    assert grid.size == 5 and np.isnan(grid[2:4]).all() and rep["duplicates_dropped"] == 1
+    with pytest.raises(dart.DartFormatError, match="different values"):
+        dart.regularise(t, [1.0, 2.0, 3.0, 5.0], 15.0)
+    t2 = t.copy()
+    t2[3] = np.datetime64("2023-01-01T00:01:07", "ms")
+    with pytest.raises(dart.DartFormatError, match="not on the 15-s grid"):
+        dart.regularise(t2[[0, 1, 3]], [1.0, 2.0, 5.0], 15.0)
+
+
+def test_on_bottom_span_trims_deck_and_zeros(raw15):
+    rec = dart.read_ncei_csv(raw15)
+    t0, grid, _ = dart.regularise(rec.times, rec.pressure_dbar(), 15.0)
+    span, p, rep = dart.on_bottom(grid, 15.0)
+    assert span.start == 8 and span.stop == 8 + 6 * 240
+    assert np.isfinite(p).all() and rep["spikes"] == 0
+
+
+def test_band_codes_and_usable_band():
+    assert dart.band_code(1 / 15) == "U" and dart.band_code(1 / 60) == "U"
+    assert dart.band_code(1 / 900) == "W" and dart.band_code(1.0) == "L"
+    assert dart.channel_code(15.0) == "UDH"
+    b = dart.usable_band(15.0, 300.0)
+    assert b["shortest_period_s"] == pytest.approx(37.5)
+    assert b["bands"]["swell (8-30 s)"] == "none" and b["bands"]["infragravity (100-300 s)"] == "full"
+    assert b["bands"]["secondary microseism (3-10 s)"] == "none"
+    assert dart.boxcar_attenuation_db(30.0, 15.0) == pytest.approx(20 * np.log10(2 / np.pi))
+
+
+def test_depth_from_pressure_is_close():
+    # 21413 (Dec 2026 check): netCDF depth 5814 m, median raw pressure 5982.95 dbar -> estimate within 1 %
+    assert dart.depth_from_pressure(5982.95) == pytest.approx(5814.0, rel=0.01)
+
+
+def test_parse_deployment_id():
+    d = dart.parse_deployment_id("21413_20230712to20240626")
+    assert d["wmo"] == "21413" and d["start"] == np.datetime64("2023-07-12")
+    with pytest.raises(dart.DartFormatError):
+        dart.parse_deployment_id("21413-2023")
+
+
+# ------------------------------------------------------------------------------------------- conversion
+def test_convert_round_trip_mseed_and_stationxml(raw15, tmp_path):
+    from obspy import read, read_inventory
+
+    out = tmp_path / "out"
+    r = dart.convert(raw15, out, location="3", depth_m=5814.0)
+    assert r.seed_id == "DA.21413.03.UDH" and not r.refused
+    st = read(r.files[0])
+    inv = read_inventory(r.files[1])
+    assert len(st) == 1 and st[0].stats.delta == 15.0 and st[0].stats.npts == 6 * 240
+    assert str(st[0].stats.starttime) == "2023-07-12T07:02:00.000000Z"
+    tr = st[0].copy()
+    tr.remove_sensitivity(inv)
+    rec = dart.read_ncei_csv(raw15)
+    np.testing.assert_allclose(tr.data / 1e4, rec.pressure_dbar()[8 : 8 + 6 * 240], atol=1e-5)
+    cha = inv.select(network="DA", station="21413", location="03", channel="UDH")[0][0][0]
+    assert cha.elevation == -5814.0 and cha.sample_rate == pytest.approx(1 / 15)
+    resp = inv.get_response("DA.21413.03.UDH", st[0].stats.starttime)
+    np.testing.assert_allclose(np.abs(resp.get_evalresp_response_for_frequencies([1e-3, 1e-2, 3e-2], output="DEF")), 10.0)
+    assert "parosci" in (cha.sensor.description + cha.sensor.manufacturer).lower()  # classify.sensor_type -> APG
+    # the written StationXML validates against the schema and round-trips
+    inv2 = read_inventory(r.files[1])
+    assert inv2[0][0][0].code == "UDH" and inv2[0].code == "DA"
+    from obspy.io.stationxml.core import validate_stationxml
+
+    ok, errors = validate_stationxml(r.files[1])
+    assert ok, errors
+    report = json.loads((out / "DA.21413.03.UDH.json").read_text())
+    assert report["meta"]["depth_source"] == "given" and "tides not removed" in report["meta"]["notes"]
+
+
+def test_convert_gaps_split_traces(tmp_path):
+    p = write_raw(tmp_path / "21413_20230712to20230714.csv", gzip_it=False)
+    lines = p.read_text().splitlines()
+    data_start = next(i for i, ln in enumerate(lines) if not ln.startswith("//"))
+    del lines[data_start + 500 : data_start + 520]  # 20 missing samples in the middle
+    p.write_text("\n".join(lines) + "\n")
+    r = dart.convert(p, tmp_path / "o", location="1", depth_m=5000.0)
+    assert r.traces == 2 and r.timing["missing_on_grid"] == 20
+
+
+def test_convert_refuses_low_rate(tmp_path):
+    p = write_raw(tmp_path / "21413_20210724to20230712.csv", interval=900, n=200, gzip_it=False)
+    r = dart.convert(p, tmp_path / "o", location="1", depth_m=5000.0)
+    assert "LO-RES" in r.refused and r.files == [] and not (tmp_path / "o").exists()
+
+
+def test_convert_dry_run_writes_nothing(raw15, tmp_path):
+    r = dart.convert(raw15, tmp_path / "o", location="1", dry_run=True)
+    assert r.files == [] and not (tmp_path / "o").exists()
+    assert r.meta["depth_source"] == "pressure estimate"
