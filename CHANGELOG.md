@@ -14,10 +14,18 @@
   that is not boolean or has gaps, reasons that do not add up, grid cells that are not finite. They warn about gauges
   in no depth class (percentages stay over all gauges); `depth_summary` leaves depths that are not finite out.
 
+### Corrections to the entry of 1.3.5.1
+
+- The entry of 1.3.5.1 said that the whole code had been read line by line, and that the YV run was the only stored
+  run cleaned with `DEGLITCH`. Both statements are corrected in the entry below: the reading covered the two packages,
+  the pipeline, the examples and the tests, and the whole-archive run also removed glitches at part of its stations.
+  The file inside the tag `v1.3.5.1` keeps the earlier wording. No code changes.
+
 ## 1.3.5.1 — 2026-12-08
 
-Corrections and documentation. The whole code was read line by line before this release; the defects found are
-corrected, each code defect with a test. "Check before upgrading" lists every change after which the same command on
+Corrections and documentation. The code of the two packages, the pipeline, the examples and the tests was read line by
+line before this release (not the stored scripts of past runs under `pressure/scripts` and `docs/`); the defects found
+are corrected, each code defect with a test. "Check before upgrading" lists every change after which the same command on
 the same data can give another result. No stored result of an earlier release was recomputed.
 
 ### Check before upgrading
@@ -55,9 +63,9 @@ the same data can give another result. No stored result of an earlier release wa
   recomputed here). A compliance that is not positive is refused.
 - `compy.cleaning.periodic_template` builds the template from the unclipped data (the 6-MAD clip is kept for the period
   search only), so a glitch larger than about 6 MAD is removed whole instead of being cut. Only stage B with
-  `DEGLITCH=True` and example 1 change, in blocks with such glitches: the stored YV run (the only one with `DEGLITCH`)
-  was not recomputed; its cleaned traces, `template_rms` and all compliance and inversion results downstream would
-  change where glitches exceed 6 MAD.
+  `DEGLITCH=True` and example 1 change, in blocks with such glitches: the stored YV run and the stored whole-archive
+  run (glitches were removed at part of its stations) were not recomputed; their cleaned traces, `template_rms` and
+  all compliance and inversion results downstream would change where glitches exceed 6 MAD.
 - Exclusive gate: a bin that no accepted window kept has compliance NaN (before, the gravity term alone);
   `ComplianceResult.to_csv` leaves such bins out with a warning. Stages E and G leave out a monthly stack with a NaN
   bin; the stage C summary (`median_relative_uncertainty`, median coherence and phase) and its leak-factor fit use only
