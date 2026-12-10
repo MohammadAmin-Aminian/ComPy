@@ -96,7 +96,11 @@ python -m pytest -q                                                      # whole
 - New tests: `tests/test_depth_limits.py` 25 passed, `tests/test_dart.py` 22 passed (47/47).
 - Whole suite on `main` before any change (cloud container, Python 3.13, numpy 2.5.3, scipy 1.18.1, obspy 1.5.2,
   pandas 3.0.5, matplotlib 3.11.2): 1377 passed, 2 skipped.
-- Whole suite on the branch: see the result line added at the end of this section.
+- Whole suite on the branch (run started at commit `73237b0`, before the guard-test update): 1423 passed,
+  2 skipped, 1 failed in 8 min 10 s. The one failure was `tests/test_audit_2026_11.py::test_every_pressure_command_goes_through_the_wrapper`,
+  which counts the `compy-pressure-*` scripts (9 -> 11 with the two new ones); the count was updated in `c250978` and
+  that file plus the 47 new tests pass at the branch head (63 passed). 1423 + 2 + 1 = 1377 + 2 on `main` + 47 new.
+  **To do tomorrow: rerun the whole suite once at the branch head on the IPGP machine.**
 - `ruff check` (repository rules) on the new files: clean.
 - Not tested: anything on real BRUIT-FM spectra (not available in the cloud).
 
