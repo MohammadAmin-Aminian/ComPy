@@ -66,7 +66,7 @@ Observed content of raw files and how it is handled:
 
 ## 3. NCEI netCDF (metadata only)
 
-NetCDF-4 (CF-1.6, ACDD-1.3), read with `h5py` (optional dependency, `pip install h5py`). Used: variable `depth`
+NetCDF-4 (CF-1.6, ACDD-1.3), read with `h5py` (in the `pressure` and `dev` extras). Used: variable `depth`
 (m, "Depth as determined at time of initial deployment", e.g. 5814 m for 21413), `lat`, `lon`,
 `pressure_sensor_info` attributes `make` ("Paroscientific, Inc."), `model` ("410K Digiquartz Pressure Sensor"),
 `serial_number`, `precision` 0.006 dbar, `accuracy` 0.6 dbar, `valid_max` 6894 dbar; `bottom_pressure_recorder_info`

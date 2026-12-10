@@ -14,6 +14,7 @@
   `download`, `convert`): NCEI recovered BPR CSV, NDBC real-time files and netCDF metadata; miniSEED + StationXML
   `DA.<WMO>.<deployment>.UDH`; LO-RES records refused. `FORMAT_ASSUMPTIONS.md`; tests `tests/test_dart.py`; inventory
   of 9 Dec 2026 in `docs/dart/`.
+- `h5py>=3` added to the `pressure` and `dev` extras (DART netCDF metadata).
 - Additions only: no existing function, default or result changes.
 
 ### Pressure atlas: coverage of the gauges
