@@ -103,7 +103,9 @@ python -m pytest -q                                                      # whole
   2 skipped, 1 failed in 8 min 10 s. The one failure was `tests/test_audit_2026_11.py::test_every_pressure_command_goes_through_the_wrapper`,
   which counts the `compy-pressure-*` scripts (9 -> 11 with the two new ones); the count was updated in `c250978` and
   that file plus the 47 new tests pass at the branch head (63 passed). 1423 + 2 + 1 = 1377 + 2 on `main` + 47 new.
-  **To do tomorrow: rerun the whole suite once at the branch head on the IPGP machine.**
+- **Whole suite rerun at `a9ef8d9`** (after adding `h5py` to the extras; 10 Dec 2026, cloud container):
+  **1424 passed, 2 skipped, 0 failed** in 8 min 10 s (1377 on `main` + 47 new). To do tomorrow: run it once on the IPGP
+  machine.
 - `ruff check` (repository rules) on the new files: clean.
 - Not tested: anything on real BRUIT-FM spectra (not available in the cloud).
 
