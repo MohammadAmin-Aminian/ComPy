@@ -443,7 +443,8 @@ Two additions for BRUIT-FM, tested on synthetic data only (December 2026); no fi
   the measured floor ("max" or "sum"), give depth-dependent limits. Method and caveats: [METHODS.md](METHODS.md).
 - `compy-pressure-dart` (`compy_pressure.dart`, `compy_pressure.dart_inventory`): inventory of the NOAA DART bottom
   pressure recorders (NCEI and NDBC), download, and conversion of the recovered 15-s records to miniSEED and
-  StationXML (`DA.<WMO>.<deployment>.UDH`, gain-only response, tides kept). Formats and assumptions:
+  StationXML (`DA.<WMO>.<deployment>.UDH`, gain-only response, tides kept). The recorder resolution (10-14 Pa steps on
+  the two real files read) makes the spectra a flat floor below about 60-100 s. Formats and assumptions:
   [FORMAT_ASSUMPTIONS.md](FORMAT_ASSUMPTIONS.md); inventory of 9 Dec 2026 in [docs/dart](docs/dart).
 
 ```bash

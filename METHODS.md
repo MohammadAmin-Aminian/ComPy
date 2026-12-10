@@ -50,17 +50,18 @@ propagated only if **all** of these hold (`validity_mask`); elsewhere the surfac
 | amplification | $\cosh(kh) \le$ `max_cosh` | 100 (40 dB) |
 
 The floor (`validity.floor`) is either one curve per sensor type (default) or the gauge's own low percentile
-(`own`, `own_floor_percentile` = 5). Without floor subtraction (default) the surface level is biased high by at most
-$10\log_{10}(1+10^{-\mathrm{SNR}/10}) = 0.41$ dB at SNR = 10 dB; `subtract_floor: true` removes the floor power first
-(unbiased, but sensitive to errors in the floor).
+(`own`, `own_floor_percentile` = 5). The SNR test compares the measured level (waves + floor) with the floor, so without
+floor subtraction (default) the surface level is biased high by at most $-10\log_{10}(1-10^{-\mathrm{SNR}/10}) = 0.46$ dB
+at SNR = 10 dB (corrected on 10 Dec 2026: an earlier version said 0.41 dB); `subtract_floor: true` removes the floor
+power first (unbiased, but sensitive to errors in the floor).
 
 The instrument test exists so that the roll-off of a hydrophone (HTI, DEPAS, OAS) or of a DPG at long periods is never
 propagated as IG waves.
 
 ## 4. Surface statistics
 
-For each stratum (`all`, `basin`, absolute latitude class, hemisphere × season, sensor type; `add_strata`) and each
-period: the 5, 25, 50, 75 and 95 % percentiles of the surface elevation PSD over the sites with a valid value
+For each stratum (`all`, `basin`, absolute latitude class, hemisphere × season, sensor type, depth class
+< 500 m / 500–1000 m / > 1000 m; `add_strata`) and each period: the 5, 25, 50, 75 and 95 % percentiles of the surface elevation PSD over the sites with a valid value
 (percentiles of dB values), the number of sites, their total record length and the number of short records
 (< `short_record_days` = 7 d: the YR gauges, ~2 d, and YO, 4–8 d). A percentile with fewer than `min_sites` (3) sites
 is NaN. A row of the table can be a gauge (median over its record) or a gauge-season (median over one local season),
@@ -88,6 +89,17 @@ envelope of two separately estimated curves. The low limit uses $q = 5$ %, the h
   Where $kh \ll 1$ for both, the transfer is close to 1 and the error is small; on the outer shelf and slope it is not. Surface
   levels from the shallow gauges (Cascadia 7D/YR, Alaska XO, North Carolina YO) are those of an *equivalent free-wave
   field*. Wave reflection from the coast (standing IG waves) adds nodes and antinodes in depth.
+- **The surface statistics are censored.** A bin enters only where the waves stand 10 dB above the floor and
+  $\cosh(kh) \le 100$, so quiet sites, and deep sites at short periods, drop out: the low percentiles (5 %, 25 %) are
+  biased high, and the set of sites changes with period (at 30 s only gauges shallower than about 1200 m pass the cap;
+  at 50 s, about 3300 m; from 100 s, every depth). The low limit built from the 5 % surface level inherits this bias.
+  `n_sites` per period is in the table; the percentiles are not corrected for the censoring.
+- **One surface climate for every depth is an assumption.** IG waves are stronger over the shelf than over the deep
+  ocean (generation at the coast, trapping, shoaling), so in the pooled statistics the high percentiles come mostly
+  from shallow gauges and the low ones from deep gauges. Propagating the pooled 95 % level down to 4000 m then
+  overestimates the deep high limit, and the pooled 5 % level underestimates the shelf low limit. The `depth_class`
+  stratum (added 10 Dec 2026) measures the difference; the limits still use the pooled `all` stratum. Whether to use
+  depth-class statistics for the limits is an open question (TOMORROW.md).
 - **Swell in deep water** is buried under the microseism floor and removed by the cosh cap: deep gauges say nothing
   about swell, which is why swell is propagated only where a swell peak is detected.
 - **Seafloor compliance.** Long waves deform the seafloor; a pressure gauge still measures $p_b$ (the deformation
@@ -105,8 +117,8 @@ envelope of two separately estimated curves. The low limit uses $q = 5$ %, the h
 Wavenumber in the deep and shallow limits and against the dispersion relation on a 2-D grid; no overflow of
 $\cosh(kh)$; hydrostatic limit; round trip surface → seafloor (50, 200, 1000, 4000 m) → surface identical (rtol 1e-10)
 inside the valid band, and masked bins are exactly those over the cosh cap; round trip through the site estimate with
-floor subtraction; bias ≤ 0.41 dB without; masks for low SNR, cosh explosion, swell not detected, hydrophone roll-off;
-precedence of channel limits; statistics counts, record days, short records and min sites; strata; the two combination
+floor subtraction; bias ≤ 0.46 dB without, reached exactly at the SNR threshold; masks for low SNR, cosh explosion, swell not detected, hydrophone roll-off;
+precedence of channel limits; statistics counts, record days, short records and min sites; strata, depth classes, zero PSD ignored; the two combination
 rules; limits never below the floor and decreasing with depth; the runner on synthetic inputs (dry run writes nothing).
 
 ## References

@@ -15,6 +15,10 @@
   `DA.<WMO>.<deployment>.UDH`; LO-RES records refused. `FORMAT_ASSUMPTIONS.md`; tests `tests/test_dart.py`; inventory
   of 9 Dec 2026 in `docs/dart/`.
 - `h5py>=3` added to the `pressure` and `dev` extras (DART netCDF metadata).
+- Verification pass (10 Dec 2026): bias bound of the surface estimate corrected in the documents (0.46 dB at 10 dB
+  SNR, not 0.41); `depth_class` stratum in the surface statistics; NCEI files without header lines accepted (position
+  from the netCDF or the inventory); `dart.pressure_resolution` reports the recorder step and its white floor
+  (DART spectra are a flat resolution floor below about 60-100 s, `FORMAT_ASSUMPTIONS.md` section 7).
 - Additions only: no existing function, default or result changes.
 
 ### Pressure atlas: coverage of the gauges

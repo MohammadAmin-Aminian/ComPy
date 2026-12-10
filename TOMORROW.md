@@ -41,7 +41,7 @@ deliberately left as it is, see §3).
   (`in_band`, `instrument`, `snr`, `cosh`, `finite`, `.valid`, `.reason()`).
 - One site: `site_surface_estimate(...)` → `SiteSurfaceEstimate` (`.summary()`), `swell_detected(table)`,
   `floor_for_gauge(type, floors, own)`.
-- Statistics: `add_strata(table)` (all, basin, abs_latitude, hemisphere, hemisphere_season, sensor_type),
+- Statistics: `add_strata(table)` (all, basin, abs_latitude, hemisphere, hemisphere_season, sensor_type, depth_class),
   `surface_statistics(periods, eta, table, strata)` (p5/25/50/75/95 in m²/Hz and dB, n_sites, record_days, n_short,
   short_only).
 - Limits: `combine(wave, floor, rule)` ("max"/"sum", with `source`), `depth_limits(periods, surface, floor, depths)`,
@@ -57,14 +57,14 @@ deliberately left as it is, see §3).
   `bands_s.swell`, `validity.snr_db`, `validity.max_cosh`, `validity.floor`, `validity.own_floor_percentile`,
   `validity.subtract_floor`, `validity.nyquist_fraction`, `instrument_band_s.<brand or type>`, `swell.group_labels`,
   `statistics.percentiles`, `statistics.min_sites`, `statistics.short_record_days`, `statistics.abs_latitude_bins`,
-  `statistics.abs_latitude_labels`, `statistics.strata`, `limits.rule`, `limits.target_depths_m`,
+  `statistics.abs_latitude_labels`, `statistics.depth_bins_m`, `statistics.depth_labels`, `statistics.strata`, `limits.rule`, `limits.target_depths_m`,
   `limits.surface_percentiles`, `inputs.*`, `output_dir`.
 
 ### Task B: DART
 
 - `compy_pressure.dart`: `read_ncei_csv`, `read_ndbc_realtime`, `read_any`, `read_netcdf_metadata` (needs h5py),
   `parse_deployment_id`, `band_code`, `channel_code`, `sampling_interval_s`, `regularise`, `on_bottom`,
-  `depth_from_pressure`, `usable_band`, `boxcar_attenuation_db`, `DeploymentMeta`, `to_stream`, `to_inventory`,
+  `depth_from_pressure`, `usable_band`, `boxcar_attenuation_db`, `pressure_resolution`, `DeploymentMeta`, `to_stream`, `to_inventory`,
   `convert`, `settings`; `DartFormatError`. Config keys (`DEFAULTS`): network, instrument_orientation, counts_per_pa,
   encoding, record_length, max_interval_s, on_bottom_tolerance_dbar, spike_tolerance_dbar, trim_start_hours,
   trim_end_hours, nyquist_fraction, atmospheric_pressure_dbar, gravity_m_s2, sensor_description, network_description.
@@ -73,7 +73,8 @@ deliberately left as it is, see §3).
   `compy-pressure-dart inventory|download|convert` (each with `--dry-run`).
 - Real-data facts found tonight (NOAA hosts reachable from the cloud session after the environment change):
   - NCEI: 446 deployments at 55 sites (Atlantic 78, Pacific 368); **375 recovered at 15 s**, 70 LO-RES (15 min),
-    1 without raw data; ~602 record-years of 15-s data; site depths (NDBC pages) 1681–5945 m.
+    1 without raw data; ~602 record-years of 15-s deployments (an upper bound of the data: see the verification
+    pass); site depths (NDBC pages) 1681–5945 m.
   - Indian Ocean: **no recovered record online**; 14 sites (India INCOIS 23217–23228, Thailand 23401/23461,
     Australia BOM 56001, 56003, 53046, 53401) only as NDBC real-time LO-RES yearly files.
     **Decision (M.-A. Aminian, 2026-12-10): Indian Ocean DART data are real-time only and unusable** for the noise
@@ -87,16 +88,56 @@ deliberately left as it is, see §3).
   and `LDH`; `classify.sensor_type` identifies APGs from "Paroscientific"/"APG" in the StationXML sensor), so DART is
   **`UDH`** at 15 s (FDSN band code U = 0.01–0.1 Hz). Network `DA`, station = WMO id, location = deployment number.
 
+### Verification pass (10 Dec 2026, second review of everything above)
+
+Checked again, independently of the tests: the dispersion solver against a bracketing root finder on 3000 (period,
+depth) pairs from 0.5 s to 20 000 s and 1 m to 11 000 m (largest relative difference 4e-14); `log10 cosh` against
+60-digit arithmetic; the transfer at one point by hand (T = 100 s, h = 4000 m: kh = 1.717, cosh = 2.874); the
+hydrostatic and deep-water limits; the round trip (2.5e-15 relative); the Pierson–Moskowitz integral (Hs recovered);
+the folding bands and sinc values of the aliasing table; both real DART files converted end to end.
+
+Corrected:
+
+1. **Bias bound was wrong: 0.46 dB, not 0.41 dB.** The mask compares (waves + floor) with the floor, so at the 10 dB
+   threshold the waves are 9 × the floor and the bias is −10 log10(1 − 0.1) = 0.458 dB. The old test passed only because
+   no bin of its grid sat at the threshold; it now tests the threshold itself. Code unchanged, docs and test corrected.
+2. **Figure 2 title said "80 sites"**; 66 of the 80 synthetic gauges have a valid estimate. Title now "66 of 80 gauges
+   valid" (figure regenerated; Figure 1 is byte-identical).
+3. **Older NCEI files have no header lines** (46404_20121007to20150308 starts at the column line): the parser refused
+   them (loudly, as designed). Header lines are now optional; the position comes from the CSV header, else the netCDF,
+   else the inventory (`--inventory`), else `convert` raises.
+4. Small: `band_code` returned `M` for 1.0000005 Hz (now `L`); a zero PSD (−inf dB) could enter a percentile (now
+   ignored); `inventory --offline-json` without `--offline-ndbc` gave a Python error (now a clear message); the HTTP
+   client name sent to NOAA is now generic (`python-urllib dart-inventory`, no project name).
+
+Found, not a bug but important (details in FORMAT_ASSUMPTIONS.md §7 and METHODS.md §6):
+
+5. **DART records have a resolution floor.** The pressure moves in steps of about 14 Pa (21413) or 10 Pa (46404),
+   about 1 mm of water. Both real spectra are flat from 30 s to 50–80 s at a median of 25–30 dB re 1 Pa²/Hz (5 %:
+   14–18 dB), close to the white floor of the step (24–27 dB). Ocean IG signal rises above it from about 60 s at
+   2780 m and from about 100 s at 5814 m (there by 1–5 dB only). So the band by sampling (from 37.5 s) is not the band
+   with ocean signal, DART low percentiles are those of the recorder, and DART says nothing about the notch. New:
+   `dart.pressure_resolution` (step, fraction of identical consecutive samples, equivalent white floor) in the JSON
+   report and in the command output.
+6. **The inventory `record_days` is an upper bound.** 46404_20121007to20150308 holds data until 2013-11-19 only
+   (408 of 882 days). The "602 record-years" figure is deployment time, not data.
+7. **The surface statistics are censored** (SNR and cosh masks remove quiet and deep sites): low percentiles biased
+   high, and the set of sites changes with period (at 30 s only gauges shallower than about 1200 m).
+8. **One surface climate for all depths is an assumption**: IG waves are stronger on the shelf. New stratum
+   `depth_class` (< 500 m, 500–1000 m, > 1000 m) in `surface_statistics.csv` to measure it; the limits still use the
+   pooled `all` stratum.
+
 ## 2. Tests
 
 ```bash
 cd ComPy && git checkout feature/depth-limits-and-dart
 python -m pip install -e ".[dev,pressure]"                               # includes h5py now
-python -m pytest -q tests/test_depth_limits.py tests/test_dart.py      # new tests: 47, about 5 s
+python -m pytest -q tests/test_depth_limits.py tests/test_dart.py      # new tests: 54, about 5 s
 python -m pytest -q                                                      # whole suite, about 9 min
 ```
 
-- New tests: `tests/test_depth_limits.py` 25 passed, `tests/test_dart.py` 22 passed (47/47).
+- New tests: `tests/test_depth_limits.py` 27 passed, `tests/test_dart.py` 27 passed (54/54; 47 before the
+  verification pass).
 - Whole suite on `main` before any change (cloud container, Python 3.13, numpy 2.5.3, scipy 1.18.1, obspy 1.5.2,
   pandas 3.0.5, matplotlib 3.11.2): 1377 passed, 2 skipped.
 - Whole suite on the branch (run started at commit `73237b0`, before the guard-test update): 1423 passed,
@@ -104,8 +145,10 @@ python -m pytest -q                                                      # whole
   which counts the `compy-pressure-*` scripts (9 -> 11 with the two new ones); the count was updated in `c250978` and
   that file plus the 47 new tests pass at the branch head (63 passed). 1423 + 2 + 1 = 1377 + 2 on `main` + 47 new.
 - **Whole suite rerun at `a9ef8d9`** (after adding `h5py` to the extras; 10 Dec 2026, cloud container):
-  **1424 passed, 2 skipped, 0 failed** in 8 min 10 s (1377 on `main` + 47 new). To do tomorrow: run it once on the IPGP
-  machine.
+  **1424 passed, 2 skipped, 0 failed** in 8 min 10 s (1377 on `main` + 47 new).
+- **Whole suite after the verification pass** (code at `70e4198`, with the documents of the next commit; 10 Dec 2026):
+  **1431 passed, 2 skipped, 0 failed** in 8 min 17 s (1377 on `main` + 54 new). `ruff check` and
+  `ruff format --check` clean. To do tomorrow: run it once on the IPGP machine.
 - `ruff check` (repository rules) on the new files: clean.
 - Not tested: anything on real BRUIT-FM spectra (not available in the cloud).
 
@@ -143,7 +186,7 @@ python -m pytest -q                                                      # whole
 Physics: free linear waves, flat bottom, no current, uniform density **ρ = 1025 kg/m³**, **g = 9.81 m/s²** (atlas
 value). Bands: **IG 30–300 s** for every usable gauge, **swell 8–30 s** only where detected (group label "swell peak" or
 "1", or `swell_bump` true). **SNR ≥ 10 dB** above the floor; **cosh(kh) ≤ 100** (40 dB); floor = **one curve per sensor
-type** (option: the gauge's own 5 % curve); no floor subtraction (bias ≤ 0.41 dB); combination **"max"** (option "sum").
+type** (option: the gauge's own 5 % curve); no floor subtraction (bias ≤ 0.46 dB); combination **"max"** (option "sum").
 Statistics: percentiles 5/25/50/75/95 of dB values; ≥ 3 sites per period; record < 7 days counted as short; latitude
 classes 0–23.5, 23.5–40, 40–55, > 55 (those of `atlas.pipeline`). Season: only if the input rows are gauge-seasons.
 
@@ -177,6 +220,11 @@ For W. Crawford:
    gauges out of the surface statistics (e.g. only kh above some value, or depth > 100 m)?
 5. DART 15-s data: correct the boxcar averaging (sinc) in spectra, or only use periods > 60 s (−1 dB)?
 6. DART network code `DA` is not FDSN-registered: fine for the database, or ask the FDSN for a code?
+6b. **Is DART worth adding, given its resolution floor** (§1, verification item 5)? Usable for IG above about
+   60–100 s only, with a floor of 25–30 dB re 1 Pa²/Hz at the median; nothing on the notch or the low limit.
+6c. **Pooled or depth-class surface statistics for the limits?** If the shelf IG level is well above the deep one
+   (`depth_class` stratum), should the limit at a target depth use the statistics of the gauges of that depth class
+   only? And how to treat the censoring of the low percentiles (report them only where most gauges are valid)?
 
 For M.-A. Aminian:
 7. Path and format of the two static limits (deep > 1000 m, shallow < 500 m).
@@ -211,6 +259,10 @@ A. Depth limits
     next to the statistics, flag bins where hydrophones are > 50 % of the gauges or fewer than `min_sites` (3) gauges
     are valid at 100 s, and put the table in the report. Not yet in the code: a short function in
     `depth_limits_cli.py` (counts only, no change to the statistics).
+ 3c. **New (verification): compare the `depth_class` rows of `surface_statistics.csv`** (median and 5/95 % at 60, 100,
+    200 s for < 500 m, 500–1000 m, > 1000 m). If they differ by more than their spread, the pooled climate must not be
+    propagated to all depths (open question 6c). Also read `n_sites` per period next to every low percentile
+    (censoring, METHODS.md §6).
  4. Figures: surface IG and swell percentile bands (global, by basin, latitude, season); depth-dependent limit curves at
     50, 100, 200, 500, 1000, 2000, 4000 m over the two static limits; frequency-depth map of the combined limit.
     (`depth_limits_figures.figure_depth_limits` covers the second; the frequency-depth map is still to write.)
@@ -221,8 +273,10 @@ A. Depth limits
 B. DART
  1. Download a few recovered high-rate deployments and one Indian Ocean file; fix the parser against the real format;
     update FORMAT_ASSUMPTIONS.md. (Indian Ocean: real-time only, unusable; see §1. No Indian Ocean file is needed.) **Updated:** the parser already reads the real NCEI raw/QC CSV, netCDF metadata and
-    NDBC files (checked on 21413 and 56001). Remaining: try older deployments (2006–2012, possibly other column sets or
-    DART II), and check the assumption that 15-s values are averages. Indian Ocean: real-time only, **unusable, excluded**
+    NDBC files (checked on 21413, 56001 and, on 10 Dec, 46404 of 2012–2015, which has no header lines: fixed).
+    Remaining: try deployments of 2006–2011 (possibly other column sets or DART II), and check the assumption that
+    15-s values are averages. The data can end long before the recovery date (46404: 408 of 882 days): use the real
+    span from the JSON report, not the inventory `record_days`. Indian Ocean: real-time only, **unusable, excluded**
     (§1). Example:
     `compy-pressure-dart download 21413_20230712to20240626 46404_<id> --out dart_raw/` (ids in
     `docs/dart/dart_inventory_2026-12-09.csv`, column deployment_id, `lo_res == False`).
@@ -249,6 +303,15 @@ B. DART
     low-passed and decimated; (4) the real DART PSD. (2) − (3) is the alias contribution; (4) vs (2) tests the
     averaging assumption itself. Do it for a quiet and a stormy month. If (2) − (3) > 1 dB anywhere in 30–60 s, raise
     the DART short-period limit (now 37.5 s, `nyquist_fraction` 0.4) to where it is < 1 dB, and tell Wayne.
+    **Added after the verification pass:** the flat floor seen at 30–80 s in the two real DART spectra may be the
+    recorder step (10–14 Pa) rather than aliasing. Add a fifth curve: (5) the APG averaged over 15 s, decimated and
+    then rounded to the DART step of that deployment (`qc.resolution.step_pa` in the JSON report). (5) − (2) is the
+    quantisation part, (2) − (3) the alias part; the real DART spectrum (4) should match (5). 46404_20121007to20150308
+    (2780 m, data until 2013-11-19) is already checked for format and is a candidate for the Cascadia pair.
+ 2c. **New (verification): DART gauges need their own floor in the depth-limits run.** With the APG floor of the
+    atlas, the DART resolution floor at 30–60 s would pass the SNR test and be propagated as IG waves wherever cosh
+    allows. Use `validity.floor = "own"` for them, or give them `f_hi_hz` = 1/100 Hz (or the period where the
+    spectrum leaves the flat floor) in the gauge table. Measure the floor per deployment (the step differs).
     Candidate DART deployments in time and space (from the inventory; the APG periods of 7D ≈ 2011–2015 and XO ≈
     2018–2019 are approximate, check them in `tables/population.csv`): Cascadia: 46404 (45.9 N, 128.8 W, 2780 m),
     46407 (42.7 N, 128.8 W, 3310 m), 46411 (39.3 N, 127.0 W, 4265 m), 46419 (48.8 N, 129.6 W, 2811 m, 2011–12);
