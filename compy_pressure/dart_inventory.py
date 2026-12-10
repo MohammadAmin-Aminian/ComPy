@@ -65,7 +65,7 @@ def fetch(url: str, timeout: float = 120.0, retries: int = 3) -> bytes:
     for attempt in range(retries):
         try:
             req = urllib.request.Request(
-                url, headers={"User-Agent": "ComPy-dart-inventory"}
+                url, headers={"User-Agent": "python-urllib dart-inventory"}
             )
             with urllib.request.urlopen(req, timeout=timeout) as r:
                 return r.read()
@@ -234,6 +234,8 @@ def build_inventory(
 
 # ------------------------------------------------------------------------------------------- CLI
 def _cmd_inventory(a):
+    if bool(a.offline_json) != bool(a.offline_ndbc):
+        raise SystemExit("--offline-json and --offline-ndbc go together")
     if a.offline_json:
         ncei = json.loads(Path(a.offline_json).read_text())
         ndbc = Path(a.offline_ndbc).read_text()
@@ -302,27 +304,33 @@ def _cmd_convert(a):
     status = 0
     for path in a.files:
         name = Path(path).name.split(".")[0].removesuffix("_qc")
-        location = a.location
-        if location is None:
-            if inv is None:
-                raise SystemExit(
-                    "give --inventory (for the deployment number) or --location"
-                )
+        location, lat, lon = a.location, None, None
+        if inv is not None:
             row = inv[inv.deployment_id == name]
             if len(row) != 1:
                 raise SystemExit(f"{name}: not found once in the inventory")
-            location = row.location.iloc[0]
+            if location is None:
+                location = row.location.iloc[0]
+            # position of the deployment: used only when the CSV header and the netCDF have none
+            lat, lon = float(row.latitude.iloc[0]), float(row.longitude.iloc[0])
+        if location is None:
+            raise SystemExit(
+                "give --inventory (for the deployment number) or --location"
+            )
         nc = Path(path).with_name(name + ".nc")
         r = dart.convert(path, a.out, location=location, netcdf_path=nc if nc.exists() and not a.no_netcdf else None,
-                         depth_m=a.depth_m, allow_low_rate=a.allow_low_rate, dry_run=a.dry_run, settings=cfg)  # fmt: skip
+                         depth_m=a.depth_m, latitude=lat, longitude=lon, allow_low_rate=a.allow_low_rate,
+                         dry_run=a.dry_run, settings=cfg)  # fmt: skip
         if r.refused and not a.allow_low_rate:
             print(f"REFUSED {name}: {r.refused}")
             status = 2
             continue
         b = r.band
         print(f"{r.seed_id} {r.meta['start']} - {r.meta['end']}: {r.traces} trace(s), depth {r.meta['depth_m']:.0f} m "
-              f"({r.meta['depth_source']}), gaps {r.qc['gap_fraction']:.2%}, usable {b['shortest_period_s']:g}-"
-              f"{b['longest_period_s']:g} s" + (" [dry run]" if a.dry_run else ""))  # fmt: skip
+              f"({r.meta['depth_source']}), gaps {r.qc['gap_fraction']:.2%}, band by sampling "
+              f"{b['shortest_period_s']:g}-{b['longest_period_s']:g} s, step ~{r.qc['resolution']['step_pa']:g} Pa "
+              f"(white floor ~{r.qc['resolution']['white_floor_db']:.0f} dB re 1 Pa2/Hz)"
+              + (" [dry run]" if a.dry_run else ""))  # fmt: skip
     return status
 
 

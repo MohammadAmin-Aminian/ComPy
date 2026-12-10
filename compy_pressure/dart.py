@@ -28,6 +28,12 @@ inventory), channel = band code of the sampling rate + ``DH`` (the ComPy APG con
 Physics caveat: the gauge integrates over each sample interval (assumed: Paroscientific period counting over the
 15 s), a boxcar whose response ``sinc(f T)`` is -3.9 dB at the Nyquist period (30 s) and -0.3 dB at 100 s. It is NOT
 in the StationXML response (which is a gain only, as agreed); see :func:`boxcar_attenuation_db`.
+
+Resolution caveat (seen on real files, 10 Dec 2026): the values are printed to 1e-4 dbar (1 Pa) but move in steps of
+about 14 Pa (21413, DART 4G) or 10-40 Pa (46404, 2012-2015), and many consecutive samples are identical. This sets a
+floor far above that of a research APG: the spectra of both records are flat from 30 s to about 100 s. The usable band
+by sampling (37.5 s) is therefore not the band with ocean signal; :func:`pressure_resolution` reports the step and the
+equivalent white floor of each converted record. FORMAT_ASSUMPTIONS.md, A11.
 """
 
 from __future__ import annotations
@@ -98,9 +104,11 @@ def band_code(sample_rate_hz: float) -> str:
     ``W`` 0.001-0.01 Hz (15 min), ``R`` 0.0001-0.001 Hz.
     """
     fs = float(sample_rate_hz)
-    for code, lo, hi in (("B", 10.0, 80.0), ("M", 1.0 + 1e-9, 10.0), ("L", 0.999999, 1.000001), ("V", 0.1, 1.0),
-                         ("U", 0.01, 0.1), ("W", 0.001, 0.01), ("R", 0.0001, 0.001)):  # fmt: skip
-        if lo <= fs < hi or (code == "L" and lo <= fs <= hi):
+    if abs(fs - 1.0) <= 1e-6:
+        return "L"
+    for code, lo, hi in (("B", 10.0, 80.0), ("M", 1.0, 10.0), ("V", 0.1, 1.0), ("U", 0.01, 0.1), ("W", 0.001, 0.01),
+                         ("R", 0.0001, 0.001)):  # fmt: skip
+        if lo <= fs < hi:
             return code
     raise ValueError(f"no band code configured for a sampling rate of {fs} Hz")
 
@@ -169,7 +177,9 @@ def read_ncei_csv(path) -> DartRecord:
     Raises :class:`DartFormatError` for: a header line that is not ``// key: value`` before the column line; no
     column line; a first column other than ``datetime [ISO8601]``; a known column with another unit; a row whose
     number of tab-separated fields differs from the columns; a time not in ``YYYY-MM-DDThh:mm:ss[.f]Z``; a value
-    that is not a number; no pressure column.
+    that is not a number; no pressure column. The ``// key: value`` header lines are optional: files of 2012-2015
+    were seen with the column line only (no ``Latitude`` / ``Longitude``); :func:`convert` then needs the position
+    from the netCDF file or from the caller.
     """
     text = _open_text(path)
     header, columns, rows, times = {}, None, [], []
@@ -242,9 +252,6 @@ def read_ncei_csv(path) -> DartRecord:
         raise DartFormatError(
             f"{path}: no absolute seafloor pressure column in {sorted(names)}"
         )
-    for key in ("Latitude", "Longitude"):
-        if key not in header:
-            raise DartFormatError(f"{path}: header has no '{key}' line")
     return DartRecord(
         str(path), kind, header, columns, np.array(times, dtype="datetime64[ms]"), data
     )
@@ -523,6 +530,30 @@ def boxcar_attenuation_db(period_s, interval_s: float):
     return 20.0 * np.log10(np.abs(np.sinc(x)))
 
 
+def pressure_resolution(pressure_dbar, interval_s: float) -> dict:
+    """Resolution of a record estimated from its own values, and the white floor that it would give.
+
+    ``step_pa``: the most frequent non-zero difference between consecutive samples (Pa, rounded to 0.1 Pa): the
+    recorder's step when the pressure changes slowly (tides move it by less than a step per sample).
+    ``zero_step_fraction``: the fraction of consecutive samples that are identical. ``white_floor_pa2_hz`` and
+    ``white_floor_db``: ``step_pa**2 / 12`` spread over 0 to the Nyquist frequency, ``step_pa**2 * interval_s / 6``
+    (one-sided PSD of an uncorrelated quantisation error). An estimate to compare with the measured spectrum, not a
+    measurement of the noise: the error of a slowly varying signal is not white, and steps of several sizes were
+    seen in real files.
+    """
+    p = np.asarray(pressure_dbar, dtype=float) * PA_PER_DBAR
+    d = np.abs(np.diff(p))
+    d = np.round(d[np.isfinite(d)], 1)
+    if d.size == 0 or not (d > 0).any():
+        return dict(step_pa=np.nan, zero_step_fraction=float(np.mean(d == 0)) if d.size else np.nan,
+                    white_floor_pa2_hz=np.nan, white_floor_db=np.nan)  # fmt: skip
+    values, counts = np.unique(d[d > 0], return_counts=True)
+    step = float(values[int(np.argmax(counts))])
+    floor = step**2 * float(interval_s) / 6.0
+    return dict(step_pa=step, zero_step_fraction=float(np.mean(d == 0)), white_floor_pa2_hz=floor,
+                white_floor_db=float(10.0 * np.log10(floor)))  # fmt: skip
+
+
 # ------------------------------------------------------------------------------------------- metadata, ObsPy
 @dataclass
 class DeploymentMeta:
@@ -661,6 +692,8 @@ def convert(
     location: str,
     netcdf_path=None,
     depth_m: float | None = None,
+    latitude: float | None = None,
+    longitude: float | None = None,
     provider: str = "",
     allow_low_rate: bool = False,
     dry_run: bool = False,
@@ -669,6 +702,8 @@ def convert(
     """Convert one NCEI BPR CSV (raw or QC) to miniSEED + StationXML + a JSON report.
 
     Depth: ``depth_m`` if given, else the netCDF ``depth`` variable, else an estimate from the pressure (flagged).
+    Position: the ``Latitude`` / ``Longitude`` header lines of the CSV, else the netCDF ``lat`` / ``lon``, else
+    ``latitude`` / ``longitude`` (for example from the inventory); none of them raises :class:`DartFormatError`.
     A record whose dominant interval exceeds ``max_interval_s`` (LO-RES) or is not regular is refused (nothing
     written) unless ``allow_low_rate``. With ``dry_run`` everything is read and checked, nothing is written.
     Output names: ``<seed_id>__<first>_<last>.mseed``, ``<NET>.<STA>.<LOC>.xml``, ``<seed_id>.json``.
@@ -714,9 +749,27 @@ def convert(
         )
     if nc.get("pressure_comment"):
         notes.append("netCDF comment: " + nc["pressure_comment"])
+    if "Latitude" in rec.header and "Longitude" in rec.header:
+        lat, lon, position_source = (
+            float(rec.header["Latitude"]),
+            float(rec.header["Longitude"]),
+            "csv header",
+        )
+    elif nc and np.isfinite(nc["latitude"]) and np.isfinite(nc["longitude"]):
+        lat, lon, position_source = nc["latitude"], nc["longitude"], "netcdf"
+    elif latitude is not None and longitude is not None:
+        lat, lon, position_source = float(latitude), float(longitude), "given"
+    else:
+        raise DartFormatError(
+            f"{csv_path}: no position (no Latitude/Longitude header lines): give the netCDF file or "
+            "latitude and longitude (the inventory has them)"
+        )
+    if not (-90.0 <= lat <= 90.0 and -180.0 <= lon <= 360.0):
+        raise DartFormatError(f"{csv_path}: position out of range: {lat}, {lon}")
+    notes.append(f"position_source={position_source}")
     meta = DeploymentMeta(
         wmo=ident["wmo"], deployment_id=name, location=f"{int(location):02d}",
-        latitude=float(rec.header["Latitude"]), longitude=float(rec.header["Longitude"]),
+        latitude=float(lat), longitude=float(lon),
         depth_m=float(depth), depth_source=source, start=str(t_first) + "Z", end=str(t_last) + "Z",
         interval_s=interval, sensor_make=nc.get("sensor_make") or "Paroscientific, Inc.",
         sensor_model=nc.get("sensor_model") or "Digiquartz (model not given)",
@@ -727,7 +780,8 @@ def convert(
     band = usable_band(interval, record_days, cfg)
     sid = meta.seed_id(cfg)
     qc.update(timing_report=timing, record_days=record_days, gap_fraction=float(np.isnan(p).mean()),
-              file_kind=rec.kind, interval_regular_fraction=regular)  # fmt: skip
+              file_kind=rec.kind, interval_regular_fraction=regular,
+              resolution=pressure_resolution(p, interval))  # fmt: skip
     st = to_stream(t_first, p, meta, cfg)
     files = []
     if not dry_run:

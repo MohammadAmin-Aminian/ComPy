@@ -147,6 +147,8 @@ def test_on_bottom_span_trims_deck_and_zeros(raw15):
 def test_band_codes_and_usable_band():
     assert dart.band_code(1 / 15) == "U" and dart.band_code(1 / 60) == "U"
     assert dart.band_code(1 / 900) == "W" and dart.band_code(1.0) == "L"
+    assert dart.band_code(1.0000005) == "L" and dart.band_code(0.9999995) == "L"
+    assert dart.band_code(2.0) == "M" and dart.band_code(0.5) == "V"
     assert dart.channel_code(15.0) == "UDH"
     b = dart.usable_band(15.0, 300.0)
     assert b["shortest_period_s"] == pytest.approx(37.5)
@@ -241,6 +243,80 @@ def test_convert_dry_run_writes_nothing(raw15, tmp_path):
     assert r.meta["depth_source"] == "pressure estimate"
 
 
+def test_file_without_header_lines_needs_a_position(tmp_path):
+    # files of 2012-2015 (seen: 46404_20121007to20150308) start at the column line: no Latitude / Longitude
+    p = write_raw(tmp_path / "46404_20121007to20121009.csv", gzip_it=False)
+    lines = [
+        ln
+        for ln in p.read_text().splitlines()
+        if not ln.startswith("//") or ln.startswith("// datetime")
+    ]
+    p.write_text("\n".join(lines) + "\n")
+    rec = dart.read_ncei_csv(p)
+    assert rec.header == {} and rec.kind == "ncei_raw"
+    with pytest.raises(dart.DartFormatError, match="no position"):
+        dart.convert(p, tmp_path / "o", location="1", depth_m=2780.0, dry_run=True)
+    r = dart.convert(p, tmp_path / "o", location="1", depth_m=2780.0, latitude=45.853, longitude=-128.78,
+                     dry_run=True)  # fmt: skip
+    assert r.meta["latitude"] == 45.853 and "position_source=given" in r.meta["notes"]
+    with pytest.raises(dart.DartFormatError, match="out of range"):
+        dart.convert(
+            p,
+            tmp_path / "o",
+            location="1",
+            depth_m=2780.0,
+            latitude=145.0,
+            longitude=0.0,
+            dry_run=True,
+        )
+
+
+def test_header_position_wins_and_is_noted(raw15, tmp_path):
+    r = dart.convert(
+        raw15,
+        tmp_path / "o",
+        location="1",
+        depth_m=5814.0,
+        latitude=0.0,
+        longitude=0.0,
+        dry_run=True,
+    )
+    assert (
+        r.meta["latitude"] == 30.5139
+        and "position_source=csv header" in r.meta["notes"]
+    )
+
+
+def test_pressure_resolution_of_a_quantised_record():
+    rng = np.random.default_rng(3)
+    t = np.arange(20000) * 15.0
+    p_pa = (
+        6.0e7
+        + 5000.0 * np.sin(2 * np.pi * t / (12.42 * 3600))
+        + rng.normal(0, 3.0, t.size)
+    )
+    step = 14.0
+    r = dart.pressure_resolution(np.round(p_pa / step) * step / 1e4, 15.0)
+    assert r["step_pa"] == pytest.approx(step, abs=0.11)
+    assert r["white_floor_pa2_hz"] == pytest.approx(step**2 * 15.0 / 6.0, rel=0.02)
+    assert (
+        r["white_floor_db"] == pytest.approx(26.9, abs=0.1)
+        and 0.0 < r["zero_step_fraction"] < 1.0
+    )
+    flat = dart.pressure_resolution(np.full(10, 6000.0), 15.0)
+    assert np.isnan(flat["step_pa"]) and flat["zero_step_fraction"] == 1.0
+
+
+def test_convert_reports_the_resolution(raw15, tmp_path):
+    r = dart.convert(raw15, tmp_path / "o", location="1", depth_m=5814.0, dry_run=True)
+    assert set(r.qc["resolution"]) == {
+        "step_pa",
+        "zero_step_fraction",
+        "white_floor_pa2_hz",
+        "white_floor_db",
+    }
+
+
 # ------------------------------------------------------------------------------------------- inventory
 def _ncei_json():
     dep = lambda i, cls, s, e, cap="&nbsp;": dict(id=f"21413_{s}to{e}", group="21413", parentGroup="21413",  # noqa: E731
@@ -333,3 +409,41 @@ def test_cli_convert(raw15, tmp_path, capsys):
     )
     assert "DA.21413.02.UDH" in capsys.readouterr().out
     assert len(list((tmp_path / "db").glob("*.mseed"))) == 1
+
+
+def test_cli_convert_takes_location_and_position_from_the_inventory(tmp_path, capsys):
+    from compy_pressure import dart_inventory as di
+
+    p = write_raw(tmp_path / "46404_20121007to20121009.csv", gzip_it=False)
+    lines = [
+        ln
+        for ln in p.read_text().splitlines()
+        if not ln.startswith("//") or ln.startswith("// datetime")
+    ]
+    p.write_text("\n".join(lines) + "\n")
+    inv = tmp_path / "inventory.csv"
+    inv.write_text(
+        "wmo,deployment_id,location,latitude,longitude\n46404,46404_20121007to20121009,07,45.8525,-128.78\n"
+    )
+    args = [
+        "convert",
+        str(p),
+        "--out",
+        str(tmp_path / "db"),
+        "--inventory",
+        str(inv),
+        "--depth-m",
+        "2780",
+    ]
+    assert di.main(args) == 0
+    out = capsys.readouterr().out
+    assert "DA.46404.07.UDH" in out and "step ~" in out
+    report = json.loads((tmp_path / "db" / "DA.46404.07.UDH.json").read_text())
+    assert (
+        report["meta"]["latitude"] == 45.8525
+        and "position_source=given" in report["meta"]["notes"]
+    )
+    with pytest.raises(SystemExit, match="go together"):
+        di.main(
+            ["inventory", "--out", str(tmp_path / "i.csv"), "--offline-json", "x.json"]
+        )
