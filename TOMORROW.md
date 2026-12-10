@@ -359,3 +359,38 @@ valid (APG 62, DPG 142, hydrophone 55). Both runs kept (`outputs/run_notch`, `ou
 - Surface sanity (pooled, notch floor): Hs IG 30-300 s median 1.5 cm (5-95 %: 0.5-4.2 cm); swell 8-30 s 1.1 m (0.34-1.9 m;
   50 shelf gauges only). Percentiles are across gauges of each gauge's median, i.e. "quiet/noisy sites", not storms.
 - Depth classes differ: at 100-200 s the < 500 m median is 9-12 dB above the > 1000 m median (more than the spread).
+
+### Step A, decisions of M.-A. Aminian (10 Dec, after the stop) and what was changed
+- Five gauges left out of the surface statistics (`statistics.exclude_gauges`, with reasons; their site estimate is
+  still written): 2D.OBS01/02/05, 8J.UP16, XE.CC02. YR and 5F kept, flagged in the report.
+- Floor: notch-held (`inputs/floors_notch.csv`); the deep 5 % run is kept only as a sensitivity test.
+- Limits from **depth-matched** surface statistics. New config `limits.statistics` = "depth_matched" (new default) |
+  "pooled" (the 9 Dec behaviour), `limits.depth_matched_classes` (targets < 750 m: "<500 m (shallow)"; >= 750 m:
+  "> 1000 m (deep)"; a class without rows falls back to pooled and `limits.csv` says so in `statistics_from`).
+  Reason: shelf IG 9-12 dB above deep IG at 100-200 s, more than the 5-95 % spread.
+- **Taper** of the IG end (A.5): new `limits.taper_decades` (default 0.25; 0 = the old hard edge) and
+  `limits.taper_below_floor_db` (20): the wave term goes from its last value to 20 dB under the floor along a raised
+  cosine in log period; `tapered` column in `limits.csv`. Only the long edge: the short edges (8 s on the shelf, about
+  30 s for deep targets) are still hard (open).
+- Runner: `summary.excluded_reason`, real-data note on the figures (not "synthetic"), count of excluded gauges printed.
+- Tests: 4 new (taper shape and zero slope at the edge, untapered option, depth-matched choice and fallback, exclusions):
+  `tests/test_depth_limits.py` 31, `tests/test_dart.py` 27 (58 pass). The two synthetic documentation figures in
+  `docs/figures/` were not regenerated (they show the 9 Dec defaults).
+
+### Step A.3-A.6, done (run `outputs/run_final`, checks in `outputs/run_final/checks/`)
+- 254 gauges in the statistics (259 valid - 5 left out): IG 254 (APG 62, DPG 138, hydrophone 54), swell 50 (APG 37,
+  DPG 10, hydrophone 3; all Pacific shelf). Flags: Atlantic IG = 25 hydrophones only (8J); Mediterranean 75 %
+  hydrophones and none valid at 100 s; Arctic 3 hydrophones; Southern none; Indian 9 DPGs. Table `coverage_by_bin.csv`.
+- Hs (4 sqrt of the band integral of the percentile curves): shelf IG 30-300 s 2.2 cm median (0.6-5.2 cm), deep IG
+  1.6 cm (0.6-2.6 cm; few deep sites below 40 s), swell 8-30 s (shelf only) 1.1 m (0.34-1.9 m). Open-ocean IG of mm to a
+  few cm and swell of 1-3 m: consistent. Percentiles are across gauges (of each gauge's median): sites, not storms.
+- Limits vs static (all-sensor floors: notch-held 5 % / 95 % curves of the deep gauges): at 100 s, 100 m: low 40.8 vs
+  static shallow 38.3, high 59.1 vs 65.0; 4000 m: low 29.1 vs static deep 22.6, high 40.6 vs 48.2 dB re 1 Pa2/Hz.
+  The dynamic limits are narrower than the static ones (low higher by 2-7 dB, high lower by 3-7 dB). Check with each
+  gauge's own 5 %/95 % window spectra (`outputs/run_time_p5`, `run_time_p95`): almost the same (29.6 / 41.2 dB at
+  4000 m, 100 s). So the gap is the kind of percentile: the static limits are percentiles of all windows pooled
+  (station-balanced), the dynamic ones percentiles across gauges. The like-for-like method (every window propagated up,
+  station-balanced histogram of surface levels) is not done: open question.
+- A.6 (`classify.basin`): 11 atlas gauges in 100-147 E, lat < 30: all ZM hydrophones at 48-50 S, 101-115 E (south of
+  Australia), labelled Indian (10) and Southern (ZM.S6H27, 50.02 S): correct for that region. No atlas gauge in the
+  Philippine Sea / western Pacific, so the coarse rule mislabels no atlas gauge. Not changed.

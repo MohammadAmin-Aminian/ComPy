@@ -38,6 +38,11 @@ import pandas as pd
 from . import depth_limits as dl
 
 REQUIRED_GAUGE_COLUMNS = ("gauge", "depth_m", "lat", "lon", "type", "record_days")
+REAL_NOTE = (
+    "Limit = rule(surface percentile propagated down by linear free-wave theory, floor); surface statistics "
+    "per limits.statistics (depth-matched or pooled); beyond the last period with a statistic the wave term is "
+    "tapered (limits.taper_decades); outside the bands the limit is the floor alone."
+)
 
 
 # ------------------------------------------------------------------------------------------- inputs
@@ -126,13 +131,25 @@ def run(cfg, out_dir, dry_run: bool = False, make_figures: bool = True) -> dict:
             )
         )
     summary = pd.DataFrame(rows)
+    excluded = dict(cfg["statistics"].get("exclude_gauges") or {})
+    unknown = sorted(set(excluded) - set(g.gauge))
+    if unknown:
+        raise ValueError(
+            f"statistics.exclude_gauges: not in the gauge table: {unknown}"
+        )
+    drop = g.gauge.isin(list(excluded)).to_numpy()
+    summary["excluded_reason"] = [excluded.get(x, "") for x in g.gauge]
     table = dl.add_strata(g, cfg)
-    stats = dl.surface_statistics(p, eta, table, settings=cfg)
+    stats = dl.surface_statistics(
+        p, np.where(drop[:, None], np.nan, eta), table, settings=cfg
+    )
     all_rows = stats[stats.stratum == "all"].reset_index(drop=True)
     limits = []
     for typ, floor in sorted(data["floors"].items()):
         for q in cfg["limits"]["surface_percentiles"]:
-            surf = all_rows[f"p{q:g}_m2_hz"].to_numpy()
+            surf, used = dl.target_surface(
+                stats, cfg["limits"]["target_depths_m"], q, settings=cfg
+            )
             res = dl.depth_limits(
                 p,
                 surf,
@@ -140,9 +157,9 @@ def run(cfg, out_dir, dry_run: bool = False, make_figures: bool = True) -> dict:
                 cfg["limits"]["target_depths_m"],
                 settings=cfg,
             )
-            limits.append(
-                dl.limits_table(res).assign(sensor_type=typ, surface_percentile=q)
-            )
+            t = dl.limits_table(res).assign(sensor_type=typ, surface_percentile=q)
+            t["statistics_from"] = t.depth_m.map(dict(zip(res["depths_m"], used)))
+            limits.append(t)
     limits = pd.concat(limits, ignore_index=True)
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -167,11 +184,13 @@ def run(cfg, out_dir, dry_run: bool = False, make_figures: bool = True) -> dict:
             }
         for typ, floor in sorted(data["floors"].items()):
             fig = dfig.figure_depth_limits(p, all_rows, floor, cfg["limits"]["target_depths_m"], cfg,
-                                           placeholders=placeholders, n_sites=int(valid.any(axis=1).sum()),
-                                           n_total=len(g), title=f"Surface climate, floor of {typ}")  # fmt: skip
+                                           placeholders=placeholders, n_sites=int((valid.any(axis=1) & ~drop).sum()),
+                                           n_total=len(g), title=f"Surface climate, floor of {typ}",
+                                           stats=stats, floor_label=f"floor ({typ})", note=REAL_NOTE)  # fmt: skip
             figures.save(fig, fdir / f"depth_limits_{typ}.png")
     print(
-        f"{len(g)} gauges, {int(valid.any(axis=1).sum())} with a valid surface estimate; written {out}"
+        f"{len(g)} gauges, {int(valid.any(axis=1).sum())} with a valid surface estimate, "
+        f"{int((valid.any(axis=1) & drop).sum())} of them left out of the statistics; written {out}"
     )
     return dict(summary=summary, statistics=stats, limits=limits)
 

@@ -182,7 +182,8 @@ def figure_round_trip(periods_s, surface_psd_m2_hz, depths_m, floor_db, settings
 
 
 def figure_depth_limits(periods_s, stats_all, floor_db, depths_m, settings, *, placeholders=None, rule=None,
-                        n_sites=None, n_total=None, title="Synthetic wave climate"):  # fmt: skip
+                        n_sites=None, n_total=None, title="Synthetic wave climate", stats=None,
+                        floor_label="floor (synthetic)", note=None):  # fmt: skip
     """Figure 2: surface percentiles and depth-dependent limits (low = 5 %, high = 95 %) over static limits.
 
     ``stats_all`` is the ``all`` stratum of :func:`depth_limits.surface_statistics` (one row per period);
@@ -216,12 +217,15 @@ def figure_depth_limits(periods_s, stats_all, floor_db, depths_m, settings, *, p
     ax2.tick_params(labelsize=7, colors="0.4")
     for ax, which, label in ((axes[1], 5, "(b) low limit: 5 % surface climate"),
                              (axes[2], 95, "(c) high limit: 95 % surface climate")):  # fmt: skip
-        surf = dl.db_to_psd(stats_all[f"p{which}_db"].to_numpy())
+        if stats is None:  # pooled "all" stratum (synthetic figure)
+            surf = dl.db_to_psd(stats_all[f"p{which}_db"].to_numpy())
+        else:  # the statistics of each target depth, as in limits.csv (limits.statistics)
+            surf = dl.target_surface(stats, depths_m, which, settings=settings)[0]
         res = dl.depth_limits(p, np.where(np.isfinite(surf), surf, np.nan), dl.db_to_psd(floor_db), depths_m,
                               rule=rule, settings=settings)  # fmt: skip
         for d, c, y in zip(res["depths_m"], colours, res["limit_db"]):
             ax.plot(p, y, color=c, lw=1.9, label=f"{d:g} m")
-        ax.plot(p, floor_db, color="k", lw=1.2, ls="--", label="floor (synthetic)")
+        ax.plot(p, floor_db, color="k", lw=1.2, ls="--", label=floor_label)
         for (lab, y), ls in zip((placeholders or {}).items(), ("-.", ":")):
             ax.plot(p, y, ls=ls, label=lab, **PLACEHOLDER_STYLE)
         _band_shading(ax, settings)
@@ -239,7 +243,9 @@ def figure_depth_limits(periods_s, stats_all, floor_db, depths_m, settings, *, p
         ncol=1,
         borderaxespad=0.0,
     )
-    fig.text(0.01, -0.02, "SYNTHETIC DATA AND PLACEHOLDER STATIC LIMITS: not the BRUIT-FM results. Limit = "
-             f"{rule}(surface percentile propagated down by linear free-wave theory, floor); where no site gives a "
-             "valid surface value (outside the IG and swell bands, or masked) the limit is the floor alone.", fontsize=8.5, color="0.25")  # fmt: skip
+    if note is None:
+        note = ("SYNTHETIC DATA AND PLACEHOLDER STATIC LIMITS: not the BRUIT-FM results. Limit = "
+                f"{rule}(surface percentile propagated down by linear free-wave theory, floor); where no site gives a "
+                "valid surface value (outside the IG and swell bands, or masked) the limit is the floor alone.")  # fmt: skip
+    fig.text(0.01, -0.02, note, fontsize=8.5, color="0.25")
     return fig

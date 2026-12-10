@@ -327,3 +327,100 @@ def test_cli_input_checks(tmp_path):
     g.drop(columns="record_days").to_csv(paths["gauges_csv"], index=False)
     with pytest.raises(ValueError, match="record_days"):
         cli.read_inputs(dl.load_settings(inputs=paths))
+
+
+# ------------------------------------------------------------------------------------------- 10 Dec 2026 additions
+def _edge_case(decades):
+    """Wave term finite up to 300 s (flat 40 dB), floor at 0 dB, on the test periods."""
+    wave = np.where(PERIODS <= 300.0, 1e4, np.nan)[None, :]
+    floor = np.ones((1, PERIODS.size))
+    cfg = dl.load_settings(limits={"taper_decades": decades})
+    gain_db = dl.elevation_to_pressure_db(PERIODS, 1.0, RHO, G)
+    eta = wave / dl.db_to_psd(gain_db)  # surface elevation giving `wave` at 1 m
+    return dl.depth_limits(PERIODS, eta, floor[0], [1.0], settings=cfg), cfg
+
+
+def test_taper_is_smooth_and_ends_under_the_floor():
+    res, cfg = _edge_case(0.25)
+    p, w = PERIODS, dl.psd_to_db(res["wave_pa2_hz"][0])
+    e = np.where(p <= 300.0)[0][-1]
+    k = res["tapered"][0]
+    assert k.any() and not k[: e + 1].any()
+    x = np.log10(p[k] / p[e]) / 0.25
+    assert x.max() <= 1.0 and np.isnan(w[(np.log10(p / p[e]) / 0.25) > 1]).all()
+    # monotonic fall from the edge value towards floor - 20 dB, first step small (zero slope at the edge)
+    seg = np.concatenate([[w[e]], w[k]])
+    assert np.all(np.diff(seg) < 0)
+    assert w[e] - w[k][0] < 0.05 * (w[e] - (0.0 - 20.0))
+    expected = w[e] + 0.5 * (1 - np.cos(np.pi * x)) * (-20.0 - w[e])
+    np.testing.assert_allclose(w[k], expected, atol=1e-9)
+    # the limit (rule max) never jumps by more than the largest taper step
+    lim = res["limit_db"][0]
+    assert np.max(np.abs(np.diff(lim[e:]))) < 8.0
+
+
+def test_untapered_option_keeps_the_hard_edge():
+    res, _ = _edge_case(0)
+    w = res["wave_pa2_hz"][0]
+    assert not res["tapered"].any()
+    assert np.isnan(w[PERIODS > 300.0]).all()
+    lim = res["limit_db"][0]
+    e = np.where(PERIODS <= 300.0)[0][-1]
+    assert lim[e] - lim[e + 1] == pytest.approx(
+        40.0
+    )  # 40 dB wave -> 0 dB floor in one bin
+
+
+def test_target_surface_depth_matched_and_pooled():
+    rows = []
+    for stratum, value, level in (("all", "all", 1.0), ("depth_class", "<500 m (shallow)", 10.0),
+                                  ("depth_class", ">1000 m (deep)", 0.1)):  # fmt: skip
+        for per in PERIODS[:4]:
+            rows.append(
+                dict(stratum=stratum, value=value, period_s=per, p50_m2_hz=level)
+            )
+    st = pd.DataFrame(rows)
+    surf, used = dl.target_surface(
+        st, [50, 500, 1000, 4000], 50, settings=dl.load_settings()
+    )
+    assert used == [
+        "<500 m (shallow)",
+        "<500 m (shallow)",
+        ">1000 m (deep)",
+        ">1000 m (deep)",
+    ]
+    np.testing.assert_array_equal(surf[:, 0], [10.0, 10.0, 0.1, 0.1])
+    surf, used = dl.target_surface(
+        st, [50, 4000], 50, settings=dl.load_settings(limits={"statistics": "pooled"})
+    )
+    assert used == ["all", "all"] and (surf == 1.0).all()
+    # a class without rows falls back to the pooled curve, and says so
+    cfg = dl.load_settings(limits={"depth_matched_classes": [[0.0, 1e9, "500-1000 m"]]})
+    surf, used = dl.target_surface(st, [50], 50, settings=cfg)
+    assert used == ["all"] and (surf == 1.0).all()
+    with pytest.raises(ValueError):
+        dl.target_surface(
+            st, [50], 50, settings=dl.load_settings(limits={"statistics": "mixed"})
+        )
+
+
+def test_cli_excluded_gauges_leave_the_statistics(tmp_path):
+    from compy_pressure.atlas import depth_limits_cli as cli
+
+    paths = cli.synthetic_inputs(tmp_path / "in", n_sites=25)
+    base = cli.run(dl.load_settings(inputs=paths), tmp_path / "a", make_figures=False)
+    valid = base["summary"][base["summary"].n_valid > 0].gauge.tolist()
+    drop = {valid[0]: "test", valid[1]: "test"}
+    cfg = dl.load_settings(inputs=paths, statistics={"exclude_gauges": drop})
+    res = cli.run(cfg, tmp_path / "b", make_figures=False)
+    a = base["statistics"].query("stratum == 'all'").n_sites.to_numpy()
+    b = res["statistics"].query("stratum == 'all'").n_sites.to_numpy()
+    assert (b <= a).all() and (a - b).max() == 2
+    assert set(res["summary"].query("excluded_reason != ''").gauge) == set(drop)
+    with pytest.raises(ValueError, match="exclude_gauges"):
+        cli.run(
+            dl.load_settings(
+                inputs=paths, statistics={"exclude_gauges": {"nope": "x"}}
+            ),
+            tmp_path / "c",
+        )

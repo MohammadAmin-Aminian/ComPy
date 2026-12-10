@@ -132,11 +132,29 @@ DEFAULTS: dict = {
             "sensor_type",
             "depth_class",
         ],
+        # gauges left out of the surface statistics (their site estimate is still written), gauge id -> reason.
+        # Filled per run (10 Dec 2026: five gauges whose surface IG level is 20-40 dB off every neighbour).
+        "exclude_gauges": {},
     },
     "limits": {
         "rule": "max",  # "max" or "sum": OPEN QUESTION for W. Crawford
         "target_depths_m": [50, 100, 200, 500, 1000, 2000, 4000],
         "surface_percentiles": [5, 50, 95],
+        # Which surface statistics are sent down to a target depth (decided 10 Dec 2026 by M.-A. Aminian: the shelf IG
+        # level is 9-12 dB above the deep one at 100-200 s, more than the spread, so one pooled climate is wrong):
+        # "depth_matched": the depth_class stratum given by depth_matched_classes for that target depth (the pooled
+        # "all" stratum if that class has no row); "pooled": the "all" stratum for every depth (the 9 Dec behaviour).
+        "statistics": "depth_matched",
+        # [shallowest target (m), deepest target (m, exclusive), depth_class label]
+        "depth_matched_classes": [
+            [0.0, 750.0, "<500 m (shallow)"],
+            [750.0, 1.0e9, ">1000 m (deep)"],
+        ],
+        # Long-period end of the wave term: instead of dropping to the floor at the last period with a surface
+        # statistic (about 35 dB at 300 s), the wave level is ramped (raised cosine in dB against log period) from its
+        # last value to taper_below_floor_db under the floor over taper_decades. 0 or None: hard edge (9 Dec behaviour).
+        "taper_decades": 0.25,
+        "taper_below_floor_db": 20.0,
     },
     # Paths of a run (compy-pressure-depth-limits run); see depth_limits_cli for the file contract.
     "inputs": {
@@ -678,9 +696,82 @@ def depth_limits(
         p, eta, depths, density=ph["water_density_kg_m3"], gravity=ph["gravity_m_s2"]
     )
     floor = np.broadcast_to(np.asarray(floor_pa2_hz, dtype=float), wave.shape)
+    tapered = np.zeros(wave.shape, dtype=bool)
+    decades = cfg["limits"].get("taper_decades")
+    if decades:
+        wave, tapered = taper_long_edge(
+            p, wave, floor, decades, cfg["limits"].get("taper_below_floor_db", 20.0)
+        )
     limit, source = combine(wave, floor, rule)
     return dict(depths_m=depths, periods_s=p, wave_pa2_hz=wave, floor_pa2_hz=np.array(floor),
-                limit_pa2_hz=limit, limit_db=psd_to_db(limit), source=source, rule=rule)  # fmt: skip
+                limit_pa2_hz=limit, limit_db=psd_to_db(limit), source=source, rule=rule, tapered=tapered)  # fmt: skip
+
+
+def taper_long_edge(
+    periods_s, wave_pa2_hz, floor_pa2_hz, decades: float, below_floor_db: float = 20.0
+):
+    """Smooth end of the wave term beyond its longest finite period (per row).
+
+    For a row whose wave term is finite up to period ``T_e`` and NaN beyond, the bins with
+    ``x = log10(T / T_e) / decades`` in (0, 1] get ``L(T) = L_e + s(x) (F(T) - below_floor_db - L_e)`` in dB, with
+    ``s(x) = (1 - cos(pi x)) / 2``, ``L_e`` the wave level at ``T_e`` and ``F`` the floor: the wave level leaves its
+    last value with zero slope and ends ``below_floor_db`` under the floor, where it no longer counts in either rule.
+    Bins beyond ``x = 1`` stay NaN. This is a presentation choice for the band edge, not physics: no surface statistic
+    exists there. Returns ``(wave, tapered)``; ``tapered`` marks the filled bins.
+    """
+    p = np.asarray(periods_s, dtype=float)
+    w = np.array(wave_pa2_hz, dtype=float, copy=True)
+    f = np.broadcast_to(np.asarray(floor_pa2_hz, dtype=float), w.shape)
+    tapered = np.zeros(w.shape, dtype=bool)
+    if not decades or decades <= 0:
+        return w, tapered
+    lw, lf = psd_to_db(w), psd_to_db(f)
+    for r in range(w.shape[0]):
+        fin = np.where(np.isfinite(lw[r]))[0]
+        if fin.size == 0:
+            continue
+        e = fin[-1]
+        x = np.log10(p / p[e]) / decades
+        k = np.where((x > 0) & (x <= 1) & np.isfinite(lf[r]))[0]
+        if k.size == 0:
+            continue
+        s = 0.5 * (1.0 - np.cos(np.pi * x[k]))
+        w[r, k] = db_to_psd(lw[r, e] + s * (lf[r, k] - below_floor_db - lw[r, e]))
+        tapered[r, k] = True
+    return w, tapered
+
+
+def target_surface(stats: pd.DataFrame, depths_m, percentile, settings=None):
+    """Surface statistic sent down to each target depth (``limits.statistics``).
+
+    ``stats`` is the table of :func:`surface_statistics` (with the ``all`` and, for ``"depth_matched"``, the
+    ``depth_class`` strata). Returns ``(surface, used)``: an array ``(n_depths, n_periods)`` in m^2/Hz and, per depth,
+    the stratum value used (``"all"`` when pooled, or when the matched class has no row).
+    """
+    cfg = settings or DEFAULTS
+    lim = cfg["limits"]
+    col = f"p{percentile:g}_m2_hz"
+    pooled = stats[stats.stratum == "all"].sort_values("period_s")[col].to_numpy(float)
+    out, used = [], []
+    for d in np.atleast_1d(np.asarray(depths_m, dtype=float)):
+        label = "all"
+        if lim.get("statistics", "pooled") == "depth_matched":
+            for lo, hi, lab in lim["depth_matched_classes"]:
+                if lo <= d < hi:
+                    label = lab
+            rows = stats[
+                (stats.stratum == "depth_class") & (stats.value == label)
+            ].sort_values("period_s")
+            if len(rows) == pooled.size:
+                out.append(rows[col].to_numpy(float))
+                used.append(label)
+                continue
+            label = "all"
+        elif lim.get("statistics", "pooled") != "pooled":
+            raise ValueError("limits.statistics must be 'depth_matched' or 'pooled'")
+        out.append(pooled)
+        used.append(label)
+    return np.vstack(out), used
 
 
 def limits_table(result: dict) -> pd.DataFrame:
@@ -691,4 +782,5 @@ def limits_table(result: dict) -> pd.DataFrame:
         depth_m=dd.ravel(), period_s=pp.ravel(), frequency_hz=1.0 / pp.ravel(),
         wave_db=psd_to_db(result["wave_pa2_hz"]).ravel(), floor_db=psd_to_db(result["floor_pa2_hz"]).ravel(),
         limit_db=result["limit_db"].ravel(), source=result["source"].ravel(), rule=result["rule"],
+        tapered=np.asarray(result.get("tapered", np.zeros(dd.shape, bool))).ravel(),
     ))  # fmt: skip
