@@ -319,3 +319,43 @@ B. DART
     Choose the pair with the smallest distance among deep (> 2000 m) 7D/XO APGs.
  3. Full inventory table (done tonight: `docs/dart/`); add DART sites to the gauge-distribution map.
 C. Keep TOMORROW.md updated as a log (done / failed / fixed). Nothing goes to main without M.-A. Aminian's explicit OK.
+
+---
+
+## 7. Log of 10 Dec 2026 (session on the Mac with the real data)
+
+Working copy: worktree `~/Desktop/ComPy/code/ComPy-depth-limits` (branch `feature/depth-limits-and-dart`; `main` untouched).
+Run folder (data, not in git): `~/Desktop/ComPy/runs/depth_limits_DART_2026-12-10/` (scripts/, inputs/, outputs/, logs/).
+Environment: conda `compy` with `PYTHONPATH` = the worktree (the env's editable install points at `code/ComPy` on main).
+
+### Step 0, done: inputs located, adapter written
+| input | found at | note |
+|---|---|---|
+| gauge metadata | `runs/pressure_V_2026-11-24/atlas/tables/population.csv` (`in_atlas`) | 418 gauges |
+| per-gauge median, 5 %, 95 % | recomputed from `runs/pressure_2026-11-18/native/*.npz` with the deck's rule-V window masks | medians equal the deck's `density_rule_V.npz` gauge medians (0.0 dB) |
+| validated band per gauge | `runs/pressure_meeting_deck_V_2026-12/tables/rule_V_limits_per_gauge.csv` | used as `f_lo_hz`/`f_hi_hz` (precedence over the brand defaults) |
+| spectrum groups | `.../pressure_meeting_deck_V_2026-12/tables/cluster3_labels.csv` | 50 / 133 / 123 + 112 not classified |
+| static limits | **not on disk as < 500 m / > 1000 m**; the deck has `noise_model_shallow_deep_V.csv` (< 350 / >= 350 m) | user's answer: show both. < 500 and > 1000 m rebuilt with the deck method (w17); the rebuilt 350 m split equals the deck file (0.0 dB) |
+| floors per type | built from the deep (> 1000 m) gauges of each type | see below |
+Adapter: `scripts/s01_inputs.py` in the run folder (18 s, 0.4 GB). Format fix: pandas 3 string columns give object arrays; the
+gauge ids are written as a plain string array (`read_inputs` loads with `allow_pickle=False`).
+
+**Floor choice (physics).** The 5 % curve of the deep gauges contains IG waves at 100-300 s (they reach every depth there),
+so as the SNR floor it rejects real IG: with it, 47 of 104 gauges deeper than 3000 m keep a valid estimate (198 gauges in
+all). Main choice: the same curve held at its running minimum from the secondary-microseism peak to longer periods
+("notch floor": APG -9.9 dB at 14 s, 20 gauges; DPG -30.3 dB at 23 s, 170; hydrophone -27.5 dB at 13 s, 155): 259 gauges
+valid (APG 62, DPG 142, hydrophone 55). Both runs kept (`outputs/run_notch`, `outputs/run_deep5`).
+
+### Step A.1, done: dry run and real run of `compy-pressure-depth-limits` on 418 gauges (both floors), no error.
+
+### Step A.2, round trip and roll-off check, done; physics problems found, STOPPED to ask before tuning
+- Round trip exact (0.0 dB) on 6 gauges (`docs/figures/real/fig1_round_trip_real.png`).
+- Roll-off: APG bins need no response correction; hydrophone bins at most 10.0 dB (the rule-V cap); 7D SIO DPGs up to
+  20.8 dB, but their surface IG agrees with the 7D APGs deeper than 1000 m within 0.4-1.7 dB at 60-289 s: corrected, not roll-off.
+- Outliers (median over used IG bins of surface level minus the pooled median; spread 8 dB): 2D.OBS01/02/05 DPGs -36 to
+  -41 dB (factor ~100 in amplitude: unit or gain?), 8J.UP16 hydrophone -30 dB (its 25 deeper 8J neighbours are normal),
+  XE.CC02 +21 dB (the dead gauge), all YR hydrophones -13 to -21 dB (2-day records; shelf YR ~30 dB below 7D shelf APGs),
+  5F Arctic hydrophones -14 to -16 dB (sea ice?). 7D shelf gauges +12 to +16 dB are real (shelf IG).
+- Surface sanity (pooled, notch floor): Hs IG 30-300 s median 1.5 cm (5-95 %: 0.5-4.2 cm); swell 8-30 s 1.1 m (0.34-1.9 m;
+  50 shelf gauges only). Percentiles are across gauges of each gauge's median, i.e. "quiet/noisy sites", not storms.
+- Depth classes differ: at 100-200 s the < 500 m median is 9-12 dB above the > 1000 m median (more than the spread).
