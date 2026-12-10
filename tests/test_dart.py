@@ -447,3 +447,39 @@ def test_cli_convert_takes_location_and_position_from_the_inventory(tmp_path, ca
         di.main(
             ["inventory", "--out", str(tmp_path / "i.csv"), "--offline-json", "x.json"]
         )
+
+
+def test_convert_ignores_a_repeated_hour_after_recovery(tmp_path):
+    """52406_20230821to20240806 (10 Dec 2026): after recovery the file repeats one hour many times with deck values."""
+    t_end = np.datetime64("2023-07-12T07:00:00") + np.timedelta64(
+        (8 + 6 * 3600 // 15) * 15, "s"
+    )
+    repeat = []
+    for k in range(
+        3
+    ):  # the same four on-deck times written three times, with different values
+        for i in range(4):
+            t = t_end + np.timedelta64(i * 15, "s")
+            repeat.append(f"{t}Z\t{10.77 + 0.001 * k:.4f}\t300.33")
+    path = write_raw(
+        tmp_path / "21413_20230712to20230714.csv.gz", deck=0, extra_lines=repeat
+    )
+    with pytest.raises(dart.DartFormatError, match="duplicated times"):
+        rec = dart.read_ncei_csv(path)
+        dart.regularise(
+            rec.times, rec.pressure_dbar(), 15.0
+        )  # the strict grid check alone refuses the file
+    res = dart.convert(path, tmp_path / "out", location="01")
+    assert not res.refused
+    assert (
+        res.timing["rows_off_bottom_cut_before_grid"] == 12 + 8
+    )  # repeated rows + pre-deployment zeros
+    # a clash on the bottom is still refused
+    t_mid = np.datetime64("2023-07-12T07:00:00") + np.timedelta64(100 * 15, "s")
+    (tmp_path / "b").mkdir()
+    bad = write_raw(
+        tmp_path / "b" / "21413_20230712to20230714.csv.gz",
+        extra_lines=[f"{t_mid}Z\t5990.0000\t274.86"],
+    )
+    with pytest.raises(dart.DartFormatError, match="duplicated times"):
+        dart.convert(bad, tmp_path / "out2", location="01")

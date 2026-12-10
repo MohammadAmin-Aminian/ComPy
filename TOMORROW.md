@@ -394,3 +394,24 @@ valid (APG 62, DPG 142, hydrophone 55). Both runs kept (`outputs/run_notch`, `ou
 - A.6 (`classify.basin`): 11 atlas gauges in 100-147 E, lat < 30: all ZM hydrophones at 48-50 S, 101-115 E (south of
   Australia), labelled Indian (10) and Southern (ZM.S6H27, 50.02 S): correct for that region. No atlas gauge in the
   Philippine Sea / western Pacific, so the coarse rule mislabels no atlas gauge. Not changed.
+
+### Step B, DART small test, done (run folder `dart/`; env `compy-analysis`, the only one with h5py; `compy` unchanged)
+- Downloaded and converted 5 recovered 15-s deployments: 46414 (Alaska, 4667 m, 4.0 yr), 46404 (Cascadia, 2738 m,
+  2.4 yr), 44402 (NW Atlantic, 2630 m, 1.1 yr), 41424 (W Atlantic, 5232 m, 78 d), 52406 (W Pacific, 1779 m, 0.96 yr).
+  All StationXML schema-valid; response 10 counts/Pa flat; `remove_sensitivity` = CSV values (0.0 dbar, 1000 samples each).
+- **Failed then fixed:** 52406 refused ("57 duplicated times with different values"): after recovery the file repeats
+  the hour 11:00-11:59 of 2024-08-06 448 times (deck values, zeros). Fix in `dart.convert`: rows outside the
+  on-bottom span (file order) are cut before `regularise` (`dart._on_bottom_rows`; reported); on-bottom clashes still
+  raise. New test (DART tests 28 pass). FORMAT_ASSUMPTIONS.md §8 added.
+- **Recorder step by generation**: 10 Pa (2010-2012), 5 Pa (44402, 2024), 2 Pa (46414 2018-22, 52406 2023-24).
+- Spectra (`scripts/b04_dart_spectra.py`: 3-h windows, demean + linear detrend per window, then remove_sensitivity;
+  Welch 1-h Hann): flat floor at 30-45 s of 17.6-27.2 dB (median); shortest period from which the median stays 10 dB
+  above it: 56 s (1779 m), 79 s (2630 m), 94 s (2738 m), 122 s (4667 m), 578 s (5232 m, 78 summer days).
+- **Alias check** (46414 vs APG XO.LA23 at 125 Hz from the drive; July 2018 and January 2019): a 15-s average folds
+  microseism energy into 30-60 s, +4 to +9 dB (quiet) and +13 to +21 dB (stormy) at 30-51 s, 2.5 dB at 61 s,
+  < 0.6 dB from 79 s. Point samples would give 33-39 dB, 10-15 dB above the real DART: **DART averages** (A3 confirmed
+  in kind). The real DART is still 5-11 dB above "average + 2 Pa steps" at 30-50 s (not explained: site, electronics).
+  **From 79 to 289 s DART = APG within -1.9 to +1.0 dB in both months. Shortest usable DART period: about 80 s.**
+- B.4 prepared, NOT run: `docs/dart/batch_all_recovered.sh WORK [--dry-run]` (375 deployments; dry run lists 375).
+  Estimate: <= 602 record-years, raw ~12 GB (csv.gz + nc; 6.5 GB csv only), converted ~1.6 GB, download 2-4 h,
+  conversion ~25 min, spectra ~10 min; 2.9 TB free.

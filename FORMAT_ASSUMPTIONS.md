@@ -159,3 +159,20 @@ percentiles are those of the recorder, not of the ocean; (3) with the SNR ≥ 10
 deep record (21413) would give almost no valid surface estimate, the 2780-m record would in 100–300 s; (4) a DART floor
 curve must be measured per deployment (the step differs between generations). Two deployments only: to be repeated on
 more sites and on DART II records before any general statement.
+
+## 8. Five more deployments checked on 10 Dec 2026 (real files, on the Mac)
+
+Downloaded and converted (`compy-pressure-dart download|convert`, raw CSV + netCDF): 46414_20180606to20220608
+(Gulf of Alaska, 4667 m), 46404_20100430to20120927 (Cascadia, 2738 m), 44402_20240417to20250508 (NW Atlantic,
+2630 m), 41424_20120519to20120805 (W Atlantic, 5232 m), 52406_20230821to20240806 (W Pacific, 1779 m). All five:
+StationXML valid (ObsPy schema), response 10 counts/Pa at 1, 10 and 30 mHz, `remove_sensitivity` equal to the CSV
+values (0.0 dbar on 1000 samples each), depth from the netCDF.
+
+| finding | handling |
+|---|---|
+| 41424 (2012) and 46404 (2010) have no `// key: value` header lines (as 46404 of 2012, §2) | position from the netCDF / inventory (unchanged rule) |
+| **52406: after recovery the file repeats the hour 11:00-11:59 of 2024-08-06 448 times** (107 760 rows, on-deck 10.8 dbar / 27 C and zeros), so its times clash and `regularise` refused the file | **fixed**: rows before the first and after the last on-bottom sample (file order) are cut before the grid check (`dart._on_bottom_rows`, reported as `timing.rows_off_bottom_cut_before_grid`); clashes on the bottom still raise; test `test_convert_ignores_a_repeated_hour_after_recovery` |
+| 46404 of 2010-2012: 54 traces (gaps 1.25 %) | as designed (gaps split traces) |
+| **resolution step differs by generation**: 10 Pa (41424 of 2012, 46404 of 2010), 5 Pa (44402 of 2024), **2 Pa (46414 of 2018-22, 52406 of 2023-24)** | white floor q^2 dt / 6: 24, 18 and 10 dB re 1 Pa^2/Hz. The 14 Pa of 21413 (§7) is not the rule: the floor must be measured per deployment (A11) |
+
+Spectra and the alias check: see TOMORROW.md §7 (Step B) and `docs/reports/depth_limits_DART_2026-12-10.md`.

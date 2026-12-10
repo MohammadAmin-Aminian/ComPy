@@ -431,6 +431,27 @@ def regularise(
     return t[0], grid, report
 
 
+def _on_bottom_rows(times, pressure_dbar, settings=None):
+    """Rows from the first to the last sample near the median pressure, in file order.
+
+    Some recovered files go on after the recovery: 52406_20230821to20240806 repeats the hour 11:00-11:59 of the
+    recovery day 448 times with on-deck values (10.8 dbar, 27 C) and zeros (seen 10 Dec 2026), so its times clash.
+    Those rows are off the bottom and would be removed by :func:`on_bottom` anyway; cutting them before
+    :func:`regularise` keeps its strict checks (duplicates, off-grid times) for the on-bottom part only.
+    Returns ``(times, pressure, rows_cut)``.
+    """
+    cfg = settings or DEFAULTS
+    p = np.asarray(pressure_dbar, dtype=float)
+    t = np.asarray(times)
+    if not np.isfinite(p).any():
+        return t, p, 0
+    near = np.abs(p - float(np.nanmedian(p))) <= cfg["on_bottom_tolerance_dbar"]
+    if not near.any():
+        return t, p, 0
+    first, last = int(np.argmax(near)), int(p.size - 1 - np.argmax(near[::-1]))
+    return t[first : last + 1], p[first : last + 1], int(p.size - (last - first + 1))
+
+
 def on_bottom(
     pressure_dbar, interval_s: float, settings=None
 ) -> tuple[slice, np.ndarray, dict]:
@@ -727,7 +748,13 @@ def convert(
         )
     if refused:
         notes.append(f"converted although refused: {refused}")
-    t0, grid, timing = regularise(rec.times, rec.pressure_dbar(), interval)
+    times, pres, n_cut = _on_bottom_rows(rec.times, rec.pressure_dbar(), cfg)
+    t0, grid, timing = regularise(times, pres, interval)
+    timing["rows_off_bottom_cut_before_grid"] = n_cut
+    if n_cut:
+        notes.append(
+            f"{n_cut} rows before the first or after the last on-bottom sample (file order) dropped before the grid check"
+        )
     span, p, qc = on_bottom(grid, interval, cfg)
     good = np.flatnonzero(np.isfinite(p))
     if good.size == 0:
