@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### Depth-dependent noise limits and DART bottom-pressure data (BRUIT-FM; synthetic tests only)
+
+- `compy_pressure.atlas.depth_limits` and the command `compy-pressure-depth-limits` (`run`, `synthetic`): seafloor
+  pressure spectra to surface elevation and back by linear free-wave theory (reuses `swell.wavenumber`), validity masks
+  (SNR above a floor per sensor type or per gauge, cosh(kh) cap, usable band of the sensor, IG band, swell band only
+  where detected), surface percentiles by basin, latitude, hemisphere and season and sensor type with site counts,
+  record days and short records, limits at target depths combined with the floor (`max` default, `sum`).
+  `METHODS.md`; tests `tests/test_depth_limits.py`; figures `docs/figures/`.
+- `compy_pressure.dart`, `compy_pressure.dart_inventory` and the command `compy-pressure-dart` (`inventory`,
+  `download`, `convert`): NCEI recovered BPR CSV, NDBC real-time files and netCDF metadata; miniSEED + StationXML
+  `DA.<WMO>.<deployment>.UDH`; LO-RES records refused. `FORMAT_ASSUMPTIONS.md`; tests `tests/test_dart.py`; inventory
+  of 9 Dec 2026 in `docs/dart/`.
+- Additions only: no existing function, default or result changes.
+
 ### Pressure atlas: coverage of the gauges
 
 - `compy_pressure.atlas.coverage`: `rejected_windows_per_network`, `windows_used_and_lost` (windows rejected by the

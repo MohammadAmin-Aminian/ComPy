@@ -1,0 +1,14 @@
+{
+  "_comment": "compy-pressure-depth-limits run --config this.json [--dry-run]. Paths are placeholders: set them on the machine that has the atlas products. Every key not given keeps compy_pressure.atlas.depth_limits.DEFAULTS.",
+  "inputs": {
+    "gauges_csv": "/path/to/atlas_build/depth_limits_inputs/gauges.csv",
+    "spectra_npz": "/path/to/atlas_build/depth_limits_inputs/spectra.npz",
+    "floors_csv": "/path/to/atlas_build/depth_limits_inputs/floors.csv",
+    "static_limits_csv": "/path/to/BRUIT-FM/static_limits.csv"
+  },
+  "output_dir": "/path/to/output/depth_limits_run",
+  "physics": {"water_density_kg_m3": 1025.0, "gravity_m_s2": 9.81},
+  "bands_s": {"ig": [30.0, 300.0], "swell": [8.0, 30.0]},
+  "validity": {"snr_db": 10.0, "max_cosh": 100.0, "floor": "sensor_type", "subtract_floor": false},
+  "limits": {"rule": "max", "target_depths_m": [50, 100, 200, 500, 1000, 2000, 4000], "surface_percentiles": [5, 50, 95]}
+}

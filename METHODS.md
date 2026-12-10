@@ -1,0 +1,119 @@
+# Methods: depth-dependent pressure-noise limits from surface waves (BRUIT-FM)
+
+Code: `compy_pressure/atlas/depth_limits.py` (physics, masks, statistics, limits), `depth_limits_cli.py`
+(`compy-pressure-depth-limits`), `depth_limits_figures.py`. Tests: `tests/test_depth_limits.py`. Status (9 Dec 2026):
+**tested on synthetic data only**; no number in this document comes from the BRUIT-FM gauges.
+
+## 1. Question
+
+W. Crawford proposed, in addition to the two *static* limits of seafloor pressure noise (deep water, > 1000 m, and
+shallow water, < 500 m), *dynamic* limits that depend on the water depth: (1) propagate the infragravity (IG) waves and
+the swell measured at each gauge up to the sea surface; (2) describe their statistics (a resource on ocean surface waves
+in itself, mainly for IG waves); (3) propagate these statistics down to any depth and combine them with the measured
+instrument / microseism floor at the periods the waves do not reach.
+
+## 2. Linear free-wave theory
+
+For a linear surface gravity wave of frequency $f$ ($\omega = 2\pi f$, period $T = 1/f$) over a flat bottom at depth $h$,
+the wavenumber $k$ solves the dispersion relation
+
+$$\omega^2 = g\,k \tanh(k h),$$
+
+solved for $x = kh$ by Newton's method on arrays (`swell.wavenumber`, reused): deep-water limit
+$k \to \omega^2/g$ for $kh \gg 1$, shallow-water limit $k \to \omega/\sqrt{g h}$ for $kh \ll 1$ (both tested). The
+dynamic pressure at the seafloor of a wave of surface elevation $\eta$ is
+
+$$p_b = \frac{\rho g\,\eta}{\cosh(kh)},$$
+
+so power spectral densities convert with the squared transfer function:
+
+$$S_p(f)\;[\mathrm{Pa^2/Hz}] = \frac{(\rho g)^2}{\cosh^2(kh)}\,S_\eta(f)\;[\mathrm{m^2/Hz}], \qquad
+S_\eta(f) = \frac{\cosh^2(kh)}{(\rho g)^2}\,S_p(f).$$
+
+In words: going down, the pressure of a wave falls by $20\log_{10}\cosh(kh)$ dB (the same loss as
+`swell.bottom_pressure_loss_db`); going up, the level is raised by the same amount. $\log_{10}\cosh(kh)$ is computed
+as $(\mathrm{logaddexp}(x,-x) - \ln 2)/\ln 10$, which does not overflow. Settings: `physics.water_density_kg_m3`
+(1025, near-surface sea water) and `physics.gravity_m_s2` (9.81, the atlas value). Units are explicit in every name:
+`*_pa2_hz`, `*_m2_hz`, levels in dB re 1 Pa²/Hz or dB re 1 m²/Hz.
+
+## 3. Validated band per gauge (upward propagation)
+
+Upward propagation multiplies by $\cosh^2(kh)$: it amplifies the floor as much as the waves. A period bin of a gauge is
+propagated only if **all** of these hold (`validity_mask`); elsewhere the surface estimate is NaN, never extrapolated:
+
+| test | rule | default |
+|---|---|---|
+| band | IG band for every gauge; swell band only where a swell peak is detected | IG 30–300 s, swell 8–30 s |
+| swell detection | `spectrum_group` in `swell.group_labels` ("swell peak", "1") or `swell_bump` true (`atlas.swell`) | — |
+| instrument | inside the usable response band of the sensor: the channel's own `f_lo_hz`/`f_hi_hz` (atlas table) first, else `instrument_band_s[brand]`, else `[type]`; the short side also capped by `nyquist_fraction · fs` | see TOMORROW.md §4 |
+| SNR | $L_{\rm measured} - L_{\rm floor} \ge$ `snr_db` | 10 dB |
+| amplification | $\cosh(kh) \le$ `max_cosh` | 100 (40 dB) |
+
+The floor (`validity.floor`) is either one curve per sensor type (default) or the gauge's own low percentile
+(`own`, `own_floor_percentile` = 5). Without floor subtraction (default) the surface level is biased high by at most
+$10\log_{10}(1+10^{-\mathrm{SNR}/10}) = 0.41$ dB at SNR = 10 dB; `subtract_floor: true` removes the floor power first
+(unbiased, but sensitive to errors in the floor).
+
+The instrument test exists so that the roll-off of a hydrophone (HTI, DEPAS, OAS) or of a DPG at long periods is never
+propagated as IG waves.
+
+## 4. Surface statistics
+
+For each stratum (`all`, `basin`, absolute latitude class, hemisphere × season, sensor type; `add_strata`) and each
+period: the 5, 25, 50, 75 and 95 % percentiles of the surface elevation PSD over the sites with a valid value
+(percentiles of dB values), the number of sites, their total record length and the number of short records
+(< `short_record_days` = 7 d: the YR gauges, ~2 d, and YO, 4–8 d). A percentile with fewer than `min_sites` (3) sites
+is NaN. A row of the table can be a gauge (median over its record) or a gauge-season (median over one local season),
+which is how season is stratified.
+
+## 5. Downward propagation and combined limit
+
+A surface statistic $S_\eta^{(q)}(f)$ (percentile $q$) gives at depth $h$ the wave-driven curve
+$W_h(f) = (\rho g)^2 S^{(q)}_\eta(f)/\cosh^2(k h)$, combined with the floor $F(f)$:
+
+$$L_h(f) = \max\big(W_h(f), F(f)\big) \quad\text{("max", default)}\qquad\text{or}\qquad L_h(f) = W_h(f) + F(f)\quad\text{("sum")}.$$
+
+Where $W_h$ is NaN (no site gives a valid surface value) the limit is $F$ alone, and the table says so (`source`).
+"max" vs "sum" is an **open question for W. Crawford**: they differ by at most 3 dB (where both terms are equal);
+"sum" is right if waves and floor are independent processes in the same gauge, "max" is the more conservative
+envelope of two separately estimated curves. The low limit uses $q = 5$ %, the high limit $q = 95$ %.
+
+## 6. Caveats
+
+- **Bound and edge waves near coasts.** On the shelf a large part of the IG energy is bound to swell groups (it moves
+  with the group velocity of the swell) or trapped as edge waves. Neither obeys the free dispersion relation, so
+  $1/\cosh(kh)$ is wrong for them. A bound wave has the wavenumber $\omega / c_g$ of the swell group, larger than the
+  free one at the same frequency, so the free-wave transfer misrepresents its decay with depth (likely an
+  underestimate of its surface level when propagated up; to be checked against Longuet-Higgins and Stewart, 1962).
+  Where $kh \ll 1$ for both, the transfer is close to 1 and the error is small; on the outer shelf and slope it is not. Surface
+  levels from the shallow gauges (Cascadia 7D/YR, Alaska XO, North Carolina YO) are those of an *equivalent free-wave
+  field*. Wave reflection from the coast (standing IG waves) adds nodes and antinodes in depth.
+- **Swell in deep water** is buried under the microseism floor and removed by the cosh cap: deep gauges say nothing
+  about swell, which is why swell is propagated only where a swell peak is detected.
+- **Seafloor compliance.** Long waves deform the seafloor; a pressure gauge still measures $p_b$ (the deformation
+  changes it only at second order), but the coupling makes the seismometer next to it noisy. Not used here.
+- Flat bottom, no current, no dissipation in the water column, uniform density.
+- The band edges are hard: the limit falls back to the floor outside the IG and swell bands (below 8 s, above 300 s
+  by default) even where waves exist (wind sea under 8 s on the shelf; long IG above 300 s). See TOMORROW.md, open
+  questions.
+- The floor is measured by gauges and includes everything that is not a free wave (microseisms, instrument self-noise,
+  currents, tilt); its choice (per type vs per gauge) changes both the mask and the limit.
+- Short records (YR ~2 days) give one weather situation, not a climate; they are counted and flagged.
+
+## 7. Tests (synthetic, `tests/test_depth_limits.py`)
+
+Wavenumber in the deep and shallow limits and against the dispersion relation on a 2-D grid; no overflow of
+$\cosh(kh)$; hydrostatic limit; round trip surface → seafloor (50, 200, 1000, 4000 m) → surface identical (rtol 1e-10)
+inside the valid band, and masked bins are exactly those over the cosh cap; round trip through the site estimate with
+floor subtraction; bias ≤ 0.41 dB without; masks for low SNR, cosh explosion, swell not detected, hydrophone roll-off;
+precedence of channel limits; statistics counts, record days, short records and min sites; strata; the two combination
+rules; limits never below the floor and decreasing with depth; the runner on synthetic inputs (dry run writes nothing).
+
+## References
+
+Dean, R. G. and Dalrymple, R. A. (1991), *Water Wave Mechanics for Engineers and Scientists*, World Scientific.
+Webb, S. C. (1998), Broadband seismology and noise under the ocean, *Rev. Geophys.* 36, 105–142.
+Webb, S. C. and Crawford, W. C. (2010), Shallow-water broadband OBS seismology, *Bull. Seismol. Soc. Am.* 100 (page numbers to check).
+Longuet-Higgins, M. S. and Stewart, R. W. (1962), Radiation stress and mass transport in gravity waves, *J. Fluid Mech.* 13, 481–504.
+Godin, O. A. et al. (2013), Power spectra of infragravity waves in a deep ocean, *Geophys. Res. Lett.* 40, doi:10.1002/grl.50418
+(the depth-dependent IG model of `compy_pressure.infragravity_test`, a sanity check for the surface IG levels).
