@@ -76,6 +76,9 @@ deliberately left as it is, see §3).
     1 without raw data; ~602 record-years of 15-s data; site depths (NDBC pages) 1681–5945 m.
   - Indian Ocean: **no recovered record online**; 14 sites (India INCOIS 23217–23228, Thailand 23401/23461,
     Australia BOM 56001, 56003, 53046, 53401) only as NDBC real-time LO-RES yearly files.
+    **Decision (M.-A. Aminian, 2026-12-10): Indian Ocean DART data are real-time only and unusable** for the noise
+    database (15-min standard reports, plus 15-s/1-min event bursts of a few hours; no IG or swell band). They stay in
+    the inventory table for completeness and are not converted.
   - Converted for real: 21413_20230712to20240626 → `DA.21413.10.UDH`, 350 days, 2 018 496 samples, 1 trace,
     5 landing spikes as gaps, depth 5814 m (netCDF), Paroscientific 410K s/n 141008, StationXML schema-valid,
     `remove_sensitivity` returns the CSV values exactly. The LO-RES deployment 21413_20210724to20230712 is refused
@@ -88,7 +91,7 @@ deliberately left as it is, see §3).
 
 ```bash
 cd ComPy && git checkout feature/depth-limits-and-dart
-python -m pip install -e ".[dev,pressure]" h5py
+python -m pip install -e ".[dev,pressure]"                               # includes h5py now
 python -m pytest -q tests/test_depth_limits.py tests/test_dart.py      # new tests: 47, about 5 s
 python -m pytest -q                                                      # whole suite, about 9 min
 ```
@@ -111,8 +114,9 @@ python -m pytest -q                                                      # whole
    four hosts (approved by M.-A. Aminian). On the IPGP machine there is no such restriction.
 2. **ISO metadata of NCEI not reachable**: `docucomp` redirects to `data.noaa.gov`, which is not on the allow list.
    Not needed (the netCDF holds the same metadata); untried on a normal network.
-3. **`h5py` / `netCDF4` not installed** by the ComPy extras: `read_netcdf_metadata` needs `pip install h5py` (optional;
-   without it the converter falls back to the depth estimated from pressure, flagged). Decide whether to add an extra.
+3. **`h5py` / `netCDF4` not installed** by the ComPy extras: `read_netcdf_metadata` needs `h5py`. **Fixed:** `h5py>=3`
+   added to the `pressure` and `dev` extras in `pyproject.toml` (asked by M.-A. Aminian; tested with h5py 3.16).
+   Without it the converter still falls back to the depth estimated from pressure, flagged.
 4. **evalresp refused the first StationXML** ("required decimation blockette for IIR or FIR filter missing"): a
    coefficients stage needs decimation fields. Fixed (decimation factor 1 at the sampling rate); tested.
 5. **ObsPy `remove_response` on the raw 6000-dbar record gives wrong edge values** (FFT edge effect of the huge DC
@@ -177,7 +181,7 @@ For M.-A. Aminian:
 8. Where the per-gauge median spectra and the group table live (atlas build directory of the 418-gauge rule-V run?).
 9. Floor per type: take the deep (> 1000 m) low model (5 %) of each sensor type from the atlas models? Confirm.
 10. Instrument bands per model (§4): confirm or give the validated values (DEPAS, OAS, HTI; DPG leak corners).
-11. Add `h5py` to an extra (e.g. `dart`) in `pyproject.toml`?
+11. ~~Add `h5py` to an extra?~~ Done: `pressure` and `dev` extras.
 
 ## 6. Plan for tomorrow on real data (updated with what was learned tonight)
 
@@ -196,6 +200,15 @@ A. Depth limits
  3. Per-site validation: round-trip plots (measured vs up-and-down) for a representative set: Cascadia shelf, Alaska,
     deep Pacific, Atlantic, Indian, at least one DPG, one APG, one hydrophone. Tune masking thresholds from what is seen
     (SNR, cosh cap, instrument bands of §4; check `site_summary.csv` columns n_snr, n_cosh, n_instrument).
+ 3b. **New: coverage table, gauge counts per sensor type in each statistics bin.** Hydrophones barely cover the IG band
+    (assumed usable band ≤ 30–50 s, §4, so at most 30–50 s of the 30–300 s IG band), so a bin can look well populated
+    while its IG statistics rest on a few APGs/DPGs. For every stratum of `surface_statistics.csv` (basin × |lat| bin ×
+    season, and the global row), and separately for the IG and swell bands, tabulate: number of gauges per sensor type
+    (APG, DPG, hydrophone) with a valid surface estimate, and per period the number of gauges valid at that period
+    (from the `valid` mask in `site_surface.npz`, e.g. at 30, 60, 100, 200, 300 s). Write it as `coverage_by_bin.csv`
+    next to the statistics, flag bins where hydrophones are > 50 % of the gauges or fewer than `min_sites` (3) gauges
+    are valid at 100 s, and put the table in the report. Not yet in the code: a short function in
+    `depth_limits_cli.py` (counts only, no change to the statistics).
  4. Figures: surface IG and swell percentile bands (global, by basin, latitude, season); depth-dependent limit curves at
     50, 100, 200, 500, 1000, 2000, 4000 m over the two static limits; frequency-depth map of the combined limit.
     (`depth_limits_figures.figure_depth_limits` covers the second; the frequency-depth map is still to write.)
@@ -205,15 +218,39 @@ A. Depth limits
  6. Report of 6–8 pages in the style of the previous reports, and a draft reply to Wayne in French.
 B. DART
  1. Download a few recovered high-rate deployments and one Indian Ocean file; fix the parser against the real format;
-    update FORMAT_ASSUMPTIONS.md. **Updated:** the parser already reads the real NCEI raw/QC CSV, netCDF metadata and
+    update FORMAT_ASSUMPTIONS.md. (Indian Ocean: real-time only, unusable; see §1. No Indian Ocean file is needed.) **Updated:** the parser already reads the real NCEI raw/QC CSV, netCDF metadata and
     NDBC files (checked on 21413 and 56001). Remaining: try older deployments (2006–2012, possibly other column sets or
-    DART II), and check the assumption that 15-s values are averages. Indian Ocean: no recovered file is online; write
-    to BOM / INCOIS / NDWC if wanted. Example:
+    DART II), and check the assumption that 15-s values are averages. Indian Ocean: real-time only, **unusable, excluded**
+    (§1). Example:
     `compy-pressure-dart download 21413_20230712to20240626 46404_<id> --out dart_raw/` (ids in
     `docs/dart/dart_inventory_2026-12-09.csv`, column deployment_id, `lo_res == False`).
  2. Convert; validate miniSEED + StationXML; run the ComPy noise pipeline (`compy-pressure-atlas native` with a plan
     table: seed_id, fs = 1/15, xml, files); compare spectra with nearby APGs.
     Note: the atlas `native` estimator and the 15-s rate: the usable band is 37.5–1260 s; check how rule W/V treat
     fs = 0.0667 Hz (one_hz_min_period_s applies to fs ≤ 1 Hz: 4 s, harmless).
+ 2b. **New: aliasing of microseism energy into 30–60 s in the DART 15-s values.** If the 15-s values are 15-s
+    averages (assumption A of FORMAT_ASSUMPTIONS.md), the averaging is a boxcar, a weak anti-alias filter. With
+    fs = 1/15 Hz, energy at f folds to |f − n/15|; the sources that fold into 30–60 s are (computed tonight, sinc of a
+    15-s boxcar):
+
+    | source periods | boxcar attenuation | what lives there |
+    |---|---|---|
+    | 20–30 s | −10 to −1 dB | long IG / long swell (mirror about 30 s) |
+    | 8.6–12 s | −18 to −15 dB | swell, primary microseism |
+    | 5.5–6.7 s | −22 to −20 dB | secondary microseism peak |
+    | 4.0–4.6 s, 3.2–3.5 s | −24 to −27 dB | secondary microseism, short side |
+
+    At 3–6 km depth the secondary microseism in pressure is far above the IG level at 30–60 s, so 20 dB of attenuation
+    may not be enough: the 30–60 s DART level could be an alias floor, not IG. **Check:** pick one DART site and a
+    nearby high-rate APG (≥ 1 Hz, similar depth, overlapping in time). (1) PSD of the APG at full rate; (2) the APG
+    boxcar-averaged over 15 s and decimated to 1/15 Hz, exactly as DART is assumed to do; (3) the APG properly
+    low-passed and decimated; (4) the real DART PSD. (2) − (3) is the alias contribution; (4) vs (2) tests the
+    averaging assumption itself. Do it for a quiet and a stormy month. If (2) − (3) > 1 dB anywhere in 30–60 s, raise
+    the DART short-period limit (now 37.5 s, `nyquist_fraction` 0.4) to where it is < 1 dB, and tell Wayne.
+    Candidate DART deployments in time and space (from the inventory; the APG periods of 7D ≈ 2011–2015 and XO ≈
+    2018–2019 are approximate, check them in `tables/population.csv`): Cascadia: 46404 (45.9 N, 128.8 W, 2780 m),
+    46407 (42.7 N, 128.8 W, 3310 m), 46411 (39.3 N, 127.0 W, 4265 m), 46419 (48.8 N, 129.6 W, 2811 m, 2011–12);
+    Alaska: 46402 (51.0 N, 164.0 W, 4745 m), 46409 (55.3 N, 148.5 W, 4226 m), 46414 (53.7 N, 152.5 W, 4705 m).
+    Choose the pair with the smallest distance among deep (> 2000 m) 7D/XO APGs.
  3. Full inventory table (done tonight: `docs/dart/`); add DART sites to the gauge-distribution map.
 C. Keep TOMORROW.md updated as a log (done / failed / fixed). Nothing goes to main without M.-A. Aminian's explicit OK.
