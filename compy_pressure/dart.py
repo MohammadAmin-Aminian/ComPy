@@ -43,7 +43,9 @@ import numpy as np
 
 PA_PER_DBAR = 1.0e4
 PA_PER_PSI = 6894.757293168
-NDBC_M_PER_PSI = 0.670  # NDBC realtime: "constant 670.0 mm of water/PSIA conversion factor"
+NDBC_M_PER_PSI = (
+    0.670  # NDBC realtime: "constant 670.0 mm of water/PSIA conversion factor"
+)
 FILL_DBAR = 9999.0
 FILL_NDBC_M = 9999.0
 
@@ -78,7 +80,9 @@ def parse_deployment_id(deployment_id: str) -> dict:
     """``"21413_20230712to20240626"`` -> ``{"wmo": "21413", "start": datetime64[D], "end": datetime64[D]}``."""
     m = DEPLOYMENT_RE.match(deployment_id.strip())
     if not m:
-        raise DartFormatError(f"not a DART deployment id (WMO_YYYYMMDDtoYYYYMMDD): {deployment_id!r}")
+        raise DartFormatError(
+            f"not a DART deployment id (WMO_YYYYMMDDtoYYYYMMDD): {deployment_id!r}"
+        )
     d = m.groupdict()
 
     def day(s):
@@ -116,16 +120,23 @@ class DartRecord:
 
     @property
     def pressure_column(self) -> str:
-        for name in ("seafloor_pressure_abs_raw", "seafloor_pressure_abs_quality_controlled"):
+        for name in (
+            "seafloor_pressure_abs_raw",
+            "seafloor_pressure_abs_quality_controlled",
+        ):
             if name in self.data:
                 return name
-        raise DartFormatError(f"{self.path}: no absolute seafloor pressure column in {list(self.data)}")
+        raise DartFormatError(
+            f"{self.path}: no absolute seafloor pressure column in {list(self.data)}"
+        )
 
     def pressure_dbar(self) -> np.ndarray:
         """Absolute seafloor pressure (dbar); fill values (9999) are NaN."""
         if self.kind == "ndbc_realtime":
             h = self.data["height_m"]
-            return np.where(h == FILL_NDBC_M, np.nan, h / NDBC_M_PER_PSI * PA_PER_PSI / PA_PER_DBAR)
+            return np.where(
+                h == FILL_NDBC_M, np.nan, h / NDBC_M_PER_PSI * PA_PER_PSI / PA_PER_DBAR
+            )
         p = self.data[self.pressure_column]
         return np.where(p == FILL_DBAR, np.nan, p)
 
@@ -168,23 +179,33 @@ def read_ncei_csv(path) -> DartRecord:
         if line.startswith("//"):
             body = line[2:].strip()
             if columns is not None:
-                raise DartFormatError(f"{path}:{n}: header line after the column line: {line!r}")
+                raise DartFormatError(
+                    f"{path}:{n}: header line after the column line: {line!r}"
+                )
             if body.startswith("datetime"):
                 fields = [f.strip() for f in body.split(",")]
                 if fields[0] != "datetime [ISO8601]":
-                    raise DartFormatError(f"{path}:{n}: first column must be 'datetime [ISO8601]', got {fields[0]!r}")
+                    raise DartFormatError(
+                        f"{path}:{n}: first column must be 'datetime [ISO8601]', got {fields[0]!r}"
+                    )
                 columns = []
                 for f in fields[1:]:
                     m = _COLUMN_RE.match(f)
                     if not m:
-                        raise DartFormatError(f"{path}:{n}: column not in 'name [unit]' form: {f!r}")
+                        raise DartFormatError(
+                            f"{path}:{n}: column not in 'name [unit]' form: {f!r}"
+                        )
                     name, unit = m.group(1), m.group(2)
                     if name in KNOWN_UNITS and unit != KNOWN_UNITS[name]:
-                        raise DartFormatError(f"{path}:{n}: column {name} in {unit!r}, expected {KNOWN_UNITS[name]!r}")
+                        raise DartFormatError(
+                            f"{path}:{n}: column {name} in {unit!r}, expected {KNOWN_UNITS[name]!r}"
+                        )
                     columns.append((name, unit))
                 continue
             if ":" not in body:
-                raise DartFormatError(f"{path}:{n}: header line not in '// key: value' form: {line!r}")
+                raise DartFormatError(
+                    f"{path}:{n}: header line not in '// key: value' form: {line!r}"
+                )
             key, value = body.split(":", 1)
             header[key.strip()] = value.strip()
             continue
@@ -192,14 +213,20 @@ def read_ncei_csv(path) -> DartRecord:
             raise DartFormatError(f"{path}:{n}: data before the column line")
         parts = line.rstrip("\r\n").split("\t")
         if len(parts) != len(columns) + 1:
-            raise DartFormatError(f"{path}:{n}: {len(parts)} tab-separated fields, expected {len(columns) + 1}: {line!r}")
+            raise DartFormatError(
+                f"{path}:{n}: {len(parts)} tab-separated fields, expected {len(columns) + 1}: {line!r}"
+            )
         if not _ISO_RE.match(parts[0]):
-            raise DartFormatError(f"{path}:{n}: time not ISO 8601 UTC ('...Z'): {parts[0]!r}")
+            raise DartFormatError(
+                f"{path}:{n}: time not ISO 8601 UTC ('...Z'): {parts[0]!r}"
+            )
         times.append(parts[0][:-1])
         try:
             rows.append([float(x) for x in parts[1:]])
         except ValueError:
-            raise DartFormatError(f"{path}:{n}: non-numeric value in {line!r}") from None
+            raise DartFormatError(
+                f"{path}:{n}: non-numeric value in {line!r}"
+            ) from None
     if columns is None:
         raise DartFormatError(f"{path}: no '// datetime [ISO8601], ...' column line")
     if not rows:
@@ -212,11 +239,15 @@ def read_ncei_csv(path) -> DartRecord:
     elif "seafloor_pressure_abs_quality_controlled" in names:
         kind = "ncei_qc"
     else:
-        raise DartFormatError(f"{path}: no absolute seafloor pressure column in {sorted(names)}")
+        raise DartFormatError(
+            f"{path}: no absolute seafloor pressure column in {sorted(names)}"
+        )
     for key in ("Latitude", "Longitude"):
         if key not in header:
             raise DartFormatError(f"{path}: header has no '{key}' line")
-    return DartRecord(str(path), kind, header, columns, np.array(times, dtype="datetime64[ms]"), data)
+    return DartRecord(
+        str(path), kind, header, columns, np.array(times, dtype="datetime64[ms]"), data
+    )
 
 
 def read_ndbc_realtime(path) -> DartRecord:
@@ -227,26 +258,48 @@ def read_ndbc_realtime(path) -> DartRecord:
     """
     text = _open_text(path)
     lines = [ln for ln in text.splitlines() if ln.strip()]
-    if len(lines) < 3 or lines[0].split() != ["#YY", "MM", "DD", "hh", "mm", "ss", "T", "HEIGHT"]:
-        raise DartFormatError(f"{path}:1: expected '#YY MM DD hh mm ss T HEIGHT', got {lines[0] if lines else ''!r}")
+    if len(lines) < 3 or lines[0].split() != [
+        "#YY",
+        "MM",
+        "DD",
+        "hh",
+        "mm",
+        "ss",
+        "T",
+        "HEIGHT",
+    ]:
+        raise DartFormatError(
+            f"{path}:1: expected '#YY MM DD hh mm ss T HEIGHT', got {lines[0] if lines else ''!r}"
+        )
     if lines[1].split() != ["#yr", "mo", "dy", "hr", "mn", "s", "-", "m"]:
-        raise DartFormatError(f"{path}:2: expected units line '#yr mo dy hr mn s - m', got {lines[1]!r}")
+        raise DartFormatError(
+            f"{path}:2: expected units line '#yr mo dy hr mn s - m', got {lines[1]!r}"
+        )
     times, kinds, heights = [], [], []
     for n, line in enumerate(lines[2:], start=3):
         parts = line.split()
         if len(parts) != 8 or not all(p.isdigit() for p in parts[:7]):
-            raise DartFormatError(f"{path}:{n}: expected 8 fields 'YYYY MM DD hh mm ss T HEIGHT': {line!r}")
+            raise DartFormatError(
+                f"{path}:{n}: expected 8 fields 'YYYY MM DD hh mm ss T HEIGHT': {line!r}"
+            )
         if parts[6] not in ("1", "2", "3"):
-            raise DartFormatError(f"{path}:{n}: unknown measurement type T={parts[6]!r} (expected 1, 2 or 3)")
+            raise DartFormatError(
+                f"{path}:{n}: unknown measurement type T={parts[6]!r} (expected 1, 2 or 3)"
+            )
         y, mo, d, h, mi, s = parts[:6]
         times.append(f"{y}-{mo}-{d}T{h}:{mi}:{s}")
         kinds.append(int(parts[6]))
         try:
             heights.append(float(parts[7]))
         except ValueError:
-            raise DartFormatError(f"{path}:{n}: non-numeric height {parts[7]!r}") from None
+            raise DartFormatError(
+                f"{path}:{n}: non-numeric height {parts[7]!r}"
+            ) from None
     wmo = re.match(r"^(\d{5})", Path(path).name)
-    header = {"Station": wmo.group(1) if wmo else "", "Source": "NDBC real-time archive (LO-RES)"}
+    header = {
+        "Station": wmo.group(1) if wmo else "",
+        "Source": "NDBC real-time archive (LO-RES)",
+    }
     return DartRecord(str(path), "ndbc_realtime", header, [("height_m", "m")],
                       np.array(times, dtype="datetime64[ms]"), {"height_m": np.array(heights)},
                       sample_type=np.array(kinds))  # fmt: skip
@@ -262,7 +315,9 @@ def read_netcdf_metadata(path) -> dict:
     try:
         import h5py
     except ImportError as exc:  # pragma: no cover - depends on the environment
-        raise ImportError("reading DART netCDF metadata needs h5py: pip install h5py") from exc
+        raise ImportError(
+            "reading DART netCDF metadata needs h5py: pip install h5py"
+        ) from exc
 
     def s(v):
         if isinstance(v, bytes):
@@ -273,13 +328,29 @@ def read_netcdf_metadata(path) -> dict:
 
     with h5py.File(path, "r") as f:
         ga = {k: s(v) for k, v in f.attrs.items()}
-        need = ("depth", "lat", "lon", "pressure_sensor_info", "bottom_pressure_recorder_info")
+        need = (
+            "depth",
+            "lat",
+            "lon",
+            "pressure_sensor_info",
+            "bottom_pressure_recorder_info",
+        )
         missing = [k for k in need if k not in f]
         if missing:
             raise DartFormatError(f"{path}: netCDF variables missing: {missing}")
         sensor = {k: s(v) for k, v in f["pressure_sensor_info"].attrs.items()}
         bpr = {k: s(v) for k, v in f["bottom_pressure_recorder_info"].attrs.items()}
-        pvar = next((f[k] for k in ("seafloor_pressure_abs_raw", "seafloor_pressure_abs_quality_controlled") if k in f), None)
+        pvar = next(
+            (
+                f[k]
+                for k in (
+                    "seafloor_pressure_abs_raw",
+                    "seafloor_pressure_abs_quality_controlled",
+                )
+                if k in f
+            ),
+            None,
+        )
         units = s(f["depth"].attrs.get("units", b""))
         if units != "m":
             raise DartFormatError(f"{path}: depth units {units!r}, expected 'm'")
@@ -294,7 +365,9 @@ def read_netcdf_metadata(path) -> dict:
             serial_number=str(sensor.get("serial_number", "")),
             time_coverage_resolution=str(ga.get("time_coverage_resolution", "")),
             title=str(ga.get("title", "")),
-            pressure_comment=str(s(pvar.attrs.get("comment", b""))) if pvar is not None else "",
+            pressure_comment=str(s(pvar.attrs.get("comment", b"")))
+            if pvar is not None
+            else "",
         )
 
 
@@ -311,7 +384,9 @@ def sampling_interval_s(times) -> tuple[float, float]:
     return float(values[k]), float(counts[k] / d.size)
 
 
-def regularise(times, values, interval_s: float) -> tuple[np.datetime64, np.ndarray, dict]:
+def regularise(
+    times, values, interval_s: float
+) -> tuple[np.datetime64, np.ndarray, dict]:
     """Put samples on a regular grid ``t0 + n * interval_s``; missing samples become NaN.
 
     Exact duplicates (same time, same value) are dropped; duplicates with different values, or samples off the
@@ -328,7 +403,9 @@ def regularise(times, values, interval_s: float) -> tuple[np.datetime64, np.ndar
         clash = same & ~((v[1:] == v[:-1]) | (np.isnan(v[1:]) & np.isnan(v[:-1])))
         if clash.any():
             i = int(np.flatnonzero(clash)[0])
-            raise DartFormatError(f"{int(clash.sum())} duplicated times with different values, first at {t[i]}")
+            raise DartFormatError(
+                f"{int(clash.sum())} duplicated times with different values, first at {t[i]}"
+            )
         keep = np.concatenate([[True], ~same])
         t, v = t[keep], v[keep]
     step = int(round(interval_s * 1000))
@@ -347,7 +424,9 @@ def regularise(times, values, interval_s: float) -> tuple[np.datetime64, np.ndar
     return t[0], grid, report
 
 
-def on_bottom(pressure_dbar, interval_s: float, settings=None) -> tuple[slice, np.ndarray, dict]:
+def on_bottom(
+    pressure_dbar, interval_s: float, settings=None
+) -> tuple[slice, np.ndarray, dict]:
     """The on-bottom span of a record and its pressures with gaps (NaN) where samples are not trusted.
 
     The span runs from the first to the last sample within ``on_bottom_tolerance_dbar`` of the median pressure
@@ -489,7 +568,10 @@ def to_stream(t0, pressure_dbar, meta: DeploymentMeta, settings=None):
     data = np.ma.masked_array(np.where(good, counts, 0).astype(np.int32), mask=~good)
     tr = Trace(data=data)
     tr.stats.network, tr.stats.station = cfg["network"], meta.wmo
-    tr.stats.location, tr.stats.channel = meta.location, channel_code(meta.interval_s, cfg)
+    tr.stats.location, tr.stats.channel = (
+        meta.location,
+        channel_code(meta.interval_s, cfg),
+    )
     tr.stats.delta = meta.interval_s
     tr.stats.starttime = UTCDateTime(str(np.datetime64(t0, "ms")) + "Z")
     st = Stream([tr]).split()
@@ -540,7 +622,11 @@ def to_inventory(meta: DeploymentMeta, settings=None):
         sample_rate=1.0 / meta.interval_s, start_date=start, end_date=end, sensor=sensor, response=response,
         types=["CONTINUOUS", "GEOPHYSICAL"], description=f"DART deployment {meta.deployment_id}",
     )  # fmt: skip
-    comments = [f"depth_source={meta.depth_source}", f"provider={meta.provider}", *meta.notes]
+    comments = [
+        f"depth_source={meta.depth_source}",
+        f"provider={meta.provider}",
+        *meta.notes,
+    ]
     from obspy.core.inventory.util import Comment
 
     sta = Station(
@@ -549,7 +635,9 @@ def to_inventory(meta: DeploymentMeta, settings=None):
         site=Site(name=f"DART {meta.wmo}", description=f"DART BPR site {meta.wmo}, deployment {meta.deployment_id}"),
         comments=[Comment(c) for c in comments if c],
     )  # fmt: skip
-    net = Network(code=cfg["network"], stations=[sta], description=cfg["network_description"])
+    net = Network(
+        code=cfg["network"], stations=[sta], description=cfg["network_description"]
+    )
     return Inventory(networks=[net], source="ComPy compy_pressure.dart")
 
 
@@ -595,9 +683,13 @@ def convert(
     if interval > cfg["max_interval_s"]:
         refused = f"dominant interval {interval:g} s > max_interval_s {cfg['max_interval_s']:g} s (LO-RES)"
     elif regular < 0.99:
-        refused = f"only {regular:.1%} of the intervals are {interval:g} s (mixed sampling)"
+        refused = (
+            f"only {regular:.1%} of the intervals are {interval:g} s (mixed sampling)"
+        )
     if refused and not allow_low_rate:
-        return ConversionResult("", dict(deployment_id=name), {}, {}, {}, 0, [], refused)
+        return ConversionResult(
+            "", dict(deployment_id=name), {}, {}, {}, 0, [], refused
+        )
     if refused:
         notes.append(f"converted although refused: {refused}")
     t0, grid, timing = regularise(rec.times, rec.pressure_dbar(), interval)
@@ -617,7 +709,9 @@ def convert(
     else:
         depth, source = depth_from_pressure(np.nanmedian(p), cfg), "pressure estimate"
     if nc and nc.get("wmo") and nc["wmo"] != ident["wmo"]:
-        raise DartFormatError(f"netCDF WMO {nc['wmo']} differs from file name {ident['wmo']}")
+        raise DartFormatError(
+            f"netCDF WMO {nc['wmo']} differs from file name {ident['wmo']}"
+        )
     if nc.get("pressure_comment"):
         notes.append("netCDF comment: " + nc["pressure_comment"])
     meta = DeploymentMeta(
@@ -641,14 +735,21 @@ def convert(
         out.mkdir(parents=True, exist_ok=True)
         stamp = lambda t: str(np.datetime64(t, "s")).replace("-", "").replace(":", "")  # noqa: E731
         mseed = out / f"{sid}__{stamp(t_first)}_{stamp(t_last)}.mseed"
-        st.write(str(mseed), format="MSEED", encoding=cfg["encoding"], reclen=cfg["record_length"])
+        st.write(
+            str(mseed),
+            format="MSEED",
+            encoding=cfg["encoding"],
+            reclen=cfg["record_length"],
+        )
         xml = out / f"{cfg['network']}.{meta.wmo}.{meta.location}.xml"
         to_inventory(meta, cfg).write(str(xml), format="STATIONXML", validate=True)
         rep = out / f"{sid}.json"
         files = [str(mseed), str(xml), str(rep)]
         rep.write_text(json.dumps(dict(seed_id=sid, meta=asdict(meta), qc=qc, band=band, traces=len(st),
                                        refused=refused), indent=2, default=str))  # fmt: skip
-    return ConversionResult(sid, asdict(meta), timing, qc, band, len(st), files, refused)
+    return ConversionResult(
+        sid, asdict(meta), timing, qc, band, len(st), files, refused
+    )
 
 
 def settings(path=None, **overrides) -> dict:
@@ -668,5 +769,6 @@ def read_any(path) -> DartRecord:
         return read_ncei_csv(path)
     if head.startswith("#YY"):
         return read_ndbc_realtime(path)
-    raise DartFormatError(f"{path}: neither an NCEI DART CSV ('//' header) nor an NDBC real-time file ('#YY')")
-
+    raise DartFormatError(
+        f"{path}: neither an NCEI DART CSV ('//' header) nor an NDBC real-time file ('#YY')"
+    )

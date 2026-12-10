@@ -64,10 +64,16 @@ def read_inputs(cfg) -> dict:
     order = {g: i for i, g in enumerate(spectra["gauge"].astype(str))}
     absent = sorted(set(gauges.gauge) - set(order))
     if absent:
-        raise ValueError(f"{len(absent)} gauges of the table have no spectrum, e.g. {absent[:5]}")
+        raise ValueError(
+            f"{len(absent)} gauges of the table have no spectrum, e.g. {absent[:5]}"
+        )
     floors = pd.read_csv(inp["floors_csv"])
-    if "period_s" not in floors or not np.allclose(floors.period_s.to_numpy(), periods, rtol=1e-6):
-        raise ValueError(f"{inp['floors_csv']}: period_s must equal the periods of the spectra")
+    if "period_s" not in floors or not np.allclose(
+        floors.period_s.to_numpy(), periods, rtol=1e-6
+    ):
+        raise ValueError(
+            f"{inp['floors_csv']}: period_s must equal the periods of the spectra"
+        )
     types = sorted(set(gauges.type))
     no_floor = [t for t in types if t not in floors]
     if cfg["validity"]["floor"] == "sensor_type" and no_floor:
@@ -76,7 +82,9 @@ def read_inputs(cfg) -> dict:
     if inp.get("static_limits_csv"):
         static = pd.read_csv(inp["static_limits_csv"])
         if not np.allclose(static.period_s.to_numpy(), periods, rtol=1e-6):
-            raise ValueError("static_limits_csv: period_s must equal the periods of the spectra")
+            raise ValueError(
+                "static_limits_csv: period_s must equal the periods of the spectra"
+            )
     idx = np.array([order[g] for g in gauges.gauge])
     return dict(gauges=gauges.reset_index(drop=True), periods=periods, level_db=spectra["level_db"][idx],
                 own_floor_db=spectra["own_floor_db"][idx] if "own_floor_db" in spectra else None,
@@ -107,8 +115,16 @@ def run(cfg, out_dir, dry_run: bool = False, make_figures: bool = True) -> dict:
         est = dl.site_surface_estimate(p, data["level_db"][i], floor, float(row.depth_m),
                                        swell_detected=bool(swell_flags[i]), usable_band_s=band, gauge=row.gauge,
                                        settings=cfg, meta=dict(type=row.type, record_days=float(row.record_days)))  # fmt: skip
-        eta[i], valid[i], reasons[i] = est.elevation_psd_m2_hz, est.valid, est.mask.reason()
-        rows.append(dict(est.summary(), usable_min_period_s=band[0], usable_max_period_s=band[1]))
+        eta[i], valid[i], reasons[i] = (
+            est.elevation_psd_m2_hz,
+            est.valid,
+            est.mask.reason(),
+        )
+        rows.append(
+            dict(
+                est.summary(), usable_min_period_s=band[0], usable_max_period_s=band[1]
+            )
+        )
     summary = pd.DataFrame(rows)
     table = dl.add_strata(g, cfg)
     stats = dl.surface_statistics(p, eta, table, settings=cfg)
@@ -117,8 +133,16 @@ def run(cfg, out_dir, dry_run: bool = False, make_figures: bool = True) -> dict:
     for typ, floor in sorted(data["floors"].items()):
         for q in cfg["limits"]["surface_percentiles"]:
             surf = all_rows[f"p{q:g}_m2_hz"].to_numpy()
-            res = dl.depth_limits(p, surf, dl.db_to_psd(floor), cfg["limits"]["target_depths_m"], settings=cfg)
-            limits.append(dl.limits_table(res).assign(sensor_type=typ, surface_percentile=q))
+            res = dl.depth_limits(
+                p,
+                surf,
+                dl.db_to_psd(floor),
+                cfg["limits"]["target_depths_m"],
+                settings=cfg,
+            )
+            limits.append(
+                dl.limits_table(res).assign(sensor_type=typ, surface_percentile=q)
+            )
     limits = pd.concat(limits, ignore_index=True)
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -136,18 +160,26 @@ def run(cfg, out_dir, dry_run: bool = False, make_figures: bool = True) -> dict:
         fdir.mkdir(exist_ok=True)
         placeholders = None
         if data["static"] is not None:
-            placeholders = {c: data["static"][c].to_numpy(float) for c in data["static"] if c != "period_s"}
+            placeholders = {
+                c: data["static"][c].to_numpy(float)
+                for c in data["static"]
+                if c != "period_s"
+            }
         for typ, floor in sorted(data["floors"].items()):
             fig = dfig.figure_depth_limits(p, all_rows, floor, cfg["limits"]["target_depths_m"], cfg,
                                            placeholders=placeholders, n_sites=int(np.isfinite(eta).any(axis=1).sum()),
                                            title=f"Surface climate, floor of {typ}")  # fmt: skip
             figures.save(fig, fdir / f"depth_limits_{typ}.png")
-    print(f"{len(g)} gauges, {int(valid.any(axis=1).sum())} with a valid surface estimate; written {out}")
+    print(
+        f"{len(g)} gauges, {int(valid.any(axis=1).sum())} with a valid surface estimate; written {out}"
+    )
     return dict(summary=summary, statistics=stats, limits=limits)
 
 
 # ------------------------------------------------------------------------------------------- synthetic
-def synthetic_surface_psd(periods_s, hs_m=2.0, tp_s=12.0, ig_m2_hz=1e-3, ig_corners_hz=(0.004, 0.03)):
+def synthetic_surface_psd(
+    periods_s, hs_m=2.0, tp_s=12.0, ig_m2_hz=1e-3, ig_corners_hz=(0.004, 0.03)
+):
     """SYNTHETIC surface elevation PSD (m^2/Hz): Pierson-Moskowitz swell (Hs, Tp) plus a band-limited IG plateau.
 
     Pierson-Moskowitz: ``S(f) = 5/16 Hs^2 fp^4 f^-5 exp(-5/4 (fp/f)^4)``. IG: ``ig_m2_hz`` between the two corner
@@ -170,14 +202,20 @@ def synthetic_floor_db(periods_s, sensor_type="DPG"):
     return dl.psd_to_db(psd)
 
 
-def synthetic_inputs(directory, n_sites=80, seed=20261209, periods_s=None, settings=None) -> dict:
+def synthetic_inputs(
+    directory, n_sites=80, seed=20261209, periods_s=None, settings=None
+) -> dict:
     """Write SYNTHETIC gauges.csv, spectra.npz, floors.csv and static_limits_placeholder.csv; return their paths."""
     from . import swell
 
     cfg = settings or dl.DEFAULTS
     ph = cfg["physics"]
     rng = np.random.default_rng(seed)
-    p = np.geomspace(2.0, 1000.0, 120) if periods_s is None else np.asarray(periods_s, float)
+    p = (
+        np.geomspace(2.0, 1000.0, 120)
+        if periods_s is None
+        else np.asarray(periods_s, float)
+    )
     d = Path(directory)
     d.mkdir(parents=True, exist_ok=True)
     depth = np.exp(rng.uniform(np.log(30.0), np.log(5000.0), n_sites))
@@ -201,9 +239,16 @@ def synthetic_inputs(directory, n_sites=80, seed=20261209, periods_s=None, setti
     paths = dict(gauges_csv=str(d / "gauges.csv"), spectra_npz=str(d / "spectra.npz"),
                  floors_csv=str(d / "floors.csv"), static_limits_csv=str(d / "static_limits_placeholder.csv"))  # fmt: skip
     gauges.to_csv(paths["gauges_csv"], index=False)
-    np.savez_compressed(paths["spectra_npz"], periods_s=p, level_db=level, gauge=gauges.gauge.to_numpy(str))
+    np.savez_compressed(
+        paths["spectra_npz"],
+        periods_s=p,
+        level_db=level,
+        gauge=gauges.gauge.to_numpy(str),
+    )
     pd.DataFrame(dict(period_s=p, **floors)).to_csv(paths["floors_csv"], index=False)
-    pd.DataFrame({"period_s": p, **placeholder_static_limits(p)}).to_csv(paths["static_limits_csv"], index=False)
+    pd.DataFrame({"period_s": p, **placeholder_static_limits(p)}).to_csv(
+        paths["static_limits_csv"], index=False
+    )
     return paths
 
 
@@ -215,8 +260,15 @@ def placeholder_static_limits(periods_s) -> dict:
     """
     base = synthetic_floor_db(periods_s, "DPG") + 6.0
     t = np.asarray(periods_s, float)
-    shallow = dl.psd_to_db(dl.db_to_psd(base) + 3e4 * np.exp(-0.5 * (np.log(t / 12.0) / 0.3) ** 2) + 30 * (t / 100.0))
-    return {"PLACEHOLDER static deep (>1000 m)": base, "PLACEHOLDER static shallow (<500 m)": shallow}
+    shallow = dl.psd_to_db(
+        dl.db_to_psd(base)
+        + 3e4 * np.exp(-0.5 * (np.log(t / 12.0) / 0.3) ** 2)
+        + 30 * (t / 100.0)
+    )
+    return {
+        "PLACEHOLDER static deep (>1000 m)": base,
+        "PLACEHOLDER static shallow (<500 m)": shallow,
+    }
 
 
 def synthetic(out_dir, figures_dir=None, settings=None) -> dict:
@@ -238,25 +290,40 @@ def synthetic(out_dir, figures_dir=None, settings=None) -> dict:
     data = read_inputs(cfg)
     stats = res["statistics"]
     all_rows = stats[stats.stratum == "all"].reset_index(drop=True)
-    placeholders = {c: data["static"][c].to_numpy(float) for c in data["static"] if c != "period_s"}
+    placeholders = {
+        c: data["static"][c].to_numpy(float) for c in data["static"] if c != "period_s"
+    }
     fig = dfig.figure_depth_limits(data["periods"], all_rows, data["floors"]["DPG"], cfg["limits"]["target_depths_m"],
                                    cfg, placeholders=placeholders, n_sites=len(data["gauges"]),
                                    title="Synthetic wave climate, DPG floor")  # fmt: skip
     figures.save(fig, fdir / "fig2_synthetic_depth_limits.png")
-    print(f"round-trip max |error| in the valid band per depth (dB): {[round(e, 3) for e in errors]}")
+    print(
+        f"round-trip max |error| in the valid band per depth (dB): {[round(e, 3) for e in errors]}"
+    )
     return dict(res, round_trip_errors_db=errors, figures=[str(fdir / "fig1_synthetic_round_trip.png"),
                                                             str(fdir / "fig2_synthetic_depth_limits.png")])  # fmt: skip
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(prog="compy-pressure-depth-limits", description=__doc__.split("\n\n")[0])
+    ap = argparse.ArgumentParser(
+        prog="compy-pressure-depth-limits", description=__doc__.split("\n\n")[0]
+    )
     sub = ap.add_subparsers(dest="cmd", required=True)
-    r = sub.add_parser("run", help="surface statistics and depth limits from atlas products")
-    r.add_argument("--config", required=True, help="JSON/YAML settings with an 'inputs' section and 'output_dir'")
+    r = sub.add_parser(
+        "run", help="surface statistics and depth limits from atlas products"
+    )
+    r.add_argument(
+        "--config",
+        required=True,
+        help="JSON/YAML settings with an 'inputs' section and 'output_dir'",
+    )
     r.add_argument("--out", help="output directory (overrides output_dir)")
     r.add_argument("--dry-run", action="store_true")
     r.add_argument("--no-figures", action="store_true")
-    s = sub.add_parser("synthetic", help="the whole chain on synthetic gauges, and the demonstration figures")
+    s = sub.add_parser(
+        "synthetic",
+        help="the whole chain on synthetic gauges, and the demonstration figures",
+    )
     s.add_argument("--out", required=True)
     s.add_argument("--figures-dir")
     s.add_argument("--config", help="settings overriding the defaults")

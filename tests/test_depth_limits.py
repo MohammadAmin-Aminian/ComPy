@@ -33,7 +33,9 @@ def test_wavenumber_deep_water_limit():
 def test_wavenumber_shallow_water_limit():
     period, depth = 600.0, 10.0  # k h << 1
     k = swell.wavenumber(period, depth, G)
-    assert k == pytest.approx((2 * np.pi / period) / np.sqrt(G * depth), rel=1e-4)  # next term (kh)^2/6 ~ 2e-5
+    assert k == pytest.approx(
+        (2 * np.pi / period) / np.sqrt(G * depth), rel=1e-4
+    )  # next term (kh)^2/6 ~ 2e-5
 
 
 def test_wavenumber_satisfies_dispersion_everywhere_vectorised():
@@ -41,7 +43,9 @@ def test_wavenumber_satisfies_dispersion_everywhere_vectorised():
     k = swell.wavenumber(PERIODS[None, :], depth, G)
     omega = 2 * np.pi / PERIODS[None, :]
     assert k.shape == (4, PERIODS.size)
-    np.testing.assert_allclose(G * k * np.tanh(k * depth), np.broadcast_to(omega**2, k.shape), rtol=1e-12)
+    np.testing.assert_allclose(
+        G * k * np.tanh(k * depth), np.broadcast_to(omega**2, k.shape), rtol=1e-12
+    )
 
 
 def test_log10_cosh_does_not_overflow():
@@ -52,7 +56,9 @@ def test_log10_cosh_does_not_overflow():
 # ------------------------------------------------------------------------------------------- transfer
 def test_transfer_shallow_limit_is_hydrostatic():
     """For k h -> 0 the seafloor pressure is rho g eta: S_p = (rho g)^2 S_eta."""
-    s = dl.surface_to_seafloor(np.array([3000.0]), np.array([1.0]), 5.0, density=RHO, gravity=G)
+    s = dl.surface_to_seafloor(
+        np.array([3000.0]), np.array([1.0]), 5.0, density=RHO, gravity=G
+    )
     assert s[0] == pytest.approx((RHO * G) ** 2, rel=1e-4)
 
 
@@ -60,7 +66,9 @@ def test_transfer_shallow_limit_is_hydrostatic():
 def test_round_trip_surface_seafloor_surface_inside_valid_band(depth):
     eta = synthetic_surface_psd(PERIODS)
     p = dl.surface_to_seafloor(PERIODS, eta, depth, density=RHO, gravity=G)
-    back = dl.seafloor_to_surface(PERIODS, p, depth, density=RHO, gravity=G, max_cosh=100.0)
+    back = dl.seafloor_to_surface(
+        PERIODS, p, depth, density=RHO, gravity=G, max_cosh=100.0
+    )
     ok = np.isfinite(back)
     assert ok.any()
     np.testing.assert_allclose(back[ok], eta[ok], rtol=1e-10)
@@ -75,7 +83,9 @@ def test_round_trip_through_site_estimate_with_floor_subtraction():
     floor = np.full(PERIODS.shape, 1e-2)  # Pa^2/Hz
     level_db = dl.psd_to_db(wave + floor)
     cfg = dl.load_settings(validity={"subtract_floor": True})
-    est = dl.site_surface_estimate(PERIODS, level_db, dl.psd_to_db(floor), depth, swell_detected=True, settings=cfg)
+    est = dl.site_surface_estimate(
+        PERIODS, level_db, dl.psd_to_db(floor), depth, swell_detected=True, settings=cfg
+    )
     ok = est.valid
     assert ok.sum() > 20
     np.testing.assert_allclose(est.elevation_psd_m2_hz[ok], eta[ok], rtol=1e-9)
@@ -109,7 +119,9 @@ def test_mask_cosh_explodes_in_deep_water():
     level = np.full(PERIODS.shape, 60.0)
     floor = np.full(PERIODS.shape, 0.0)
     m = dl.validity_mask(PERIODS, level, floor, depth, swell_detected=True)
-    assert not m.valid[(PERIODS >= 8) & (PERIODS <= 30)].any()  # swell cannot be brought up from 4 km
+    assert not m.valid[
+        (PERIODS >= 8) & (PERIODS <= 30)
+    ].any()  # swell cannot be brought up from 4 km
     assert m.valid[(PERIODS >= 150) & (PERIODS <= 300)].all()  # long IG can
     assert "cosh" in set(m.reason())
 
@@ -124,9 +136,13 @@ def test_swell_band_only_when_detected():
 
 def test_instrument_band_masks_hydrophone_rolloff():
     level, floor = np.full(PERIODS.shape, 60.0), np.zeros(PERIODS.shape)
-    band = dl.instrument_band_s(brand="HTI hydrophone", sensor_type="Hydrophone", fs_hz=100.0)
+    band = dl.instrument_band_s(
+        brand="HTI hydrophone", sensor_type="Hydrophone", fs_hz=100.0
+    )
     assert band[1] == 50.0
-    m = dl.validity_mask(PERIODS, level, floor, 30.0, swell_detected=False, usable_band_s=band)
+    m = dl.validity_mask(
+        PERIODS, level, floor, 30.0, swell_detected=False, usable_band_s=band
+    )
     assert not m.valid[PERIODS > 50.0].any()
     assert set(m.reason()[(PERIODS > 50) & (PERIODS <= 300)]) == {"instrument"}
 
@@ -141,7 +157,12 @@ def test_instrument_band_precedence_and_unknown():
 
 
 def test_swell_flag_from_group_and_bump():
-    t = pd.DataFrame(dict(spectrum_group=["swell peak", "deep notch", "2", None], swell_bump=[False, True, False, False]))
+    t = pd.DataFrame(
+        dict(
+            spectrum_group=["swell peak", "deep notch", "2", None],
+            swell_bump=[False, True, False, False],
+        )
+    )
     np.testing.assert_array_equal(dl.swell_detected(t), [True, True, False, False])
 
 
@@ -164,14 +185,26 @@ def test_statistics_counts_and_percentiles():
     assert row.record_days == pytest.approx(t.record_days.iloc[1:].sum())
     assert row.n_short == int((t.record_days.iloc[1:] < 7).sum())
     np.testing.assert_allclose(stats.p50_db.iloc[0], np.median(dl.psd_to_db(s[:, 0])))
-    assert stats.p5_db.iloc[0] < stats.p25_db.iloc[0] < stats.p50_db.iloc[0] < stats.p75_db.iloc[0] < stats.p95_db.iloc[0]
+    assert (
+        stats.p5_db.iloc[0]
+        < stats.p25_db.iloc[0]
+        < stats.p50_db.iloc[0]
+        < stats.p75_db.iloc[0]
+        < stats.p95_db.iloc[0]
+    )
 
 
 def test_statistics_min_sites_and_short_records():
     t = _site_table(n=4)
     t["record_days"] = [2.0, 2.0, 2.0, 2.0]
     s = np.ones((4, 3))
-    stats = dl.surface_statistics(np.arange(3.0), s, t, strata=["all"], settings=dl.load_settings(statistics={"min_sites": 5}))
+    stats = dl.surface_statistics(
+        np.arange(3.0),
+        s,
+        t,
+        strata=["all"],
+        settings=dl.load_settings(statistics={"min_sites": 5}),
+    )
     assert stats.p50_db.isna().all() and stats.short_only.all()
 
 
@@ -203,8 +236,12 @@ def test_depth_limits_fall_back_to_floor_and_decrease_with_depth():
     lim = res["limit_pa2_hz"]
     assert lim.shape == (3, PERIODS.size)
     assert np.all(lim >= floor - 1e-15)
-    assert np.all(np.diff(res["wave_pa2_hz"], axis=0) <= 1e-12)  # deeper is never louder for free waves
-    assert (res["source"][2, PERIODS < 20] == "floor").all()  # short waves are gone at 4 km
+    assert np.all(
+        np.diff(res["wave_pa2_hz"], axis=0) <= 1e-12
+    )  # deeper is never louder for free waves
+    assert (
+        res["source"][2, PERIODS < 20] == "floor"
+    ).all()  # short waves are gone at 4 km
     table = dl.limits_table(res)
     assert len(table) == 3 * PERIODS.size and set(table.rule) == {"max"}
 
@@ -221,11 +258,17 @@ def test_cli_synthetic_dry_run_and_run(tmp_path, capsys):
     paths = cli.synthetic_inputs(tmp_path / "in", n_sites=25)
     cfg = dl.load_settings(inputs=paths)
     assert cli.run(cfg, tmp_path / "out", dry_run=True) == {}
-    assert "nothing written" in capsys.readouterr().out and not (tmp_path / "out").exists()
+    assert (
+        "nothing written" in capsys.readouterr().out and not (tmp_path / "out").exists()
+    )
     res = cli.run(cfg, tmp_path / "out", make_figures=False)
-    assert (tmp_path / "out" / "limits.csv").exists() and (tmp_path / "out" / "surface_statistics.csv").exists()
+    assert (tmp_path / "out" / "limits.csv").exists() and (
+        tmp_path / "out" / "surface_statistics.csv"
+    ).exists()
     lim = res["limits"]
-    assert set(lim.sensor_type) == {"APG", "DPG", "Hydrophone"} and set(lim.surface_percentile) == {5, 50, 95}
+    assert set(lim.sensor_type) == {"APG", "DPG", "Hydrophone"} and set(
+        lim.surface_percentile
+    ) == {5, 50, 95}
     assert (lim.limit_db >= lim.floor_db - 1e-9).all()
     z = np.load(tmp_path / "out" / "site_surface.npz")
     assert z["elevation_psd_m2_hz"].shape == (25, z["periods_s"].size)

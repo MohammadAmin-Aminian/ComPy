@@ -101,8 +101,19 @@ DEFAULTS: dict = {
         "percentiles": [5, 25, 50, 75, 95],
         "min_sites": 3,  # fewer sites at a period: NaN
         "short_record_days": 7.0,  # records shorter than this are counted as short (YR ~2 d, YO 4-8 d)
-        "abs_latitude_bins": [0.0, 23.5, 40.0, 55.0, 91.0],  # the latitude classes of atlas.pipeline
-        "abs_latitude_labels": ["0-23.5 (tropics)", "23.5-40", "40-55", ">55 (subpolar)"],
+        "abs_latitude_bins": [
+            0.0,
+            23.5,
+            40.0,
+            55.0,
+            91.0,
+        ],  # the latitude classes of atlas.pipeline
+        "abs_latitude_labels": [
+            "0-23.5 (tropics)",
+            "23.5-40",
+            "40-55",
+            ">55 (subpolar)",
+        ],
         "strata": ["all", "basin", "abs_latitude", "hemisphere_season", "sensor_type"],
     },
     "limits": {
@@ -111,7 +122,12 @@ DEFAULTS: dict = {
         "surface_percentiles": [5, 50, 95],
     },
     # Paths of a run (compy-pressure-depth-limits run); see depth_limits_cli for the file contract.
-    "inputs": {"gauges_csv": None, "spectra_npz": None, "floors_csv": None, "static_limits_csv": None},
+    "inputs": {
+        "gauges_csv": None,
+        "spectra_npz": None,
+        "floors_csv": None,
+        "static_limits_csv": None,
+    },
     "output_dir": None,
 }
 
@@ -132,7 +148,9 @@ def load_settings(path=None, **overrides) -> dict:
         cfg = _merge(cfg, data)
     cfg = _merge(cfg, overrides)
     if cfg["limits"]["rule"] not in RULES:
-        raise ValueError(f"limits.rule must be one of {RULES}, not {cfg['limits']['rule']!r}")
+        raise ValueError(
+            f"limits.rule must be one of {RULES}, not {cfg['limits']['rule']!r}"
+        )
     if cfg["validity"]["floor"] not in ("sensor_type", "own"):
         raise ValueError("validity.floor must be 'sensor_type' or 'own'")
     return cfg
@@ -158,22 +176,30 @@ def _depth_against_periods(depth_m, ndim: int) -> np.ndarray:
     return depth
 
 
-def log10_cosh_kh(periods_s, depth_m, gravity: float = swell.GRAVITY_M_S2) -> np.ndarray:
+def log10_cosh_kh(
+    periods_s, depth_m, gravity: float = swell.GRAVITY_M_S2
+) -> np.ndarray:
     """``log10(cosh(k h))`` without overflow, broadcast like :func:`compy_pressure.atlas.swell.wavenumber`."""
     x = np.asarray(swell.relative_depth(periods_s, depth_m, gravity), dtype=float)
     return (np.logaddexp(x, -x) - np.log(2.0)) / LN10
 
 
-def elevation_to_pressure_db(periods_s, depth_m, density: float, gravity: float) -> np.ndarray:
+def elevation_to_pressure_db(
+    periods_s, depth_m, density: float, gravity: float
+) -> np.ndarray:
     """Squared transfer from surface elevation to seafloor pressure, in dB re 1 Pa^2/m^2.
 
     ``10 log10((rho g)**2 / cosh(k h)**2)``: add it to an elevation level (dB re 1 m^2/Hz) to get the seafloor
     pressure level (dB re 1 Pa^2/Hz); subtract it to go up.
     """
-    return 20.0 * np.log10(density * gravity) - 20.0 * log10_cosh_kh(periods_s, depth_m, gravity)
+    return 20.0 * np.log10(density * gravity) - 20.0 * log10_cosh_kh(
+        periods_s, depth_m, gravity
+    )
 
 
-def surface_to_seafloor(periods_s, elevation_psd_m2_hz, depth_m, *, density: float, gravity: float) -> np.ndarray:
+def surface_to_seafloor(
+    periods_s, elevation_psd_m2_hz, depth_m, *, density: float, gravity: float
+) -> np.ndarray:
     """Seafloor pressure PSD (Pa^2/Hz) of free linear waves with surface elevation PSD ``elevation_psd_m2_hz`` (m^2/Hz).
 
     The period axis is the last axis of ``elevation_psd_m2_hz``; ``depth_m`` is a scalar, or one depth per row.
@@ -187,7 +213,13 @@ def surface_to_seafloor(periods_s, elevation_psd_m2_hz, depth_m, *, density: flo
 
 
 def seafloor_to_surface(
-    periods_s, pressure_psd_pa2_hz, depth_m, *, density: float, gravity: float, max_cosh: float | None = None
+    periods_s,
+    pressure_psd_pa2_hz,
+    depth_m,
+    *,
+    density: float,
+    gravity: float,
+    max_cosh: float | None = None,
 ) -> np.ndarray:
     """Surface elevation PSD (m^2/Hz) of free linear waves that give the seafloor pressure PSD (Pa^2/Hz).
 
@@ -206,7 +238,9 @@ def seafloor_to_surface(
 
 
 # ------------------------------------------------------------------------------------------- validity
-def instrument_band_s(brand=None, sensor_type=None, f_lo_hz=None, f_hi_hz=None, fs_hz=None, settings=None):
+def instrument_band_s(
+    brand=None, sensor_type=None, f_lo_hz=None, f_hi_hz=None, fs_hz=None, settings=None
+):
     """Usable period range ``(shortest, longest)`` (s) of one channel.
 
     Order of precedence: the channel's own ``f_lo_hz`` / ``f_hi_hz`` (the atlas channel table: response limit or
@@ -317,9 +351,13 @@ def validity_mask(
     finite = np.isfinite(level) & np.isfinite(floor)
     with np.errstate(invalid="ignore"):
         snr = np.where(finite, level - floor >= v["snr_db"], False)
-    cosh = log10_cosh_kh(p, depth_m, cfg["physics"]["gravity_m_s2"]) <= np.log10(v["max_cosh"])
+    cosh = log10_cosh_kh(p, depth_m, cfg["physics"]["gravity_m_s2"]) <= np.log10(
+        v["max_cosh"]
+    )
     instrument = (p >= usable_band_s[0]) & (p <= usable_band_s[1])
-    return ValidityMask(p, band_mask(p, swell_detected, cfg), instrument, snr, cosh, finite)
+    return ValidityMask(
+        p, band_mask(p, swell_detected, cfg), instrument, snr, cosh, finite
+    )
 
 
 # ------------------------------------------------------------------------------------------- one site
@@ -353,7 +391,10 @@ class SiteSurfaceEstimate:
             n_valid_swell=int((ok & ~ig).sum()),
             valid_min_period_s=float(p[ok].min()) if ok.any() else np.nan,
             valid_max_period_s=float(p[ok].max()) if ok.any() else np.nan,
-            **{f"n_{r}": int((self.mask.reason() == r).sum()) for r in ("snr", "cosh", "instrument", "no_data")},
+            **{
+                f"n_{r}": int((self.mask.reason() == r).sum())
+                for r in ("snr", "cosh", "instrument", "no_data")
+            },
             **{k: v for k, v in self.meta.items() if np.isscalar(v)},
         )
 
@@ -390,7 +431,9 @@ def site_surface_estimate(
                                   density=ph["water_density_kg_m3"], gravity=ph["gravity_m_s2"])  # fmt: skip
     eta = np.where(mask.valid, eta, np.nan)
     info = dict(meta or {}, ig_band_s=list(cfg["bands_s"]["ig"]))
-    return SiteSurfaceEstimate(gauge, float(depth_m), p, eta, mask, bool(swell_detected), info)
+    return SiteSurfaceEstimate(
+        gauge, float(depth_m), p, eta, mask, bool(swell_detected), info
+    )
 
 
 def swell_detected(table: pd.DataFrame, settings=None) -> np.ndarray:
@@ -399,21 +442,38 @@ def swell_detected(table: pd.DataFrame, settings=None) -> np.ndarray:
     out = np.zeros(len(table), dtype=bool)
     if "spectrum_group" in table:
         labels = {str(x).strip().lower() for x in cfg["swell"]["group_labels"]}
-        out |= table["spectrum_group"].astype(str).str.strip().str.lower().isin(labels).to_numpy()
+        out |= (
+            table["spectrum_group"]
+            .astype(str)
+            .str.strip()
+            .str.lower()
+            .isin(labels)
+            .to_numpy()
+        )
     if "swell_bump" in table:
-        out |= table["swell_bump"].map(lambda x: str(x).strip().lower() in ("true", "1", "yes")).to_numpy()
+        out |= (
+            table["swell_bump"]
+            .map(lambda x: str(x).strip().lower() in ("true", "1", "yes"))
+            .to_numpy()
+        )
     return out
 
 
-def floor_for_gauge(sensor_type: str, floors_db: dict, own_floor_db=None, settings=None) -> np.ndarray:
+def floor_for_gauge(
+    sensor_type: str, floors_db: dict, own_floor_db=None, settings=None
+) -> np.ndarray:
     """The floor curve of one gauge: its sensor type's curve (default) or its own low percentile (``floor = own``)."""
     cfg = settings or DEFAULTS
     if cfg["validity"]["floor"] == "own":
         if own_floor_db is None:
-            raise ValueError("validity.floor = 'own' needs the gauge's own low-percentile curve")
+            raise ValueError(
+                "validity.floor = 'own' needs the gauge's own low-percentile curve"
+            )
         return np.asarray(own_floor_db, dtype=float)
     if sensor_type not in floors_db:
-        raise KeyError(f"no floor curve for sensor type {sensor_type!r}; have {sorted(floors_db)}")
+        raise KeyError(
+            f"no floor curve for sensor type {sensor_type!r}; have {sorted(floors_db)}"
+        )
     return np.asarray(floors_db[sensor_type], dtype=float)
 
 
@@ -431,16 +491,24 @@ def add_strata(table: pd.DataFrame, settings=None) -> pd.DataFrame:
     t["all"] = "all"
     if "basin" not in t:
         t["basin"] = [classify.basin(a, b) for a, b in zip(t.lat, t.lon)]
-    t["abs_latitude"] = classify.binned(np.abs(t.lat), st["abs_latitude_bins"], st["abs_latitude_labels"])
+    t["abs_latitude"] = classify.binned(
+        np.abs(t.lat), st["abs_latitude_bins"], st["abs_latitude_labels"]
+    )
     t["hemisphere"] = np.where(t.lat >= 0, "north", "south")
-    season = t["season"].astype(str) if "season" in t else pd.Series("all seasons", index=t.index)
+    season = (
+        t["season"].astype(str)
+        if "season" in t
+        else pd.Series("all seasons", index=t.index)
+    )
     t["hemisphere_season"] = t["hemisphere"] + " " + season
     if "sensor_type" not in t and "type" in t:
         t["sensor_type"] = t["type"]
     return t
 
 
-def surface_statistics(periods_s, elevation_psd_m2_hz, table: pd.DataFrame, strata=None, settings=None) -> pd.DataFrame:
+def surface_statistics(
+    periods_s, elevation_psd_m2_hz, table: pd.DataFrame, strata=None, settings=None
+) -> pd.DataFrame:
     """Percentiles of the surface elevation PSD across sites, per stratum and period.
 
     Parameters
@@ -466,7 +534,9 @@ def surface_statistics(periods_s, elevation_psd_m2_hz, table: pd.DataFrame, stra
     p = np.asarray(periods_s, dtype=float)
     s = np.atleast_2d(np.asarray(elevation_psd_m2_hz, dtype=float))
     if s.shape != (len(table), p.size):
-        raise ValueError("elevation_psd_m2_hz must have one row per table row and one column per period")
+        raise ValueError(
+            "elevation_psd_m2_hz must have one row per table row and one column per period"
+        )
     if "record_days" not in table:
         raise ValueError("table needs a record_days column")
     days = table["record_days"].to_numpy(dtype=float)
@@ -477,12 +547,18 @@ def surface_statistics(periods_s, elevation_psd_m2_hz, table: pd.DataFrame, stra
     for stratum in strata or st["strata"]:
         if stratum not in table:
             raise KeyError(f"no column {stratum!r} in the table (see add_strata)")
-        for value, idx in table.groupby(stratum, observed=True, sort=True).indices.items():
+        for value, idx in table.groupby(
+            stratum, observed=True, sort=True
+        ).indices.items():
             block, d, sh = levels[idx], days[idx], short[idx]
             fin = np.isfinite(block)
             n = fin.sum(axis=0)
             with np.errstate(all="ignore"), _quiet():
-                pct = np.nanpercentile(block, qs, axis=0) if len(idx) else np.full((len(qs), p.size), np.nan)
+                pct = (
+                    np.nanpercentile(block, qs, axis=0)
+                    if len(idx)
+                    else np.full((len(qs), p.size), np.nan)
+                )
             pct = np.where(n >= st["min_sites"], pct, np.nan)
             for j in range(p.size):
                 row = dict(stratum=stratum, value=value, period_s=p[j], n_sites=int(n[j]),
@@ -510,7 +586,9 @@ class _quiet:
 
 
 # ------------------------------------------------------------------------------------------- limits
-def combine(wave_pa2_hz, floor_pa2_hz, rule: str = "max") -> tuple[np.ndarray, np.ndarray]:
+def combine(
+    wave_pa2_hz, floor_pa2_hz, rule: str = "max"
+) -> tuple[np.ndarray, np.ndarray]:
     """Combine a wave-driven pressure PSD and a floor PSD (both Pa^2/Hz).
 
     ``rule="max"`` (default): the larger of the two. ``rule="sum"``: their power sum (independent processes).
@@ -523,7 +601,9 @@ def combine(wave_pa2_hz, floor_pa2_hz, rule: str = "max") -> tuple[np.ndarray, n
     """
     if rule not in RULES:
         raise ValueError(f"rule must be one of {RULES}")
-    w, f = np.broadcast_arrays(np.asarray(wave_pa2_hz, dtype=float), np.asarray(floor_pa2_hz, dtype=float))
+    w, f = np.broadcast_arrays(
+        np.asarray(wave_pa2_hz, dtype=float), np.asarray(floor_pa2_hz, dtype=float)
+    )
     if rule == "max":
         limit = np.fmax(w, f)
     else:
@@ -536,7 +616,13 @@ def combine(wave_pa2_hz, floor_pa2_hz, rule: str = "max") -> tuple[np.ndarray, n
 
 
 def depth_limits(
-    periods_s, surface_elevation_psd_m2_hz, floor_pa2_hz, depths_m, *, rule: str | None = None, settings=None
+    periods_s,
+    surface_elevation_psd_m2_hz,
+    floor_pa2_hz,
+    depths_m,
+    *,
+    rule: str | None = None,
+    settings=None,
 ) -> dict:
     """Depth-dependent limit: a surface statistic propagated down to each depth, combined with the floor.
 
@@ -560,8 +646,12 @@ def depth_limits(
     rule = rule or cfg["limits"]["rule"]
     p = np.asarray(periods_s, dtype=float)
     depths = np.atleast_1d(np.asarray(depths_m, dtype=float))
-    eta = np.broadcast_to(np.asarray(surface_elevation_psd_m2_hz, dtype=float), (depths.size, p.size))
-    wave = surface_to_seafloor(p, eta, depths, density=ph["water_density_kg_m3"], gravity=ph["gravity_m_s2"])
+    eta = np.broadcast_to(
+        np.asarray(surface_elevation_psd_m2_hz, dtype=float), (depths.size, p.size)
+    )
+    wave = surface_to_seafloor(
+        p, eta, depths, density=ph["water_density_kg_m3"], gravity=ph["gravity_m_s2"]
+    )
     floor = np.broadcast_to(np.asarray(floor_pa2_hz, dtype=float), wave.shape)
     limit, source = combine(wave, floor, rule)
     return dict(depths_m=depths, periods_s=p, wave_pa2_hz=wave, floor_pa2_hz=np.array(floor),

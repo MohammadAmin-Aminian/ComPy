@@ -64,7 +64,9 @@ def fetch(url: str, timeout: float = 120.0, retries: int = 3) -> bytes:
     last = None
     for attempt in range(retries):
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "ComPy-dart-inventory"})
+            req = urllib.request.Request(
+                url, headers={"User-Agent": "ComPy-dart-inventory"}
+            )
             with urllib.request.urlopen(req, timeout=timeout) as r:
                 return r.read()
         except Exception as exc:  # network errors are retried, then raised
@@ -81,13 +83,17 @@ def parse_ncei_inventory(data: dict) -> pd.DataFrame:
     rows = []
     for region, r in data["regions"].items():
         if not {"wmoCodes", "deployments"} <= set(r):
-            raise ValueError(f"NCEI inventory region {region}: missing wmoCodes or deployments")
+            raise ValueError(
+                f"NCEI inventory region {region}: missing wmoCodes or deployments"
+            )
         providers = {w["id"]: w.get("provider", "") for w in r["wmoCodes"]}
         status = {w["id"]: w.get("deployed", "") for w in r["wmoCodes"]}
         for d in r["deployments"]:
             cls = d["className"]
             if cls not in CLASS_PRODUCT:
-                raise ValueError(f"NCEI inventory: unknown deployment class {cls!r} ({d['id']})")
+                raise ValueError(
+                    f"NCEI inventory: unknown deployment class {cls!r} ({d['id']})"
+                )
             product, interval, lo_res = CLASS_PRODUCT[cls]
             caveat = re.sub(r"<[^>]+>|&nbsp;", "", d.get("content", "")).strip()
             rows.append(dict(
@@ -97,7 +103,9 @@ def parse_ncei_inventory(data: dict) -> pd.DataFrame:
                 interval_s=interval, lo_res=lo_res, caveat=caveat, source="NCEI",
             ))  # fmt: skip
     t = pd.DataFrame(rows)
-    t["record_days"] = (pd.to_datetime(t.end) - pd.to_datetime(t.start)).dt.days.astype(float)
+    t["record_days"] = (pd.to_datetime(t.end) - pd.to_datetime(t.start)).dt.days.astype(
+        float
+    )
     return add_locations(t)
 
 
@@ -106,7 +114,9 @@ def add_locations(table: pd.DataFrame) -> pd.DataFrame:
     t = table.sort_values(["wmo", "start", "deployment_id"]).copy()
     t["location"] = (t.groupby("wmo").cumcount() + 1).map(lambda n: f"{n:02d}")
     if (t.groupby("wmo").size() > 99).any():
-        raise ValueError("more than 99 deployments at one site: two-character location codes do not suffice")
+        raise ValueError(
+            "more than 99 deployments at one site: two-character location codes do not suffice"
+        )
     return t.reset_index(drop=True)
 
 
@@ -114,8 +124,15 @@ def parse_ndbc_historical(html: str) -> pd.DataFrame:
     """Yearly NDBC real-time DART files listed in ``data/historical/dart/``: ``wmo``, ``year``, ``url``."""
     files = sorted(set(re.findall(r'href="(\d{5})t(\d{4})\.txt\.gz"', html)))
     if not files:
-        raise ValueError("NDBC historical DART listing: no '<WMO>t<YYYY>.txt.gz' link found")
-    return pd.DataFrame([dict(wmo=w, year=int(y), url=f"{NDBC_HISTORICAL_URL}{w}t{y}.txt.gz") for w, y in files])
+        raise ValueError(
+            "NDBC historical DART listing: no '<WMO>t<YYYY>.txt.gz' link found"
+        )
+    return pd.DataFrame(
+        [
+            dict(wmo=w, year=int(y), url=f"{NDBC_HISTORICAL_URL}{w}t{y}.txt.gz")
+            for w, y in files
+        ]
+    )
 
 
 def parse_ndbc_station_page(html: str) -> dict:
@@ -129,7 +146,10 @@ def parse_ndbc_station_page(html: str) -> dict:
     m = re.search(r"Water depth:\s*([\d.]+)\s*m", text)
     if m:
         out["depth_m"] = float(m.group(1))
-    m = re.search(r"Owned and maintained by\s+(.+?)\s{2,}|Owned and maintained by\s+([^.]+?)\s+(?:STB|DART|[A-Z]{3,} -)", text)
+    m = re.search(
+        r"Owned and maintained by\s+(.+?)\s{2,}|Owned and maintained by\s+([^.]+?)\s+(?:STB|DART|[A-Z]{3,} -)",
+        text,
+    )
     if m:
         out["owner"] = (m.group(1) or m.group(2) or "").strip()
     m = re.search(r"Station (\d{5}) - ([^|]+?) (?:Owned|$)", text)
@@ -141,7 +161,9 @@ def parse_ndbc_station_page(html: str) -> dict:
 def ndbc_summary(files: pd.DataFrame) -> pd.DataFrame:
     """One row per WMO of the NDBC real-time archive: first and last year, number of yearly files."""
     g = files.groupby("wmo").year
-    return pd.DataFrame(dict(ndbc_first_year=g.min(), ndbc_last_year=g.max(), ndbc_files=g.size())).reset_index()
+    return pd.DataFrame(
+        dict(ndbc_first_year=g.min(), ndbc_last_year=g.max(), ndbc_files=g.size())
+    ).reset_index()
 
 
 # ------------------------------------------------------------------------------------------- inventory
@@ -163,7 +185,9 @@ def dart_basin(lat: float, lon: float) -> str:
     return "Pacific" if b == "Indian" else b
 
 
-def build_inventory(ncei_json: dict, ndbc_html: str, station_pages: dict | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
+def build_inventory(
+    ncei_json: dict, ndbc_html: str, station_pages: dict | None = None
+) -> tuple[pd.DataFrame, pd.DataFrame]:
     """(deployments, sites): NCEI deployments with NDBC coverage merged per site, and one row per WMO site.
 
     ``station_pages`` maps WMO -> NDBC station page HTML (optional): it gives the current water depth and, for sites
@@ -195,10 +219,14 @@ def build_inventory(ncei_json: dict, ndbc_html: str, station_pages: dict | None 
             sites.loc[i, "owner"] = info["owner"]
     ok = sites.latitude.notna() & sites.longitude.notna()
     sites["basin"] = ""
-    sites.loc[ok, "basin"] = [dart_basin(a, b) for a, b in zip(sites.latitude[ok], sites.longitude[ok])]
+    sites.loc[ok, "basin"] = [
+        dart_basin(a, b) for a, b in zip(sites.latitude[ok], sites.longitude[ok])
+    ]
     for c in ("deployments", "recovered_15s", "lo_res", "ndbc_files"):
         sites[c] = sites[c].fillna(0).astype(int)
-    dep = dep.merge(sites[["wmo", "water_depth_m", "depth_source", "basin"]], on="wmo", how="left")
+    dep = dep.merge(
+        sites[["wmo", "water_depth_m", "depth_source", "basin"]], on="wmo", how="left"
+    )
     urls = pd.DataFrame([product_urls(i) for i in dep.deployment_id])
     dep = pd.concat([dep, urls[["raw_csv", "raw_nc", "qc_csv"]]], axis=1)
     return dep, sites.sort_values("wmo").reset_index(drop=True)
@@ -218,10 +246,14 @@ def _cmd_inventory(a):
         ndbc = fetch(NDBC_HISTORICAL_URL).decode("utf-8", "replace")
     pages = {}
     if a.ndbc_pages and not a.offline_json:
-        wmos = sorted(set(parse_ncei_inventory(ncei).wmo) | set(parse_ndbc_historical(ndbc).wmo))
+        wmos = sorted(
+            set(parse_ncei_inventory(ncei).wmo) | set(parse_ndbc_historical(ndbc).wmo)
+        )
         for w in wmos:
             try:
-                pages[w] = fetch(f"{NDBC}/station_page.php?station={w}", timeout=60).decode("utf-8", "replace")
+                pages[w] = fetch(
+                    f"{NDBC}/station_page.php?station={w}", timeout=60
+                ).decode("utf-8", "replace")
             except RuntimeError as exc:
                 print(f"warning: {exc}", file=sys.stderr)
     dep, sites = build_inventory(ncei, ndbc, pages)
@@ -262,14 +294,20 @@ def _cmd_convert(a):
     from . import dart
 
     cfg = dart.settings(a.config)
-    inv = pd.read_csv(a.inventory, dtype={"wmo": str, "location": str}) if a.inventory else None
+    inv = (
+        pd.read_csv(a.inventory, dtype={"wmo": str, "location": str})
+        if a.inventory
+        else None
+    )
     status = 0
     for path in a.files:
         name = Path(path).name.split(".")[0].removesuffix("_qc")
         location = a.location
         if location is None:
             if inv is None:
-                raise SystemExit("give --inventory (for the deployment number) or --location")
+                raise SystemExit(
+                    "give --inventory (for the deployment number) or --location"
+                )
             row = inv[inv.deployment_id == name]
             if len(row) != 1:
                 raise SystemExit(f"{name}: not found once in the inventory")
@@ -289,13 +327,26 @@ def _cmd_convert(a):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(prog="compy-pressure-dart", description=__doc__.split("\n\n")[0])
+    ap = argparse.ArgumentParser(
+        prog="compy-pressure-dart", description=__doc__.split("\n\n")[0]
+    )
     sub = ap.add_subparsers(dest="cmd", required=True)
-    p = sub.add_parser("inventory", help="deployments, positions, dates, sampling, LO-RES, Indian Ocean files")
+    p = sub.add_parser(
+        "inventory",
+        help="deployments, positions, dates, sampling, LO-RES, Indian Ocean files",
+    )
     p.add_argument("--out", required=True)
-    p.add_argument("--ndbc-pages", action="store_true", help="also read the NDBC station page of every site (depth)")
-    p.add_argument("--offline-json", help="a saved NCEI dart_inventory.json (no network)")
-    p.add_argument("--offline-ndbc", help="a saved NDBC data/historical/dart/ listing (no network)")
+    p.add_argument(
+        "--ndbc-pages",
+        action="store_true",
+        help="also read the NDBC station page of every site (depth)",
+    )
+    p.add_argument(
+        "--offline-json", help="a saved NCEI dart_inventory.json (no network)"
+    )
+    p.add_argument(
+        "--offline-ndbc", help="a saved NDBC data/historical/dart/ listing (no network)"
+    )
     p.add_argument("--dry-run", action="store_true")
     p.set_defaults(func=_cmd_inventory)
     p = sub.add_parser("download", help="NCEI files of deployments")
@@ -306,15 +357,26 @@ def main(argv=None):
     p.add_argument("--overwrite", action="store_true")
     p.add_argument("--dry-run", action="store_true")
     p.set_defaults(func=_cmd_download)
-    p = sub.add_parser("convert", help="NCEI BPR CSV -> miniSEED + StationXML (+ JSON report)")
+    p = sub.add_parser(
+        "convert", help="NCEI BPR CSV -> miniSEED + StationXML (+ JSON report)"
+    )
     p.add_argument("files", nargs="+")
     p.add_argument("--out", required=True)
-    p.add_argument("--inventory", help="CSV of 'inventory' (gives the location code = deployment number)")
+    p.add_argument(
+        "--inventory",
+        help="CSV of 'inventory' (gives the location code = deployment number)",
+    )
     p.add_argument("--location", help="override the location code")
     p.add_argument("--depth-m", type=float, help="override the water depth")
-    p.add_argument("--no-netcdf", action="store_true", help="do not read the .nc next to the CSV")
+    p.add_argument(
+        "--no-netcdf", action="store_true", help="do not read the .nc next to the CSV"
+    )
     p.add_argument("--config", help="JSON overriding compy_pressure.dart.DEFAULTS")
-    p.add_argument("--allow-low-rate", action="store_true", help="convert LO-RES records too (never for the database)")
+    p.add_argument(
+        "--allow-low-rate",
+        action="store_true",
+        help="convert LO-RES records too (never for the database)",
+    )
     p.add_argument("--dry-run", action="store_true")
     p.set_defaults(func=_cmd_convert)
     a = ap.parse_args(argv)

@@ -69,32 +69,93 @@ def figure_round_trip(periods_s, surface_psd_m2_hz, depths_m, floor_db, settings
     gs = fig.add_gridspec(3, 2, height_ratios=[1.25, 1, 1], hspace=0.38, wspace=0.18)
     ax = fig.add_subplot(gs[0, :])
     rg2 = (ph["water_density_kg_m3"] * ph["gravity_m_s2"]) ** 2
-    ax.plot(p, dl.psd_to_db(rg2 * eta), color="k", lw=2.2, label=r"surface, $(\rho g)^2 S_\eta$")
+    ax.plot(
+        p,
+        dl.psd_to_db(rg2 * eta),
+        color="k",
+        lw=2.2,
+        label=r"surface, $(\rho g)^2 S_\eta$",
+    )
     for d, c in zip(depths, colours):
-        wave = dl.surface_to_seafloor(p, eta, d, density=ph["water_density_kg_m3"], gravity=ph["gravity_m_s2"])
-        ax.plot(p, dl.psd_to_db(wave + dl.db_to_psd(floor)), color=c, lw=1.8, label=f"seafloor, {d:g} m (waves + floor)")
-    ax.plot(p, floor, color="0.3", lw=1.4, ls="--", label="instrument / microseism floor (synthetic)")
+        wave = dl.surface_to_seafloor(
+            p, eta, d, density=ph["water_density_kg_m3"], gravity=ph["gravity_m_s2"]
+        )
+        ax.plot(
+            p,
+            dl.psd_to_db(wave + dl.db_to_psd(floor)),
+            color=c,
+            lw=1.8,
+            label=f"seafloor, {d:g} m (waves + floor)",
+        )
+    ax.plot(
+        p,
+        floor,
+        color="0.3",
+        lw=1.4,
+        ls="--",
+        label="instrument / microseism floor (synthetic)",
+    )
     _band_shading(ax, settings)
     figures.period_axis(ax, p.min(), p.max())
     ax.set_ylim(np.nanmax(floor) - 120, dl.psd_to_db(rg2 * eta).max() + 10)
     ax.set_ylabel(PRESSURE_LABEL)
-    ax.set_title(f"(a) {title}: surface spectrum and the same waves at the seafloor", loc="left", fontsize=11)
+    ax.set_title(
+        f"(a) {title}: surface spectrum and the same waves at the seafloor",
+        loc="left",
+        fontsize=11,
+    )
     ax.legend(loc="lower left", fontsize=8, ncol=2)
     errors = []
     for k, (d, c) in enumerate(zip(depths, colours)):
         ax = fig.add_subplot(gs[1 + k // 2, k % 2])
-        wave = dl.surface_to_seafloor(p, eta, d, density=ph["water_density_kg_m3"], gravity=ph["gravity_m_s2"])
+        wave = dl.surface_to_seafloor(
+            p, eta, d, density=ph["water_density_kg_m3"], gravity=ph["gravity_m_s2"]
+        )
         level = dl.psd_to_db(wave + dl.db_to_psd(floor))
         swell_on = d <= swell_depth_max_m
-        est = dl.site_surface_estimate(p, level, floor, d, swell_detected=swell_on, settings=settings)
+        est = dl.site_surface_estimate(
+            p, level, floor, d, swell_detected=swell_on, settings=settings
+        )
         m = est.mask
         ax.plot(p, dl.psd_to_db(eta), color="k", lw=1.6, label="true surface")
-        ax.plot(p, dl.psd_to_db(est.elevation_psd_m2_hz), color=c, lw=3.0, alpha=0.85, label="recovered (valid band)")
-        _masked_spans(ax, p, m.in_band & ~m.cosh, facecolor="none", hatch="///", edgecolor="0.55", lw=0)
-        _masked_spans(ax, p, m.in_band & m.cosh & ~(m.snr & m.finite), color="0.6", alpha=0.35, lw=0)
-        _masked_spans(ax, p, m.in_band & ~m.instrument, color="#1f5fa8", alpha=0.25, lw=0)
+        ax.plot(
+            p,
+            dl.psd_to_db(est.elevation_psd_m2_hz),
+            color=c,
+            lw=3.0,
+            alpha=0.85,
+            label="recovered (valid band)",
+        )
+        _masked_spans(
+            ax,
+            p,
+            m.in_band & ~m.cosh,
+            facecolor="none",
+            hatch="///",
+            edgecolor="0.55",
+            lw=0,
+        )
+        _masked_spans(
+            ax,
+            p,
+            m.in_band & m.cosh & ~(m.snr & m.finite),
+            color="0.6",
+            alpha=0.35,
+            lw=0,
+        )
+        _masked_spans(
+            ax, p, m.in_band & ~m.instrument, color="#1f5fa8", alpha=0.25, lw=0
+        )
         ok = est.valid
-        err = np.nanmax(np.abs(dl.psd_to_db(est.elevation_psd_m2_hz[ok]) - dl.psd_to_db(eta[ok]))) if ok.any() else np.nan
+        err = (
+            np.nanmax(
+                np.abs(
+                    dl.psd_to_db(est.elevation_psd_m2_hz[ok]) - dl.psd_to_db(eta[ok])
+                )
+            )
+            if ok.any()
+            else np.nan
+        )
         errors.append(err)
         figures.period_axis(ax, p.min(), p.max(), label=k >= 2)
         ax.set_ylim(dl.psd_to_db(eta).max() - 70, dl.psd_to_db(eta).max() + 8)
@@ -106,7 +167,10 @@ def figure_round_trip(periods_s, surface_psd_m2_hz, depths_m, floor_db, settings
             from matplotlib.patches import Patch
 
             handles, labels = ax.get_legend_handles_labels()
-            handles += [Patch(facecolor="none", hatch="///", edgecolor="0.55"), Patch(color="0.6", alpha=0.35)]
+            handles += [
+                Patch(facecolor="none", hatch="///", edgecolor="0.55"),
+                Patch(color="0.6", alpha=0.35),
+            ]
             labels += ["masked: cosh(kh) > cap", "masked: SNR < threshold"]
             ax.legend(handles, labels, loc="lower left", fontsize=7.5)
     v = settings["validity"]
@@ -137,7 +201,9 @@ def figure_depth_limits(periods_s, stats_all, floor_db, depths_m, settings, *, p
     figures.period_axis(ax, p.min(), p.max())
     ax.set_ylabel(ELEVATION_LABEL)
     n = f" ({n_sites} sites)" if n_sites else ""
-    ax.set_title(f"(a) {title}{n}:\nsurface elevation, valid bins only", loc="left", fontsize=10)
+    ax.set_title(
+        f"(a) {title}{n}:\nsurface elevation, valid bins only", loc="left", fontsize=10
+    )
     ax.legend(loc="upper left", fontsize=8)
     ax2 = ax.twinx()
     ax2.plot(p, stats_all["n_sites"], color="0.4", lw=0.9, ls=":")
@@ -157,8 +223,17 @@ def figure_depth_limits(periods_s, stats_all, floor_db, depths_m, settings, *, p
         figures.period_axis(ax, p.min(), p.max())
         ax.set_ylabel(PRESSURE_LABEL)
         ax.set_title(f"{label}\n+ floor, rule '{rule}'", loc="left", fontsize=10)
-        ax.set_ylim(np.nanmin(floor_db) - 15, np.nanmax(res["limit_db"][np.isfinite(res["limit_db"])]) + 8)
-    axes[2].legend(loc="upper left", bbox_to_anchor=(1.02, 1.0), fontsize=8, ncol=1, borderaxespad=0.0)
+        ax.set_ylim(
+            np.nanmin(floor_db) - 15,
+            np.nanmax(res["limit_db"][np.isfinite(res["limit_db"])]) + 8,
+        )
+    axes[2].legend(
+        loc="upper left",
+        bbox_to_anchor=(1.02, 1.0),
+        fontsize=8,
+        ncol=1,
+        borderaxespad=0.0,
+    )
     fig.text(0.01, -0.02, "SYNTHETIC DATA AND PLACEHOLDER STATIC LIMITS: not the BRUIT-FM results. Limit = "
              f"{rule}(surface percentile propagated down by linear free-wave theory, floor); where no site gives a "
              "valid surface value (outside the IG and swell bands, or masked) the limit is the floor alone.", fontsize=8.5, color="0.25")  # fmt: skip

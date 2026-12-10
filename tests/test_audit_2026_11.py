@@ -228,7 +228,8 @@ def test_every_pressure_command_goes_through_the_wrapper():
     scripts = re.findall(
         r'^(compy-pressure[\w-]*) = "([\w.]+):(\w+)"', text, flags=re.M
     )
-    assert len(scripts) == 9
+    # 9 + compy-pressure-dart and compy-pressure-depth-limits (Dec 2026)
+    assert len(scripts) == 11
     from compy_pressure import _commands
 
     for name, module, function in scripts:
