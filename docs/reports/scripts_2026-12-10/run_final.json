@@ -1,0 +1,18 @@
+{
+  "_comment": "Final real run of 10 Dec 2026, 418 rule-V gauges. Decisions of M.-A. Aminian (10 Dec): notch-held floor, five outliers left out of the statistics, depth-matched statistics. Taper of the IG end: a quarter decade (default).",
+  "inputs": {
+    "gauges_csv": "/Users/mohammad-amin/Desktop/ComPy/runs/depth_limits_DART_2026-12-10/inputs/gauges.csv",
+    "spectra_npz": "/Users/mohammad-amin/Desktop/ComPy/runs/depth_limits_DART_2026-12-10/inputs/spectra.npz",
+    "floors_csv": "/Users/mohammad-amin/Desktop/ComPy/runs/depth_limits_DART_2026-12-10/inputs/floors_notch.csv",
+    "static_limits_csv": "/Users/mohammad-amin/Desktop/ComPy/runs/depth_limits_DART_2026-12-10/inputs/static_limits.csv"
+  },
+  "output_dir": "/Users/mohammad-amin/Desktop/ComPy/runs/depth_limits_DART_2026-12-10/outputs/run_final",
+  "statistics": {"exclude_gauges": {
+    "2D.OBS01..BDH": "surface IG 40 dB below the median of all gauges (unit or gain, factor ~100 in amplitude)",
+    "2D.OBS02.00.BDH": "surface IG 41 dB below the median of all gauges (unit or gain, factor ~100 in amplitude)",
+    "2D.OBS05.00.BDH": "surface IG 36 dB below the median of all gauges (unit or gain, factor ~100 in amplitude)",
+    "8J.UP16..CDH": "surface IG 30 dB below the median and below its 25 deeper 8J neighbours",
+    "XE.CC02..BDH": "surface IG 21 dB above the median; pressure gauge dead after 20 Sep 2018"}},
+  "limits": {"rule": "max", "target_depths_m": [50, 100, 200, 500, 1000, 2000, 4000], "surface_percentiles": [5, 50, 95],
+             "statistics": "depth_matched", "taper_decades": 0.25, "taper_below_floor_db": 20.0}
+}

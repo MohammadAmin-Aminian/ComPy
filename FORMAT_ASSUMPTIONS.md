@@ -175,4 +175,4 @@ values (0.0 dbar on 1000 samples each), depth from the netCDF.
 | 46404 of 2010-2012: 54 traces (gaps 1.25 %) | as designed (gaps split traces) |
 | **resolution step differs by generation**: 10 Pa (41424 of 2012, 46404 of 2010), 5 Pa (44402 of 2024), **2 Pa (46414 of 2018-22, 52406 of 2023-24)** | white floor q^2 dt / 6: 24, 18 and 10 dB re 1 Pa^2/Hz. The 14 Pa of 21413 (§7) is not the rule: the floor must be measured per deployment (A11) |
 
-Spectra and the alias check: see TOMORROW.md §7 (Step B) and `docs/reports/depth_limits_DART_2026-12-10.md`.
+Spectra and the alias check: TOMORROW.md §7 (Step B), `docs/reports/depth_limits_DART_2026-12-10.md` and `docs/reports/scripts_2026-12-10/b04_dart_spectra.py`.

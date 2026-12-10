@@ -415,3 +415,18 @@ valid (APG 62, DPG 142, hydrophone 55). Both runs kept (`outputs/run_notch`, `ou
 - B.4 prepared, NOT run: `docs/dart/batch_all_recovered.sh WORK [--dry-run]` (375 deployments; dry run lists 375).
   Estimate: <= 602 record-years, raw ~12 GB (csv.gz + nc; 6.5 GB csv only), converted ~1.6 GB, download 2-4 h,
   conversion ~25 min, spectra ~10 min; 2.9 TB free.
+
+### Step C, done
+- Report: `docs/reports/depth_limits_DART_2026-12-10.pdf` (3 pages, built from the `.tex` next to it with pdflatex; no
+  warning) and `.md` (same text). Figures 1-5 in `docs/figures/real/`. Draft reply to W. Crawford (French, 11 lines):
+  `docs/reports/reply_wayne_draft.md`. **Nothing sent.**
+- Run scripts copied as a record to `docs/reports/scripts_2026-12-10/` (they read local data).
+
+### Still open after 10 Dec
+1. Percentiles across gauges (now) vs across windows (static limits): the dynamic limits are narrower; a window-based
+   version (every window up to the surface, station-balanced histogram) is the like-for-like method. Not done.
+2. Short band edges (8 s shelf, ~30 s deep targets) are still hard steps; only the 300 s end is tapered.
+3. Why 2D.OBS01/02/05 are ~40 dB low (unit/gain, factor ~100) and 8J.UP16 30 dB low: check the StationXML/gains in the atlas.
+4. YR (2-day records) 13-21 dB low and 5F (Arctic) 15 dB low: kept, flagged; decide.
+5. DART 5-11 dB above the "15-s average + step" model at 30-50 s: unexplained; DART used only beyond 80 s.
+6. Batch of 375 DART deployments prepared, not run; whole test suite not rerun today (new tests + ruff only).
