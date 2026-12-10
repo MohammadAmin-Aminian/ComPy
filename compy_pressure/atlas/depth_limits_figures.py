@@ -182,11 +182,12 @@ def figure_round_trip(periods_s, surface_psd_m2_hz, depths_m, floor_db, settings
 
 
 def figure_depth_limits(periods_s, stats_all, floor_db, depths_m, settings, *, placeholders=None, rule=None,
-                        n_sites=None, title="Synthetic wave climate"):  # fmt: skip
+                        n_sites=None, n_total=None, title="Synthetic wave climate"):  # fmt: skip
     """Figure 2: surface percentiles and depth-dependent limits (low = 5 %, high = 95 %) over static limits.
 
     ``stats_all`` is the ``all`` stratum of :func:`depth_limits.surface_statistics` (one row per period);
-    ``placeholders`` maps a label to a curve (dB re 1 Pa^2/Hz) drawn grey and labelled as given.
+    ``placeholders`` maps a label to a curve (dB re 1 Pa^2/Hz) drawn grey and labelled as given. ``n_sites`` is the
+    number of gauges with a valid surface estimate and ``n_total`` the number of gauges read (both in the title).
     """
     p = np.asarray(periods_s, float)
     rule = rule or settings["limits"]["rule"]
@@ -200,7 +201,11 @@ def figure_depth_limits(periods_s, stats_all, floor_db, depths_m, settings, *, p
     _band_shading(ax, settings)
     figures.period_axis(ax, p.min(), p.max())
     ax.set_ylabel(ELEVATION_LABEL)
-    n = f" ({n_sites} sites)" if n_sites else ""
+    n = ""
+    if n_sites is not None and n_total is not None:
+        n = f" ({n_sites} of {n_total} gauges valid)"
+    elif n_sites is not None:
+        n = f" ({n_sites} gauges valid)"
     ax.set_title(
         f"(a) {title}{n}:\nsurface elevation, valid bins only", loc="left", fontsize=10
     )

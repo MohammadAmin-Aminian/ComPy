@@ -92,7 +92,10 @@ def test_round_trip_through_site_estimate_with_floor_subtraction():
     assert np.all(np.isnan(est.elevation_psd_m2_hz[~ok]))
 
 
-def test_without_floor_subtraction_bias_is_below_041_db():
+def test_without_floor_subtraction_bias_is_bounded_by_the_snr_threshold():
+    # the mask compares (waves + floor) with the floor, so the bound is -10 log10(1 - 10**(-snr/10)) = 0.46 dB
+    bound = -10 * np.log10(1 - 10 ** (-dl.DEFAULTS["validity"]["snr_db"] / 10))
+    assert bound == pytest.approx(0.4576, abs=1e-4)
     depth = 100.0
     eta = synthetic_surface_psd(PERIODS)
     wave = dl.surface_to_seafloor(PERIODS, eta, depth, density=RHO, gravity=G)
@@ -101,7 +104,16 @@ def test_without_floor_subtraction_bias_is_below_041_db():
                                    swell_detected=True)  # fmt: skip
     ok = est.valid
     bias = dl.psd_to_db(est.elevation_psd_m2_hz[ok]) - dl.psd_to_db(eta[ok])
-    assert np.all(bias >= -1e-9) and np.all(bias <= 10 * np.log10(1.1) + 1e-9)
+    assert np.all(bias >= -1e-9) and np.all(bias <= bound + 1e-9)
+    # the bound is reached where the measured level is exactly snr_db above the floor
+    t = np.array([100.0])
+    w = dl.surface_to_seafloor(t, np.array([1.0]), depth, density=RHO, gravity=G)
+    f = w / 9.0 * (1 - 1e-9)  # waves + floor = 10 x floor: just valid
+    est = dl.site_surface_estimate(
+        t, dl.psd_to_db(w + f), dl.psd_to_db(f), depth, swell_detected=False
+    )
+    assert est.valid[0]
+    assert dl.psd_to_db(est.elevation_psd_m2_hz)[0] == pytest.approx(bound, abs=1e-6)
 
 
 # ------------------------------------------------------------------------------------------- masks
@@ -206,6 +218,33 @@ def test_statistics_min_sites_and_short_records():
         settings=dl.load_settings(statistics={"min_sites": 5}),
     )
     assert stats.p50_db.isna().all() and stats.short_only.all()
+
+
+def test_statistics_ignore_zero_psd():
+    t = _site_table(n=5)
+    s = np.ones((5, 1))
+    s[0, 0] = 0.0  # -inf dB: not a value
+    stats = dl.surface_statistics(np.array([1.0]), s, t, strata=["all"])
+    assert stats.n_sites.iloc[0] == 4 and stats.p5_db.iloc[0] == pytest.approx(0.0)
+
+
+def test_depth_class_stratum():
+    t = dl.add_strata(pd.DataFrame(dict(lat=[45.0] * 4, lon=[-125.0] * 4, type=["DPG"] * 4,
+                                        depth_m=[80.0, 499.0, 500.0, 4200.0], record_days=[30.0] * 4)))  # fmt: skip
+    assert list(t.depth_class) == [
+        "<500 m (shallow)",
+        "<500 m (shallow)",
+        "500-1000 m",
+        ">1000 m (deep)",
+    ]
+    assert "depth_class" in dl.DEFAULTS["statistics"]["strata"]
+    stats = dl.surface_statistics(np.array([100.0]), np.ones((4, 1)), t, strata=["depth_class"],
+                                  settings=dl.load_settings(statistics={"min_sites": 1}))  # fmt: skip
+    assert dict(zip(stats.value, stats.n_sites)) == {
+        "<500 m (shallow)": 2,
+        "500-1000 m": 1,
+        ">1000 m (deep)": 1,
+    }
 
 
 def test_strata_columns():

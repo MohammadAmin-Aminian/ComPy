@@ -167,8 +167,8 @@ def run(cfg, out_dir, dry_run: bool = False, make_figures: bool = True) -> dict:
             }
         for typ, floor in sorted(data["floors"].items()):
             fig = dfig.figure_depth_limits(p, all_rows, floor, cfg["limits"]["target_depths_m"], cfg,
-                                           placeholders=placeholders, n_sites=int(np.isfinite(eta).any(axis=1).sum()),
-                                           title=f"Surface climate, floor of {typ}")  # fmt: skip
+                                           placeholders=placeholders, n_sites=int(valid.any(axis=1).sum()),
+                                           n_total=len(g), title=f"Surface climate, floor of {typ}")  # fmt: skip
             figures.save(fig, fdir / f"depth_limits_{typ}.png")
     print(
         f"{len(g)} gauges, {int(valid.any(axis=1).sum())} with a valid surface estimate; written {out}"
@@ -294,8 +294,8 @@ def synthetic(out_dir, figures_dir=None, settings=None) -> dict:
         c: data["static"][c].to_numpy(float) for c in data["static"] if c != "period_s"
     }
     fig = dfig.figure_depth_limits(data["periods"], all_rows, data["floors"]["DPG"], cfg["limits"]["target_depths_m"],
-                                   cfg, placeholders=placeholders, n_sites=len(data["gauges"]),
-                                   title="Synthetic wave climate, DPG floor")  # fmt: skip
+                                   cfg, placeholders=placeholders, n_sites=int((res["summary"].n_valid > 0).sum()),
+                                   n_total=len(data["gauges"]), title="Synthetic wave climate, DPG floor")  # fmt: skip
     figures.save(fig, fdir / "fig2_synthetic_depth_limits.png")
     print(
         f"round-trip max |error| in the valid band per depth (dB): {[round(e, 3) for e in errors]}"

@@ -39,6 +39,13 @@ Caveats (repeated in METHODS.md)
 * Flat bottom, no current, no dissipation between surface and seafloor; uniform density.
 * The floor (instrument + microseism) is an input: one curve per sensor type (default) or the gauge's own low
   percentile; the result depends on that choice.
+* The surface statistics are censored: a bin enters only where the waves stand ``snr_db`` above the floor and
+  ``cosh(k h) <= max_cosh``, so quiet sites and deep sites at short periods drop out. The low percentiles are biased
+  high, and the population of sites changes with period (at 30 s only gauges shallower than about 1200 m pass the cap).
+* One surface climate for every depth is an assumption: infragravity waves are stronger over the shelf than over the
+  deep ocean (generation at the coast, trapping, shoaling), so the high percentiles come mostly from shallow gauges and
+  the low ones from deep gauges. The ``depth_class`` stratum is there to measure this before the pooled statistics are
+  propagated to all depths.
 """
 
 from __future__ import annotations
@@ -114,7 +121,17 @@ DEFAULTS: dict = {
             "40-55",
             ">55 (subpolar)",
         ],
-        "strata": ["all", "basin", "abs_latitude", "hemisphere_season", "sensor_type"],
+        # depth classes of the gauges (m): the static limits are for < 500 m and > 1000 m
+        "depth_bins_m": [0.0, 500.0, 1000.0, 12000.0],
+        "depth_labels": ["<500 m (shallow)", "500-1000 m", ">1000 m (deep)"],
+        "strata": [
+            "all",
+            "basin",
+            "abs_latitude",
+            "hemisphere_season",
+            "sensor_type",
+            "depth_class",
+        ],
     },
     "limits": {
         "rule": "max",  # "max" or "sum": OPEN QUESTION for W. Crawford
@@ -415,8 +432,8 @@ def site_surface_estimate(
 
     The measured pressure level (or the level minus the floor power, with ``validity.subtract_floor``) is converted
     to surface elevation with :func:`seafloor_to_surface`; bins outside :func:`validity_mask` are NaN.
-    With ``snr_db = 10`` and no floor subtraction the surface level is biased high by at most
-    ``10 log10(1 + 10**-1) = 0.41 dB``.
+    The mask asks that the measured level (waves + floor) stands ``snr_db`` above the floor, so without floor
+    subtraction the surface level is biased high by at most ``-10 log10(1 - 10**(-snr_db / 10))``: 0.46 dB at 10 dB.
     """
     cfg = settings or DEFAULTS
     ph = cfg["physics"]
@@ -480,7 +497,8 @@ def floor_for_gauge(
 # ------------------------------------------------------------------------------------------- statistics
 def add_strata(table: pd.DataFrame, settings=None) -> pd.DataFrame:
     """Copy of a gauge table with the stratification columns ``all``, ``basin``, ``abs_latitude``, ``hemisphere``,
-    ``hemisphere_season`` (when a ``season`` column is given; else ``all seasons``) and ``sensor_type``.
+    ``hemisphere_season`` (when a ``season`` column is given; else ``all seasons``), ``sensor_type`` and
+    ``depth_class`` (when a ``depth_m`` column is given).
 
     Needs ``lat`` and ``lon`` (degrees); ``basin`` is :func:`classify.basin` unless given; ``sensor_type`` is copied
     from ``type`` when missing. A row may be one gauge (whole record) or one gauge-season.
@@ -503,6 +521,10 @@ def add_strata(table: pd.DataFrame, settings=None) -> pd.DataFrame:
     t["hemisphere_season"] = t["hemisphere"] + " " + season
     if "sensor_type" not in t and "type" in t:
         t["sensor_type"] = t["type"]
+    if "depth_m" in t:
+        t["depth_class"] = classify.binned(
+            t["depth_m"], st["depth_bins_m"], st["depth_labels"]
+        )
     return t
 
 
@@ -542,6 +564,9 @@ def surface_statistics(
     days = table["record_days"].to_numpy(dtype=float)
     short = days < st["short_record_days"]
     levels = psd_to_db(s)
+    levels = np.where(
+        np.isfinite(levels), levels, np.nan
+    )  # a zero PSD (-inf dB) is not a value
     qs = list(st["percentiles"])
     rows = []
     for stratum in strata or st["strata"]:
