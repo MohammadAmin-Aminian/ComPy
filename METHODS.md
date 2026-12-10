@@ -1,8 +1,10 @@
 # Methods: depth-dependent pressure-noise limits from surface waves (BRUIT-FM)
 
 Code: `compy_pressure/atlas/depth_limits.py` (physics, masks, statistics, limits), `depth_limits_cli.py`
-(`compy-pressure-depth-limits`), `depth_limits_figures.py`. Tests: `tests/test_depth_limits.py`. Status (9 Dec 2026):
-**tested on synthetic data only**; no number in this document comes from the BRUIT-FM gauges.
+(`compy-pressure-depth-limits`), `depth_limits_figures.py`, and for real data `depth_limits_inputs.py`,
+`depth_limits_checks.py`; DART: `compy_pressure/dart_noise.py`. Tests: `tests/test_depth_limits.py`,
+`tests/test_depth_limits_real.py`, `tests/test_dart_noise.py`. Status (10 Dec 2026): sections 1-7 were written and
+tested on synthetic data; section 8 is the first run on the BRUIT-FM gauges, with the choices it needed.
 
 ## 1. Question
 
@@ -120,6 +122,46 @@ inside the valid band, and masked bins are exactly those over the cosh cap; roun
 floor subtraction; bias ≤ 0.46 dB without, reached exactly at the SNR threshold; masks for low SNR, cosh explosion, swell not detected, hydrophone roll-off;
 precedence of channel limits; statistics counts, record days, short records and min sites; strata, depth classes, zero PSD ignored; the two combination
 rules; limits never below the floor and decreasing with depth; the runner on synthetic inputs (dry run writes nothing).
+
+## 8. Real data: inputs, choices and checks (run of 10 Dec 2026)
+
+**Inputs** (`compy-pressure-depth-limits inputs`). From the tables of a rule-V atlas build and the native-rate window
+spectra: per gauge the median, 5 % and 95 % of its kept 3-h window levels inside its band (same screens, gain and
+per-window band as the atlas models); the static limits as station-balanced models (one normalised histogram per gauge
+and period, each gauge counted once, a curve only where at least 8 gauges contribute) for < 500 m and > 1000 m, and the
+deck's 350 m split for comparison; per sensor type the 5 % and 50 % models of the gauges deeper than 1000 m.
+
+**Floor.** At 100-300 s IG waves reach every depth, so the deep 5 % curve is made of waves there; as the floor of the
+10 dB SNR test it rejected real waves (198 gauges instead of 259 with a valid surface estimate, most gauges deeper than
+3000 m lost). The floor used is the deep 5 % curve held at its running minimum from the secondary-microseism peak
+(2-10 s) onwards (`notch_held`): the bottom of the noise notch, carried to long periods.
+
+**Statistics.** Depth-matched (`limits.statistics = "depth_matched"`): targets shallower than 750 m use the statistics of
+the gauges < 500 m, deeper targets those of the gauges > 1000 m (`limits.depth_matched_classes`); the shelf IG level is
+9-12 dB above the deep one at 100-200 s, so pooled statistics would mix two populations. Five gauges whose surface IG
+level is 21-41 dB from the pooled median (unit or gain errors, a dead gauge) are left out of the statistics with a
+reason each (`statistics.exclude_gauges`); they keep their own surface estimate.
+
+**Taper.** The validated band ends at 300 s; a hard edge made the limits drop by up to 40 dB in one bin. The surface
+term now falls to 20 dB below the floor over a quarter decade (raised cosine in dB against log period,
+`limits.taper_decades`; 0 keeps the hard edge).
+
+**Checks** (`compy-pressure-depth-limits checks`): the response correction in every bin used (APG 0 dB, hydrophones
+<= 10 dB; 7D SIO DPGs up to 21 dB, but their surface level agrees with the 7D APGs within 0.4-1.7 dB); the outlier
+screen (gauges > 12 dB from the pooled median in the IG band); the coverage of each statistics bin (Atlantic IG only from
+hydrophones); Hs of the percentile curves (median IG 30-300 s: 2.2 cm shelf, 1.6 cm deep; swell 1.1 m); the limits next
+to the static limits.
+
+**DART** (`compy-pressure-dart validate`, `spectra`, `alias`). 3-h windows, Welch with 1-h Hann segments, on the atlas
+grid. The recorder floor is the median level at 30.5-45 s; a record is usable from the shortest period at which its
+median stays 10 dB above that floor up to 300 s. The alias check builds, from a 125 Hz APG near a DART, the record a DART
+would make under two readings of the sampling (15-s means or 15-s point samples, each rounded to the recorder step) and
+compares both with the real DART: the DART matches the 15-s means; aliasing of the microseism adds 4-21 dB at 30-50 s and
+less than 0.6 dB from 79 s, where the DART agrees with the anti-aliased APG within 2 dB.
+
+Reproduce: `compy-pressure-depth-limits inputs --atlas-tables <atlas>/tables --native <native> --groups
+<deck>/tables/cluster3_labels.csv --out inputs/`, then `run --config run.json` (the settings of the run, with the
+decisions above), then `checks <out> --inputs inputs/ --native <native> --figures-dir figures/`.
 
 ## References
 

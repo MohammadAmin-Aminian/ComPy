@@ -1,5 +1,9 @@
 # Scripts of the real-data run of 10 Dec 2026 (record; they read local data that is not in the repository)
 
+Superseded by the package commands of the same day: `compy-pressure-depth-limits inputs` / `checks` replace `s01`-`s05`,
+`compy-pressure-dart validate` / `spectra` / `alias` replace `b03`-`b05` (`compy_pressure.dart_noise`). The commands
+reproduce these scripts' outputs exactly (METHODS.md section 8). Kept as a record of what was run first.
+
 Run folder on the Mac: `~/Desktop/ComPy/runs/depth_limits_DART_2026-12-10/`. Order:
 
 | script | env | what |

@@ -346,7 +346,55 @@ def main(argv=None):
     s.add_argument("--out", required=True)
     s.add_argument("--figures-dir")
     s.add_argument("--config", help="settings overriding the defaults")
+    i = sub.add_parser(
+        "inputs",
+        help="gauges, spectra, floors and static limits from a rule-V atlas and native files",
+    )
+    i.add_argument(
+        "--atlas-tables",
+        required=True,
+        help="atlas tables folder (population.csv, settings.json, screen_days.csv)",
+    )
+    i.add_argument(
+        "--native", required=True, help="folder of native spectra, <NET>/<seed>.npz"
+    )
+    i.add_argument(
+        "--groups", help="CSV of spectrum groups (seed_id, group) to add to gauges.csv"
+    )
+    i.add_argument("--out", required=True)
+    i.add_argument(
+        "--min-gauges",
+        type=int,
+        default=8,
+        help="gauges per period for a station-balanced curve",
+    )
+    i.add_argument(
+        "--check-npz",
+        help="density_rule_V.npz of the deck, to check the all-gauge model against",
+    )
+    c = sub.add_parser(
+        "checks",
+        help="roll-off, outliers, coverage, Hs and limits against the static limits of a run",
+    )
+    c.add_argument("run_dir", help="output folder of 'run'")
+    c.add_argument("--inputs", required=True, help="folder written by 'inputs'")
+    c.add_argument("--native", help="folder of native spectra (for the roll-off table)")
+    c.add_argument("--figures-dir", help="write the report figures here")
     a = ap.parse_args(argv)
+    if a.cmd == "inputs":
+        from .depth_limits_inputs import build_inputs
+
+        build_inputs(a.atlas_tables, a.native, a.out, groups_csv=a.groups, min_gauges=a.min_gauges,
+                     check_npz=a.check_npz, progress=True)  # fmt: skip
+        return 0
+    if a.cmd == "checks":
+        from .depth_limits_checks import write_checks
+
+        tables = write_checks(
+            a.run_dir, a.inputs, native_dir=a.native, figures_dir=a.figures_dir
+        )
+        print(f"checks written to {a.run_dir}/checks: {', '.join(tables)}")
+        return 0
     cfg = dl.load_settings(a.config) if a.config else dl.load_settings()
     if a.cmd == "run":
         out = a.out or cfg.get("output_dir")

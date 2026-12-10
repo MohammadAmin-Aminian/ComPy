@@ -19,6 +19,12 @@ Commands::
     compy-pressure-dart inventory --out dart_inventory.csv [--ndbc-pages] [--offline-json f.json --offline-ndbc f.html]
     compy-pressure-dart download 21413_20230712to20240626 --out raw/ [--products raw_csv raw_nc] [--dry-run]
     compy-pressure-dart convert raw/21413_20230712to20240626.csv.gz --inventory dart_inventory.csv --out db/ [--dry-run]
+    compy-pressure-dart validate db/ --raw raw/ --out validation.json
+    compy-pressure-dart spectra db/ --out spectra/
+    compy-pressure-dart alias --sds SDS/ --inventory XO.xml --apg XO.LA23.00.HDH --dart-spectra spectra/ \\
+        --dart DA.46414.01.UDH --step-pa 2 --month "quiet 2018-07=2018-07-01:31" --out spectra/
+
+The last three are in :mod:`compy_pressure.dart_noise`.
 """
 
 from __future__ import annotations
@@ -334,6 +340,93 @@ def _cmd_convert(a):
     return status
 
 
+def _cmd_validate(a):
+    from .dart_noise import validate_converted
+
+    rows = validate_converted(a.converted, a.raw)
+    Path(a.out).write_text(json.dumps(rows, indent=1, default=str))
+    for r in rows:
+        print(f"{r['seed_id']}: schema {'valid' if r['schema_valid'] else 'INVALID'}, {r['traces']} trace(s), "
+              f"{r['npts']} samples, |remove_sensitivity - CSV| <= {r['max_diff_dbar_vs_csv']:g} dbar over {r['compared']}")  # fmt: skip
+    return 0 if all(r["schema_valid"] for r in rows) else 1
+
+
+def _cmd_spectra(a):
+    from .dart_noise import spectra_of_converted
+
+    summary = spectra_of_converted(a.converted, a.out)
+    print(summary.to_string(index=False))
+    return 0
+
+
+def _cmd_alias(a):
+    from obspy import UTCDateTime, read_inventory
+
+    from . import dart_noise as dn
+
+    net, sta, loc, cha = a.apg.split(".")
+    inv = read_inventory(a.inventory).select(network=net, station=sta, channel=cha)
+    months = {}
+    for spec in a.month:
+        label, rest = spec.split("=")
+        day0, ndays = rest.split(":")
+        t0 = UTCDateTime(day0)
+        files = []
+        for d in range(int(ndays)):
+            t = t0 + d * 86400
+            fn = (
+                Path(a.sds)
+                / f"{t.year}/{net}/{sta}/{cha}.D/{a.apg}.D.{t.year}.{t.julday:03d}"
+            )
+            fn = fn if fn.exists() else fn.with_name(fn.name + ".mseed")
+            if fn.exists():
+                files.append(fn)
+        months[label] = (t0, files)
+    z = np.load(Path(a.dart_spectra) / f"{a.dart}_spectra.npz")
+    table, curves = dn.alias_check(
+        months, inv, a.step_pa, z["window_start_s"], z["windows_psd"]
+    )
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    stem = f"alias_check_{a.dart.split('.')[1]}_{sta}"
+    table.to_csv(out / f"{stem}.csv", index=False)
+    np.savez_compressed(out / f"{stem}_curves.npz", periods_s=dn.atlas_grid(),
+                        **{f"{lab}|{k}": v for lab, d in curves.items() for k, v in d.items()})  # fmt: skip
+    print(table.to_string(index=False))
+    print(f"shortest period clean in every month (alias < 0.6 dB, DART within 2 dB of the APG): "
+          f"{dn.shortest_clean_period(table):g} s")  # fmt: skip
+    return 0
+
+
+def _cmd_figures(a):
+    from .atlas import figures as afig
+    from . import dart_noise as dn
+
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    summary = pd.read_csv(Path(a.dart_spectra) / "dart_summary.csv")
+    z = np.load(a.alias_curves)
+    curves = {}
+    for key in z.files:
+        if "|" in key:
+            month, name = key.split("|")
+            curves.setdefault(month, {})[name] = z[key]
+    atlas_median = None
+    if a.atlas_spectra and a.apg:
+        sp = np.load(a.atlas_spectra)
+        atlas_median = sp["level_db"][list(sp["gauge"]).index(a.apg)]
+    labels = {k: v for k, v in (x.split("=", 1) for x in a.label)} if a.label else None
+    fig = dn.figure_dart_vs_apg(curves, summary, a.dart_spectra, usable_s=a.usable_s, atlas_median=atlas_median,
+                                labels=labels)  # fmt: skip
+    afig.save(fig, out / "fig4_dart_vs_apg.png", dpi=170)
+    if a.gauges and a.inventory:
+        wmo = {int(d.split("_")[0]) for d in summary.deployment}
+        fig = dn.figure_map(pd.read_csv(a.gauges), pd.read_csv(a.inventory), wmo)
+        afig.save(fig, out / "fig5_map_gauges_dart.png", dpi=170)
+    print(f"figures written to {out}")
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(
         prog="compy-pressure-dart", description=__doc__.split("\n\n")[0]
@@ -387,6 +480,74 @@ def main(argv=None):
     )
     p.add_argument("--dry-run", action="store_true")
     p.set_defaults(func=_cmd_convert)
+    p = sub.add_parser(
+        "validate",
+        help="StationXML schema, response and values of converted records against the CSV",
+    )
+    p.add_argument("converted", help="output folder of 'convert'")
+    p.add_argument(
+        "--raw", required=True, help="folder of the downloaded <deployment>.csv.gz"
+    )
+    p.add_argument("--out", required=True, help="JSON report")
+    p.set_defaults(func=_cmd_validate)
+    p = sub.add_parser(
+        "spectra",
+        help="noise spectra, recorder floor and usable band of converted records",
+    )
+    p.add_argument("converted", help="output folder of 'convert'")
+    p.add_argument("--out", required=True)
+    p.set_defaults(func=_cmd_spectra)
+    p = sub.add_parser(
+        "alias",
+        help="DART-like versions of a high-rate APG next to a DART record (aliasing, steps)",
+    )
+    p.add_argument("--sds", required=True, help="SDS archive of the APG")
+    p.add_argument("--inventory", required=True, help="StationXML of the APG")
+    p.add_argument("--apg", required=True, help="NET.STA.LOC.CHA of the APG")
+    p.add_argument("--dart-spectra", required=True, help="output folder of 'spectra'")
+    p.add_argument("--dart", required=True, help="seed id of the DART record")
+    p.add_argument(
+        "--step-pa",
+        type=float,
+        required=True,
+        help="recorder step of that DART record (Pa)",
+    )
+    p.add_argument(
+        "--month",
+        action="append",
+        required=True,
+        help="'label=YYYY-MM-DD:ndays', repeatable",
+    )
+    p.add_argument("--out", required=True)
+    p.set_defaults(func=_cmd_alias)
+    p = sub.add_parser(
+        "figures",
+        help="DART against the APG, and the map of atlas gauges and DART sites (cartopy)",
+    )
+    p.add_argument("--dart-spectra", required=True, help="output folder of 'spectra'")
+    p.add_argument(
+        "--alias-curves", required=True, help="*_curves.npz written by 'alias'"
+    )
+    p.add_argument(
+        "--usable-s",
+        type=float,
+        default=80.0,
+        help="shortest usable DART period to shade (s)",
+    )
+    p.add_argument(
+        "--atlas-spectra",
+        help="spectra.npz of 'compy-pressure-depth-limits inputs' (APG atlas median)",
+    )
+    p.add_argument("--apg", help="seed id of the APG in --atlas-spectra")
+    p.add_argument(
+        "--label",
+        action="append",
+        help="'version=legend text' (truth, boxcar_q, point_q, dart, atlas)",
+    )
+    p.add_argument("--gauges", help="gauges.csv of the inputs, for the map")
+    p.add_argument("--inventory", help="DART inventory CSV, for the map")
+    p.add_argument("--out", required=True)
+    p.set_defaults(func=_cmd_figures)
     a = ap.parse_args(argv)
     return a.func(a)
 
