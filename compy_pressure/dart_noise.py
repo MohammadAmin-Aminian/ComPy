@@ -98,6 +98,31 @@ def white_floor_db(step_pa, dt_s=DART_DT_S):
     return float(10 * np.log10(step_pa**2 * dt_s / 6))
 
 
+def pressure_quantum(pressure_pa, q_range_pa=(1.1, 16.0), dq_pa=0.005, min_score=0.3):
+    """Recorder quantum: the spacing ``q`` of the grid the values sit on, from ``|mean(exp(2 pi i p / q))|``.
+
+    The values of a record quantised at ``q`` (then written to the CSV at 0.0001 dbar = 1 Pa) line up in phase
+    for the true ``q`` and its sub-multiples, and average out for any other spacing. The largest ``q`` scoring at
+    least 0.8 of the best is returned with its score; ``quantum_pa`` is NaN (resolution finer than the 1-Pa CSV
+    precision, nothing to see) when the best score is below ``min_score``. Unlike the most frequent difference
+    (``dart.pressure_resolution``), this does not depend on how fast the signal moves between samples.
+    """
+    p = np.asarray(pressure_pa, dtype=float)
+    p = p[np.isfinite(p)]
+    k = np.round(p - np.round(np.median(p))).astype(
+        np.int64
+    )  # an x.5 median would make every k even
+    values, counts = np.unique(k, return_counts=True)
+    qs = np.arange(q_range_pa[0], q_range_pa[1] + dq_pa / 2, dq_pa)
+    score = np.empty(qs.size)
+    for i in range(0, qs.size, 256):  # blocks: bounded memory
+        e = np.exp(2j * np.pi * np.outer(1 / qs[i : i + 256], values))
+        score[i : i + 256] = np.abs(e @ counts) / counts.sum()
+    best = float(score.max())
+    q = float(qs[score >= 0.8 * best].max())
+    return dict(quantum_pa=q if best >= min_score else np.nan, score=round(best, 3))
+
+
 def floor_and_usable(
     periods, median_db, floor_band_s=FLOOR_BAND_S, snr_db=SNR_DB, up_to_s=USABLE_UP_TO_S
 ):
@@ -148,10 +173,17 @@ def spectra_of_converted(converted_dir, out_dir, grid=None) -> pd.DataFrame:
         st = read(str(converted_dir / f"{sid}__*.mseed"))
         inv = read_inventory(str(converted_dir / f"{sid.rsplit('.', 1)[0]}.xml"))
         starts, W = record_spectra(st, inv, grid)
+        step = rep["qc"]["resolution"]["step_pa"]
+        if len(W) == 0:  # no gap-free piece as long as one window: listed, no spectra
+            rows.append(dict(seed_id=sid, deployment=rep["meta"]["deployment_id"], depth_m=-inv[0][0][0].elevation,
+                             days=round(sum(tr.stats.npts for tr in st) * DART_DT_S / 86400, 1), windows=0,
+                             step_pa=step, step_white_floor_db=round(white_floor_db(step), 1), median_30_45s_db=np.nan,
+                             p5_30_45s_db=np.nan, median_100s_db=np.nan, median_300s_db=np.nan,
+                             shortest_usable_s=np.nan))  # fmt: skip
+            continue
         q5, q50, q95 = percentiles_db(W)
         floor, usable = floor_and_usable(grid, q50)
         band = (grid >= FLOOR_BAND_S[0]) & (grid <= FLOOR_BAND_S[1])
-        step = rep["qc"]["resolution"]["step_pa"]
         npts = sum(tr.stats.npts for tr in st)
         rows.append(dict(seed_id=sid, deployment=rep["meta"]["deployment_id"], depth_m=-inv[0][0][0].elevation,
                          days=round(npts * DART_DT_S / 86400, 1), windows=len(W), step_pa=step,

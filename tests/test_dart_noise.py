@@ -202,3 +202,38 @@ def test_cli_validate_and_spectra(converted, capsys):
         and z["window_start_s"].size == 3
     )
     assert "DA.21413.02.UDH" in capsys.readouterr().out
+
+
+def test_spectra_lists_a_record_without_any_window(converted):
+    """A record cut into pieces shorter than one window gets a summary row with 0 windows and no npz (was a crash)."""
+    from obspy import Stream, read
+
+    db = converted / "db"
+    (mseed,) = db.glob("DA.21413.02.UDH__*.mseed")
+    st = read(str(mseed))
+    pieces = Stream(
+        [
+            st[0].slice(
+                st[0].stats.starttime + k * 7200,
+                st[0].stats.starttime + k * 7200 + 3600,
+            )
+            for k in range(10)
+        ]
+    )
+    pieces.write(str(mseed), format="MSEED")
+    s = dn.spectra_of_converted(db, converted / "spectra")
+    assert s.windows.tolist() == [0] and np.isnan(s.median_30_45s_db[0])
+    assert not (converted / "spectra" / "DA.21413.02.UDH_spectra.npz").exists()
+
+
+def test_pressure_quantum_finds_the_grid_and_says_nan_without_one():
+    rng = np.random.default_rng(1)
+    t = np.arange(200_000) * 15.0
+    p = 6e7 + 15000 * np.sin(2 * np.pi * t / 44712) + rng.normal(0, 20, t.size)
+    on_grid = np.round(
+        np.round(p / 10.29) * 10.29
+    )  # recorder step, then the 1-Pa CSV rounding
+    r = dn.pressure_quantum(on_grid)
+    assert r["quantum_pa"] == pytest.approx(10.29, abs=0.01) and r["score"] > 0.9
+    fine = np.round(np.round(p / 0.37) * 0.37)  # finer than the CSV: no grid to see
+    assert np.isnan(dn.pressure_quantum(fine)["quantum_pa"])

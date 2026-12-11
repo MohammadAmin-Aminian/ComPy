@@ -483,3 +483,14 @@ def test_convert_ignores_a_repeated_hour_after_recovery(tmp_path):
     )
     with pytest.raises(dart.DartFormatError, match="duplicated times"):
         dart.convert(bad, tmp_path / "out2", location="01")
+
+
+def test_dart1_deployment_takes_the_wmo_station_given(tmp_path):
+    """DART I files are named by the buoy (d165_...): the station is the WMO number given (from the inventory)."""
+    assert dart.parse_deployment_id("d165_20000718to20010701")["wmo"] == "D165"
+    raw = write_raw(tmp_path / "d165_20000718to20010701.csv.gz", dep="D165_2000")
+    with pytest.raises(dart.DartFormatError, match="DART I"):
+        dart.convert(raw, tmp_path / "db", location="2", depth_m=4936)
+    r = dart.convert(raw, tmp_path / "db", location="2", depth_m=4936, wmo="46402")
+    assert r.seed_id == "DA.46402.02.UDH"
+    assert r.meta["deployment_id"] == "d165_20000718to20010701"

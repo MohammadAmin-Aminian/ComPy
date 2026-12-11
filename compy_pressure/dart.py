@@ -79,22 +79,27 @@ class DartFormatError(ValueError):
 
 
 # ------------------------------------------------------------------------------------------- identifiers
-DEPLOYMENT_RE = re.compile(r"^(?P<wmo>\d{5})_(?P<start>\d{8})to(?P<end>\d{8})$")
+# DART I deployments (PMEL, 1998-2004) are named by the buoy, e.g. "d165_20000718to20010701"; their WMO station
+# (here 46402) comes from the inventory, see :func:`convert` ``wmo``.
+DEPLOYMENT_RE = re.compile(
+    r"^(?P<wmo>\d{5}|[dD]\d{3})_(?P<start>\d{8})to(?P<end>\d{8})$"
+)
 
 
 def parse_deployment_id(deployment_id: str) -> dict:
-    """``"21413_20230712to20240626"`` -> ``{"wmo": "21413", "start": datetime64[D], "end": datetime64[D]}``."""
+    """``"21413_20230712to20240626"`` -> ``{"wmo": "21413", "start": datetime64[D], "end": datetime64[D]}``; for a
+    DART I name (``"d165_..."``) ``wmo`` is the buoy name in upper case (``"D165"``)."""
     m = DEPLOYMENT_RE.match(deployment_id.strip())
     if not m:
         raise DartFormatError(
-            f"not a DART deployment id (WMO_YYYYMMDDtoYYYYMMDD): {deployment_id!r}"
+            f"not a DART deployment id (WMO_YYYYMMDDtoYYYYMMDD or dNNN_YYYYMMDDtoYYYYMMDD): {deployment_id!r}"
         )
     d = m.groupdict()
 
     def day(s):
         return np.datetime64(f"{s[:4]}-{s[4:6]}-{s[6:]}", "D")
 
-    return dict(wmo=d["wmo"], start=day(d["start"]), end=day(d["end"]))
+    return dict(wmo=d["wmo"].upper(), start=day(d["start"]), end=day(d["end"]))
 
 
 def band_code(sample_rate_hz: float) -> str:
@@ -715,6 +720,7 @@ def convert(
     depth_m: float | None = None,
     latitude: float | None = None,
     longitude: float | None = None,
+    wmo: str | None = None,
     provider: str = "",
     allow_low_rate: bool = False,
     dry_run: bool = False,
@@ -725,6 +731,7 @@ def convert(
     Depth: ``depth_m`` if given, else the netCDF ``depth`` variable, else an estimate from the pressure (flagged).
     Position: the ``Latitude`` / ``Longitude`` header lines of the CSV, else the netCDF ``lat`` / ``lon``, else
     ``latitude`` / ``longitude`` (for example from the inventory); none of them raises :class:`DartFormatError`.
+    Station: the WMO number of the file name; a DART I file (``dNNN_...``) needs ``wmo`` (the inventory has it).
     A record whose dominant interval exceeds ``max_interval_s`` (LO-RES) or is not regular is refused (nothing
     written) unless ``allow_low_rate``. With ``dry_run`` everything is read and checked, nothing is written.
     Output names: ``<seed_id>__<first>_<last>.mseed``, ``<NET>.<STA>.<LOC>.xml``, ``<seed_id>.json``.
@@ -733,6 +740,11 @@ def convert(
     rec = read_ncei_csv(csv_path)
     name = Path(csv_path).name.split(".")[0].removesuffix("_qc")
     ident = parse_deployment_id(name)
+    dart1 = not ident["wmo"].isdigit()
+    if dart1 and not (wmo and str(wmo).isdigit()):
+        raise DartFormatError(
+            f"{name}: DART I deployment; give its 5-digit WMO station (wmo=, from the inventory)"
+        )
     interval, regular = sampling_interval_s(rec.times)
     notes = []
     refused = ""
@@ -770,7 +782,7 @@ def convert(
         depth, source = nc["depth_m"], "netcdf"
     else:
         depth, source = depth_from_pressure(np.nanmedian(p), cfg), "pressure estimate"
-    if nc and nc.get("wmo") and nc["wmo"] != ident["wmo"]:
+    if nc and nc.get("wmo") and nc["wmo"].upper() != ident["wmo"]:
         raise DartFormatError(
             f"netCDF WMO {nc['wmo']} differs from file name {ident['wmo']}"
         )
@@ -795,7 +807,7 @@ def convert(
         raise DartFormatError(f"{csv_path}: position out of range: {lat}, {lon}")
     notes.append(f"position_source={position_source}")
     meta = DeploymentMeta(
-        wmo=ident["wmo"], deployment_id=name, location=f"{int(location):02d}",
+        wmo=str(wmo) if dart1 else ident["wmo"], deployment_id=name, location=f"{int(location):02d}",
         latitude=float(lat), longitude=float(lon),
         depth_m=float(depth), depth_source=source, start=str(t_first) + "Z", end=str(t_last) + "Z",
         interval_s=interval, sensor_make=nc.get("sensor_make") or "Paroscientific, Inc.",

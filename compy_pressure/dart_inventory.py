@@ -310,7 +310,7 @@ def _cmd_convert(a):
     status = 0
     for path in a.files:
         name = Path(path).name.split(".")[0].removesuffix("_qc")
-        location, lat, lon = a.location, None, None
+        location, lat, lon, wmo = a.location, None, None, None
         if inv is not None:
             row = inv[inv.deployment_id == name]
             if len(row) != 1:
@@ -319,13 +319,16 @@ def _cmd_convert(a):
                 location = row.location.iloc[0]
             # position of the deployment: used only when the CSV header and the netCDF have none
             lat, lon = float(row.latitude.iloc[0]), float(row.longitude.iloc[0])
+            wmo = row.wmo.iloc[
+                0
+            ]  # the station of a DART I deployment (named by its buoy, dNNN_...)
         if location is None:
             raise SystemExit(
                 "give --inventory (for the deployment number) or --location"
             )
         nc = Path(path).with_name(name + ".nc")
         r = dart.convert(path, a.out, location=location, netcdf_path=nc if nc.exists() and not a.no_netcdf else None,
-                         depth_m=a.depth_m, latitude=lat, longitude=lon, allow_low_rate=a.allow_low_rate,
+                         depth_m=a.depth_m, latitude=lat, longitude=lon, wmo=wmo, allow_low_rate=a.allow_low_rate,
                          dry_run=a.dry_run, settings=cfg)  # fmt: skip
         if r.refused and not a.allow_low_rate:
             print(f"REFUSED {name}: {r.refused}")
