@@ -2,6 +2,40 @@
 
 ## Unreleased
 
+### Depth-dependent noise limits and DART bottom-pressure data (BRUIT-FM)
+
+- `compy_pressure.atlas.depth_limits` and the command `compy-pressure-depth-limits` (`run`, `synthetic`): seafloor
+  pressure spectra to surface elevation and back by linear free-wave theory (reuses `swell.wavenumber`), validity masks
+  (SNR above a floor per sensor type or per gauge, cosh(kh) cap, usable band of the sensor, IG band, swell band only
+  where detected), surface percentiles by basin, latitude, hemisphere and season and sensor type with site counts,
+  record days and short records, limits at target depths combined with the floor (`max` default, `sum`).
+  `METHODS.md`; tests `tests/test_depth_limits.py`; figures `docs/figures/`.
+- `compy_pressure.dart`, `compy_pressure.dart_inventory` and the command `compy-pressure-dart` (`inventory`,
+  `download`, `convert`): NCEI recovered BPR CSV, NDBC real-time files and netCDF metadata; miniSEED + StationXML
+  `DA.<WMO>.<deployment>.UDH`; LO-RES records refused. `FORMAT_ASSUMPTIONS.md`; tests `tests/test_dart.py`; inventory
+  of 9 Dec 2026 in `docs/dart/`.
+- `h5py>=3` added to the `pressure` and `dev` extras (DART netCDF metadata).
+- Verification pass (10 Dec 2026): bias bound of the surface estimate corrected in the documents (0.46 dB at 10 dB
+  SNR, not 0.41); `depth_class` stratum in the surface statistics; NCEI files without header lines accepted (position
+  from the netCDF or the inventory); `dart.pressure_resolution` reports the recorder step and its white floor
+  (DART spectra are a flat resolution floor below about 60-100 s, `FORMAT_ASSUMPTIONS.md` section 7).
+- Real data (10 Dec 2026): `compy_pressure.atlas.depth_limits_inputs` and `compy-pressure-depth-limits inputs` (gauges,
+  spectra, station-balanced static limits and floors from a rule-V atlas build and the native window spectra; notch-held
+  floor); `compy_pressure.atlas.depth_limits_checks` and `compy-pressure-depth-limits checks` (response roll-off in the
+  bins used, 7D DPG against APG, outlier screen, coverage per bin, Hs of the percentile curves, limits next to the
+  static limits, report figures); `depth_limits.target_surface` (depth-matched or pooled statistics),
+  `depth_limits.taper_long_edge` (smooth end of the IG band, `limits.taper_decades`, default a quarter decade; 0 keeps
+  the hard edge), `statistics.exclude_gauges` (gauges left out of the statistics, with a reason each).
+  `compy_pressure.dart_noise` and `compy-pressure-dart validate`, `spectra`, `alias` (DART noise spectra, recorder
+  floor and usable band; DART-like versions of a high-rate APG for the aliasing check). `dart.convert` cuts the rows
+  after recovery before gridding (a repeated hour in 52406). Tests `tests/test_depth_limits_real.py`,
+  `tests/test_dart_noise.py`; the clean commands reproduce the ad-hoc run of the same day exactly.
+- All recovered DART records (11 Dec 2026): `dart.convert(wmo=...)` reads DART I files (`dNNN_...`, WMO station
+  from the inventory); `dart_noise.spectra_of_converted` lists a record without any full window (0 windows) instead of
+  stopping; new `dart_noise.pressure_quantum` (grid spacing of the recorder values: 10.29 Pa up to 2014-15, finer than
+  1 Pa after). Report `docs/reports/dart_all_2026-12-11.pdf`, figures and tables `docs/figures/dart_all/`.
+- Additions only: no existing function, default or result changes.
+
 ### Pressure atlas: coverage of the gauges
 
 - `compy_pressure.atlas.coverage`: `rejected_windows_per_network`, `windows_used_and_lost` (windows rejected by the

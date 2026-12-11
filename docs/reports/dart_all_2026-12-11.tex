@@ -1,0 +1,314 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[a4paper,left=1.8cm,right=1.8cm,top=1.5cm,bottom=1.7cm]{geometry}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\usepackage{lmodern}\renewcommand{\familydefault}{\sfdefault}
+\usepackage{graphicx,booktabs,array,xcolor,tabularx,caption,enumitem,float,amsmath}
+\usepackage[hidelinks]{hyperref}
+\captionsetup{font=small,labelfont=bf,skip=3pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\setlist{nosep,leftmargin=1.3em}
+\definecolor{mut}{HTML}{6b6a66}\definecolor{acc}{HTML}{1f5fa8}\definecolor{warn}{HTML}{b0300b}
+\newcommand{\src}[1]{{\footnotesize\color{mut}#1}}
+\newcommand{\dB}{dB re 1\,Pa$^2$/Hz}
+\newcommand{\fig}[1]{../figures/dart_all/#1}
+\usepackage{titlesec}
+\titleformat{\section}{\large\bfseries\color{acc}}{\thesection}{0.6em}{}
+\titlespacing*{\section}{0pt}{10pt}{3pt}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.5em}{}
+\titlespacing*{\subsection}{0pt}{6pt}{2pt}
+\usepackage{fancyhdr}\pagestyle{fancy}\fancyhf{}\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[L]{\footnotesize\color{mut}All recovered DART records, 11 Dec 2026}\fancyfoot[R]{\footnotesize\color{mut}\thepage}
+\begin{document}\sloppy
+{\LARGE\bfseries All recovered DART bottom-pressure records}\\[3pt]
+{\large Data, sensor, response, noise and what to know before using them}\\[2pt]
+Mohammad-Amin Aminian, 11 December 2026
+
+\vspace{4pt}\hrule\vspace{4pt}
+\src{ComPy branch \texttt{feature/depth-limits-and-dart}, draft PR \#41 (not merged; \texttt{main} not touched).
+Run folder \texttt{\textasciitilde/Desktop/ComPy/runs/dart\_all\_2026-12-11}; copy of the data in
+\texttt{\textasciitilde/Desktop/DART\_data}. Every number comes from the commands of Section~11.}
+
+\section{Summary}
+\begin{itemize}
+\item \textbf{All 375 recovered 15-s DART deployments were downloaded} (raw CSV + netCDF, 10 GB) and
+\textbf{371 were converted} to miniSEED + StationXML (2.8 GB): 54 sites, 44 in the Pacific and 10 in the Atlantic,
+585 record-years, depths 1764--5968 m (median 4512 m). 4 files were refused on purpose (repeated time stamps with
+different values, or mixed sampling). Every converted record was checked: valid StationXML, and the values equal
+the CSV exactly (difference 0.0 dbar).
+\item \textbf{The sensor is the same everywhere}: a Paroscientific Digiquartz 410K quartz gauge. It measures
+\emph{absolute} pressure (water + atmosphere) and the files keep the tides. The response is a flat gain of
+10 counts/Pa (0.1 Pa per count) with zero phase.
+\item \textbf{The recorder averages over 15 s.} So the record is faithful from about 80 s (found on 10 Dec
+against an APG). Below 60 s it contains folded microseism energy.
+\item \textbf{New finding: two resolutions.} Records up to 2014--15 sit on a grid of \textbf{10.29 Pa}
+(176 records, 246 years). That is 1 mm of water at the NDBC conversion of 670 mm per psi. Later records, and the
+early DART~I records, have no grid coarser than 1 Pa (193 records, 336 years). On the old records the rounding
+noise (24 \dB) hides the quietest IG waves at 100 s.
+\item \textbf{Correction to the report of 10 Dec}: the ``2 Pa'' and ``5 Pa'' steps given there were the most
+frequent sample-to-sample difference, not the recorder step. The steps are 10.29 Pa or finer than 1 Pa.
+\item \textbf{Some records are broken}: 3 have bit-error spikes (multiples of $-1.25$ kPa), 1 has a sawtooth of
+$\pm$550 Pa, and 3 have too many gaps for a single 3-h window. They are listed in Section~8 and must be left out.
+\item \textbf{Code}: the converter now reads the DART~I files; a new function measures the recorder grid; a record
+without any window no longer stops the spectra. 1471 tests pass.
+\end{itemize}
+
+\section{What DART is}
+DART (Deep-ocean Assessment and Reporting of Tsunamis) is NOAA's tsunami warning network. It was designed by
+NOAA PMEL; NDBC has run it since the mid-2000s. Each station has two parts:
+\begin{itemize}
+\item a \textbf{bottom pressure recorder (BPR)} on the seafloor, at 1700--6000 m here, which measures and stores
+the pressure every 15 s;
+\item a \textbf{surface buoy}, which receives data from the BPR by an acoustic link and sends them to shore by
+satellite.
+\end{itemize}
+In normal mode only 15-min values are sent in real time. When the BPR sees a tsunami-like change (a deviation from its
+own tide prediction), it switches to event mode and sends 15-s and 1-min values. The \textbf{full 15-s record stays
+in the BPR memory}. It is read when the BPR is recovered, usually after 1--2 years (here: median 518 days, longest
+1740 days). NCEI publishes these recovered records. They are the data used here.
+
+\textbf{Three generations} appear in the netCDF files: DART~I (PMEL, 1998--2007, 30 records), DART~II (NDBC,
+2005--2025, 337 records) and DART~4G (2020--2023, 4 records). DART is a tsunami system: there is \emph{no
+seismometer}, only the pressure gauge and its temperature.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.92\linewidth]{\fig{D1_map.png}}
+\caption{The 54 DART sites with recovered 15-s data, coloured by water depth; symbol size is the number of years.
+No Indian Ocean site has recovered data online (only real-time data). The star is the example record of Section~6.}
+\end{figure}
+
+\section{The sensor and the recorder}
+\begin{table}[H]\centering\small
+\begin{tabularx}{\linewidth}{lX}
+\toprule
+Gauge & Paroscientific Digiquartz \textbf{410K} (all 371 records; 190 serial numbers). A quartz crystal whose
+vibration frequency changes with pressure, read against a reference oscillator (the ``RFO'' in the file notes). \\
+What it measures & \textbf{Absolute} pressure: the water column and the atmosphere above it. Raw CSV in dbar
+(1 dbar = $10^4$ Pa $\approx$ 1 m of water), with the tides. \\
+Sampling & One value every 15 s. Each value is a \textbf{15-s average}, not a point sample (shown on 10 Dec: a
+point sample would alias much more). Nyquist period 30 s. \\
+Precision of the files & 4 decimals in dbar, so 1 Pa. The values of the converted files are integers in 0.1 Pa. \\
+Recorder resolution & 10.29 Pa up to 2014--15, then finer than 1 Pa (Section~7). \\
+Temperature & Also recorded (about 1--3 \textdegree C at the seafloor); it is in the raw CSV, not in the miniSEED. \\
+Clock & The BPR clock is checked against GPS at recovery. Example from the notes: BPR 15 s ahead of GPS after one
+deployment (44402, 2009). The data are not corrected for this. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{The data downloaded}
+\begin{table}[H]\centering\small
+\begin{tabularx}{\linewidth}{lrX}
+\toprule
+Recovered 15-s deployments in the inventory (not LO-RES, not Indian) & 375 & \\
+Downloaded (CSV + netCDF each) & 375 & 5 needed a second try (server error 503) \\
+Converted to miniSEED + StationXML & \textbf{371} & 309 Pacific, 62 Atlantic \\
+Refused on purpose & 4 & 3 repeated time stamps with different values, 1 mixed 15-s/other sampling \\
+Converted, but no 3-h window without a gap & 3 & 42407.09, 42409.01, 46404.05 \\
+Converted, but broken (floor $>$ 50 \dB) & 4 & Section~8 \\
+Sites / record-years & 54 / 585 & 499 years Pacific, 86 Atlantic \\
+Depth (from the netCDF of each deployment) & 1764--5968 m & median 4512 m \\
+Record length & 4--1740 days & median 518 days \\
+\bottomrule
+\end{tabularx}
+\caption{What was downloaded and converted. Records with gaps: 60 have more than 1\,\% missing.}
+\end{table}
+
+\textbf{Names.} Each deployment becomes one SEED location: \texttt{DA.<WMO>.<loc>.UDH} (network DA, station = WMO
+number, location = deployment number at that site, channel UDH = 15-s pressure). The 13 DART~I files are named by
+their buoy (\texttt{d125}, \texttt{d128}, \texttt{d130}, \texttt{d157}, \texttt{d165}); they take the WMO number of
+their site from the inventory (for example \texttt{d165} $\to$ 46402, locations 01--03).
+
+\textbf{Where the data are.}
+\begin{itemize}
+\item In ComPy, folder \texttt{\textasciitilde/Desktop/ComPy/runs/dart\_all\_2026-12-11}: \texttt{raw} (before conversion, 750 files)
+and \texttt{converted} (after: one \texttt{.mseed}, one StationXML and one JSON report per record).
+\item Copy on the Desktop, folder \texttt{\textasciitilde/Desktop/DART\_data}: \texttt{raw\_before\_conversion} and
+\texttt{converted\_miniSEED\_StationXML}.
+\item The JSON report of each record has the position, depth, start/end, gaps, spikes, the sensor and serial number,
+and the notes of the netCDF file (244 records have such a note).
+\end{itemize}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{\fig{D2_inventory.png}}
+\caption{(a) Every record in time, one line per site, coloured by the recorder resolution (Section~7).
+(b) Depths. (c) Level of the spectrum at 30--45 s for each record. Dotted: the white rounding noise of a 10.29 Pa
+step (24.2 \dB) and of the 1 Pa file precision (4.0 \dB). The old records sit just above 24 \dB; the new ones go
+lower. The 4 points above 50 \dB are broken records.}
+\end{figure}
+
+\section{Instrument response, sensitivity and phase}
+The StationXML of each record has a single stage: a flat gain of \textbf{10 counts/Pa} (sensitivity given at
+0.01 Hz), so \textbf{0.1 Pa per count}, and \textbf{zero phase}. This is exact for the numbers in the file: the
+gauge's calibration has already been applied by the BPR, and the conversion only changes units.
+
+Two effects of the recorder are \emph{not} in the StationXML, on purpose (they are not documented by NOAA):
+\begin{itemize}
+\item \textbf{The 15-s average} multiplies the amplitude by $|\mathrm{sinc}(15f)|$: $-0.3$ dB at 100 s, $-1.3$ dB
+at 50 s, $-3.9$ dB at the 30-s Nyquist (orange line, Fig.~\ref{fig:resp}a).
+\item \textbf{The time stamp}: if it marks the start of the average, the data are 7.5 s late. The phase is then
+$-\pi f \cdot 15$: $-27$\textdegree{} at 100 s, $-9$\textdegree{} at 300 s (orange line, b). For most noise
+work this does not matter; for comparing with a seismometer at short periods it does.
+\end{itemize}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{\fig{D3_response.png}}
+\caption{Response of the example record DA.46414.01.UDH. (a) Amplitude: the StationXML gain (black) and the same
+with the 15-s average (orange). (b) Phase: zero in the StationXML; orange, if the time stamp is the start of the
+15-s average.}\label{fig:resp}
+\end{figure}
+
+\section{An example record: DART 46414, Gulf of Alaska, 2018--2022}
+DA.46414.01.UDH lies at 4667 m south of Kodiak and has four years without a gap. Figure~\ref{fig:ts} shows what
+every DART record looks like:
+\begin{itemize}
+\item \textbf{(a)} The whole record is $\sim$4802 dbar: the weight of 4667 m of water plus 1 atmosphere. The tide
+fills the band. The jump of $+1.5$ dbar in spring 2022 is the gauge, not the ocean (an offset; see Section~8).
+\item \textbf{(b)} One week: mixed tides of 1--3 dbar (1--3 m of water).
+\item \textbf{(c)} With the tide removed (high-pass 1 h): infragravity waves of $\pm$10--20 Pa.
+\end{itemize}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.95\linewidth]{\fig{D4_timeseries.png}}
+\caption{Time series of DA.46414.01.UDH (absolute pressure). (a) Whole record. (b) One week. (c) Two days,
+high-pass 1 h.}\label{fig:ts}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{\fig{D4b_steps.png}}
+\caption{Thirty minutes of raw values at one site (21413, 5800 m) in two generations of the recorder, tide removed.
+Left, 2009: the values jump by multiples of 10.29 Pa. Right, 2016: no such grid.}\label{fig:steps}
+\end{figure}
+
+\textbf{Spectrogram and PPSD} (Figs.~\ref{fig:spg} and \ref{fig:ppsd}). Spectra are made in 3-h windows (Welch,
+1-h Hann segments) on the grid of the pressure atlas. Above 80 s the IG waves are stronger in winter (Northern
+storms). Below 80 s the level is flat at about 20--25 \dB: this is the recorder floor (folded microseism energy and
+rounding), not the ocean. The bins at 300--500 s have no frequency in the 3-h spectra; that is why the curves have
+gaps there.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{\fig{D5_spectrogram.png}}
+\caption{Spectrogram of DA.46414.01.UDH: daily median of the 3-h PSDs, 30--600 s. Dashed: 80 s.}\label{fig:spg}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{\fig{D6_ppsd.png}}
+\caption{(a) PPSD of DA.46414.01.UDH: histogram of the 23\,387 3-h PSDs, with the 5, 50 and 95\,\% curves.
+(b) Median spectrum of every record, coloured by depth. Shallow sites (yellow, 1800--2800 m) have more IG energy
+and it starts at shorter periods. The few curves above 50 \dB{} are the broken records of Section~8.}\label{fig:ppsd}
+\end{figure}
+
+\section{Noise floor, resolution and the usable band}
+\subsection{Two resolutions}
+On 10 Dec the step was taken as the most frequent difference between two samples. That works only when the signal
+moves by less than one step per sample, which is not the case at most DART sites. Here the grid of the values is
+measured directly: for a trial spacing $q$, $|\langle e^{2\pi i p/q}\rangle|$ is close to 1 if the values $p$ sit on
+a grid of spacing $q$ and close to 0 otherwise (function \texttt{dart\_noise.pressure\_quantum}).
+
+\begin{table}[H]\centering\small
+\begin{tabular}{lrrrrrr}
+\toprule
+Resolution & records & years & dates & level 30--45 s & level 100 s & rounding noise \\
+\midrule
+10.29 Pa grid & 176 & 246 & 2005--2015 & 27.4 & 31.4 & 24.2 \\
+finer than 1 Pa & 193 & 336 & 1998--2007 and 2006--2025 & 23.3 & 31.6 & $<$ 4.0 \\
+other grid (5.0 and 2.6 Pa) & 2 & 2 & 2011, 2023 & 29.6 & 32.7 & -- \\
+\bottomrule
+\end{tabular}
+\caption{The records by resolution. Levels are medians over records of the median spectrum, in \dB. The score of
+the 10.29 Pa grid is 0.97--0.98 on every old record; on the others it is $\le$ 0.03 (no grid).}
+\end{table}
+
+\begin{itemize}
+\item \textbf{10.29 Pa is 1 mm of water} with the conversion of 670 mm per psi used by NDBC for DART water heights
+($6894.76/670 = 10.29$ Pa). So these records were most likely stored as whole millimetres and converted back to
+pressure later. \textcolor{warn}{This is an interpretation from the numbers; NOAA does not say it in the files.}
+\item The change does not follow the DART generation: DART~II records are in both groups (173 old, 163 new). It
+follows the date (2014--15), so it is probably a change of firmware or processing.
+\item \textbf{What it costs.} On the old records the rounding noise is 24.2 \dB, white. The IG level at 100 s is
+only 7 dB above it on median. The quietest 5\,\% of the 3-h windows at 100 s are at 26.0 \dB{} on the old records
+and 23.4 \dB{} on the new ones: in quiet times the old records show the rounding, not the ocean.
+\end{itemize}
+
+\subsection{Usable band}
+Two different limits:
+\begin{itemize}
+\item \textbf{Faithful to the ocean from about 80 s.} On 10 Dec DART was compared with an APG at the same place.
+From 80 s they agree within $-1.9$ to $+1.0$ dB and aliasing is below 0.6 dB. This holds for every record, because
+it comes from the 15-s average.
+\item \textbf{Above the floor} depends on the site and the resolution (Fig.~\ref{fig:usable}). With the test
+``median 10 dB above the 30--45 s level up to 300 s'', the new records pass from 132 s (median), the old ones only
+from 750 s. This test is strict: the 30--45 s level contains folded energy that is weaker at 100 s. It shows the
+trend, not a hard limit. Shallow sites (IG strong) are usable from 60--100 s; deep quiet sites need longer periods.
+\end{itemize}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{\fig{D7_usable.png}}
+\caption{(a) Shortest period from which the median spectrum stays 10 dB above the 30--45 s level, against depth.
+(b) Median IG level at 100 s against depth: it falls by about 8 dB from 2000 to 6000 m. The 3 points above 55 \dB{}
+are broken records.}\label{fig:usable}
+\end{figure}
+
+\section{Problems to know about}
+\begin{itemize}
+\item \textbf{Absolute pressure, tides kept.} Remove the tide (high-pass, or a tide model) before any IG analysis.
+The atmosphere is in the signal too.
+\item \textbf{Settling and offsets.} The gauge settles for days to weeks after deployment (a slow exponential), and
+can jump (46414 in 2022: $+1.5$ dbar). Use a high-pass or cut the start.
+\item \textbf{Rows before and after the deployment.} 353 raw files contain values from before the BPR reached the
+seafloor or after it was recovered (zeros, on-deck values around 10 dbar and 27 \textdegree C). One file
+(52406, 2023--24) repeats the recovery hour 448 times. The converter keeps only the on-bottom part.
+\item \textbf{Repeated time stamps with different values} in 3 files (21414 2019--20, 41421 2018--21, 46409 2019--20)
+and mixed sampling in 1 (41424 2007--08). These 4 were not converted.
+\item \textbf{Bit-error spikes} (Fig.~\ref{fig:bad}): 41421.08 (2017--18), 51426.05 (2015--16) and 46410.04
+(2009--11) have many negative spikes of $-1.25$, $-2.5$ and $-3.7$ kPa, multiples of one value. One spike in each
+3-h window is enough to raise the whole spectrum to 55--70 \dB. These records need despiking before use.
+\item \textbf{A sawtooth}: 41420.09 (2019--20) jumps by about 590 Pa many times per hour. This record is unusable.
+\item \textbf{DART~I, 46402 in 2000--2002} (d165): level 36 \dB{} at 30--45 s, about 10 dB above the others.
+Also the DART~I files overlap in time (they are pieces of one longer record: ``Data was split'').
+\item \textbf{Too many gaps}: 42407.09 has 12\,543 pieces (``BPR had constant spiking issues''); the longest is
+54 min. 42409.01 and 46404.05 also have no 3-h piece. No spectrum for these three.
+\item \textbf{Notes of the operators} in the netCDF: drifting buoys, corrupted blocks, a reference oscillator
+frequency that ``cannot be verified'' (a possible scale error), tsunamis recorded (Samoa 2009, Chile 2010).
+They are copied into the JSON report of each record.
+\item \textbf{Real-time data are a different product}: 15-min values in metres of water. They are not used here.
+\end{itemize}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.93\linewidth]{\fig{D8_problem_records.png}}
+\caption{The four records with the highest floor: two days in the middle of each, high-pass 1 h. Bit-error spikes
+(1st, 2nd, 4th) and a sawtooth (3rd).}\label{fig:bad}
+\end{figure}
+
+\section{Correction to the report of 10 December}
+The report of 10 Dec said the recorder steps were 10 Pa (2010--12), 5 Pa (2024) and 2 Pa (2018--24). They were the
+most frequent difference between two samples. The grid of the values shows 10.29 Pa for the old records and
+\emph{no grid coarser than 1 Pa} for the new ones. Its other results do not change: the floor of the new records
+was already seen to be far above the ``2 Pa'' rounding noise, and the 80-s limit comes from the APG comparison.
+
+\section{What was changed in the code}
+\begin{itemize}
+\item \texttt{dart.convert} reads DART~I files (\texttt{dNNN\_...}) and takes their WMO station from the inventory
+(\texttt{wmo=}); the command \texttt{convert --inventory} passes it.
+\item \texttt{dart\_noise.spectra\_of\_converted}: a record with no gap-free piece as long as one window is listed
+with 0 windows instead of stopping the run (it stopped at 42407.09).
+\item New \texttt{dart\_noise.pressure\_quantum}: the grid of the recorder values.
+\item 3 new tests; the whole suite passes (1471). Commit \texttt{e99f96c} on the branch.
+\end{itemize}
+
+\section{How to reproduce}
+\small
+\begin{verbatim}
+# env compy-analysis (h5py), PYTHONPATH=~/Desktop/ComPy/code/ComPy-depth-limits
+R=~/Desktop/ComPy/runs/dart_all_2026-12-11
+bash docs/dart/batch_all_recovered.sh $R                         # download + convert (2.5 h)
+python -m compy_pressure.dart_inventory validate $R/converted --raw $R/raw --out $R/validation.json
+python -m compy_pressure.dart_inventory spectra  $R/converted --out $R/spectra
+python docs/dart/scripts_2026-12-11/q01_quantum.py $R/converted $R/quantum.csv
+# env compy (cartopy)
+python docs/dart/scripts_2026-12-11/d01_dart_figures.py $R/converted $R/spectra $R/figures
+\end{verbatim}
+\normalsize
+Tables next to the figures (\texttt{docs/figures/dart\_all}): \texttt{dart\_records.csv} (one line per record),
+\texttt{steps.csv} (by resolution), \texttt{quantum.csv}, \texttt{bpr\_type.csv}, \texttt{high\_floor\_records.csv},
+\texttt{sensor\_models.csv}, \texttt{response\_example.txt}.
+
+\end{document}

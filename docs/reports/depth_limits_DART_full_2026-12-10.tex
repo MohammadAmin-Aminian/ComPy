@@ -1,0 +1,377 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[a4paper,left=1.8cm,right=1.8cm,top=1.5cm,bottom=1.7cm]{geometry}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\usepackage{lmodern}\renewcommand{\familydefault}{\sfdefault}
+\usepackage{graphicx,booktabs,array,xcolor,tabularx,caption,enumitem,float,amsmath}
+\usepackage[hidelinks]{hyperref}
+\captionsetup{font=small,labelfont=bf,skip=3pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\setlist{nosep,leftmargin=1.3em}
+\definecolor{mut}{HTML}{6b6a66}\definecolor{acc}{HTML}{1f5fa8}
+\newcommand{\src}[1]{{\footnotesize\color{mut}#1}}
+\newcommand{\dB}{dB re 1\,Pa$^2$/Hz}
+\usepackage{titlesec}
+\titleformat{\section}{\large\bfseries\color{acc}}{\thesection}{0.6em}{}
+\titlespacing*{\section}{0pt}{10pt}{3pt}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.5em}{}
+\titlespacing*{\subsection}{0pt}{6pt}{2pt}
+\usepackage{fancyhdr}\pagestyle{fancy}\fancyhf{}\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[L]{\footnotesize\color{mut}Depth-dependent limits and DART, full report, 10 Dec 2026}\fancyfoot[R]{\footnotesize\color{mut}\thepage}
+\begin{document}
+{\LARGE\bfseries Depth-dependent pressure-noise limits and DART data}\\[3pt]
+{\large Full report of the first run on the real gauges}\hfill Mohammad-Amin Aminian, 10 December 2026
+
+\vspace{4pt}\hrule\vspace{4pt}
+\src{ComPy branch \texttt{feature/depth-limits-and-dart}, draft PR \#41 (not merged; \texttt{main} not touched).
+Data: run folder \texttt{\textasciitilde/Desktop/ComPy/runs/depth\_limits\_DART\_2026-12-10}. Every number below comes from
+the package commands of Section~9, which reproduce the first ad-hoc run of the same day exactly.}
+
+\section{Summary}
+\begin{itemize}
+\item \textbf{What was done.} The 418 gauges of the rule-V pressure atlas were used to estimate the sea-surface waves above
+each gauge (infragravity, IG, 30--300 s; swell, 8--30 s, where a swell peak is seen). Their statistics were brought back
+down to 50--4000 m and combined with the instrument noise floor. This gives noise limits that depend on water depth. They are
+compared with the two static limits (shallow $<$ 500 m, deep $>$ 1000 m). Five DART bottom-pressure records were converted
+and checked against a nearby high-rate APG.
+\item \textbf{The physics holds.} Bringing a gauge's waves up and back down gives back its spectrum exactly (0.0 dB). No
+instrument roll-off is counted as waves. The 7D DPGs agree with the 7D APGs within 0.4--1.7 dB. The median sea-surface
+heights are of the expected size: IG 1.6 cm (deep) to 2.2 cm (shelf), swell 1.1 m.
+\item \textbf{Three choices were needed} (taken on 10 Dec, after a stop):
+(1) a ``notch-held'' noise floor, because the usual deep 5\,\% curve already contains IG waves and rejected real waves;
+(2) five broken gauges left out of the statistics;
+(3) statistics matched to depth, because the shelf IG is 9--12 dB above the deep IG at 100--200 s.
+\item \textbf{The new limits are narrower than the static limits}: at 100 s and 4000 m they are 29 / 41 \dB{} (low / high),
+against 23 / 48 for the static deep limits. The reason is the kind of percentile, not the physics: the new limits are
+percentiles across gauges, the static ones percentiles of all 3-h windows.
+\item \textbf{DART is usable from about 80 s.} There, DART equals the APG within $-1.9$ to $+1.0$ dB, and aliasing is below
+0.6 dB. Below 60 s the 15-s record contains folded microseism energy (4--21 dB) and the recorder step. DART averages
+over 15 s; it does not take point samples. The 375 recovered DART deployments are ready to download (not done).
+\item \textbf{The code is now in ComPy}: two new modules, six new subcommands and 35 new tests on the same branch. The whole test suite passes (1460 tests).
+The clean commands reproduce the first run to 0.0 dB.
+\end{itemize}
+
+\section{Question and data}
+Wayne Crawford proposed limits that depend on depth, next to the two static limits of the atlas:
+(1) propagate the IG waves and the swell measured by each gauge up to the sea surface;
+(2) describe them there (a resource on ocean surface waves in itself);
+(3) bring the statistics down to any depth and combine them with the instrument floor.
+He also asked to add the NOAA DART bottom-pressure recorders.
+
+\begin{table}[H]\centering\small
+\begin{tabularx}{\linewidth}{lX}
+\toprule
+Input & Source \\
+\midrule
+Gauges & 418 gauges of the rule-V atlas (22 networks): DPG 188, hydrophone 168, APG 62 (\texttt{pressure\_V\_2026-11-24/atlas/tables}) \\
+Spectra & Native-rate 3-h window spectra (\texttt{pressure\_2026-11-18/native}), with the atlas screens, gain and per-window band of rule V; per gauge the median, 5\,\% and 95\,\% of its windows \\
+Static limits & Rebuilt with the atlas method (station-balanced, $\ge$ 8 gauges per period) for $<$ 500 m (59 gauges) and $>$ 1000 m (345); the deck's 350 m split is also shown (equal to the deck file, 0.0 dB) \\
+Check & The all-gauge model rebuilt here equals the deck's \texttt{density\_rule\_V.npz} (0.0 dB at 5, 50 and 95\,\%) \\
+DART & Five recovered 15-s deployments from NCEI (Section 8); the APG XO.LA23 at 125 Hz from the raw archive \\
+\bottomrule
+\end{tabularx}
+\caption{Inputs of the run.}\end{table}
+
+\section{Method}
+\textbf{Up to the surface.} For a free surface wave of period $T$ in water of depth $h$, linear theory gives
+\[ S_p(T) = \frac{(\rho g)^2}{\cosh^2(kh)}\,S_\eta(T),\qquad \omega^2 = gk\tanh(kh),\quad \rho=1025\ \mathrm{kg\,m^{-3}},\ g=9.81\ \mathrm{m\,s^{-2}}, \]
+where $S_p$ is the seafloor pressure spectrum and $S_\eta$ the sea-surface elevation spectrum. So the level at the surface is
+the level at the seafloor plus $20\log_{10}\cosh(kh)$ dB, minus $20\log_{10}(\rho g)$.
+
+\textbf{Which periods are used.} A period bin of a gauge is used as ``waves'' only if all of these hold:
+\begin{itemize}
+\item it is at least 10 dB above the noise floor of the sensor type (so the noise adds less than 0.46 dB);
+\item $\cosh(kh)\le 100$ (at most 40 dB of gain; otherwise noise is amplified);
+\item it lies inside the validated band of the sensor (rule V);
+\item it is in the IG band (30--300 s), or in the swell band (8--30 s) at a gauge where a swell peak is detected.
+\end{itemize}
+
+\textbf{Statistics.} For each period, the 5, 50 and 95\,\% of the surface levels across gauges (each gauge counted once,
+through its median spectrum), by depth class, basin, latitude, season and sensor type. A curve is given only where at least
+3 gauges contribute.
+
+\textbf{Back down and limits.} The surface percentile is sent down to each target depth with the same formula. It is then
+combined with the floor by ``max'' (the louder of the two). The low limit uses the 5\,\% surface curve and the low floor;
+the high limit uses the 95\,\% curve and the high floor. Since the IG band stops at 300 s, the wave term is tapered over a
+quarter decade (see 4.4) instead of dropping in one bin.
+
+\section{Choices made on 10 December}
+The first run showed three problems with the physics. The run was stopped and the choices below were taken before any tuning.
+
+\subsection{Noise floor: notch-held, not the deep 5 \% curve}
+At 100--300 s IG waves reach every depth. So the 5\,\% curve of the deep gauges is itself made of waves there
+(Figure~\ref{fig:floors}, dashed). Used as the floor of the 10 dB test, it rejects real waves: only 198 gauges kept a
+surface estimate, and 57 of the 104 gauges deeper than 3000 m were lost. The floor used is the same curve held at its
+running minimum from the secondary-microseism peak onwards: the bottom of the noise notch, carried to long periods.
+With it, 259 gauges have a surface estimate.
+
+\begin{table}[H]\centering\small
+\begin{tabular}{lrrrr}\toprule
+Sensor type & Microseism peak (s) & Notch (s) & Floor (\dB) & Deep gauges \\\midrule
+APG & 6.4 & 13.9 & $-9.9$ & 20 \\
+DPG & 4.1 & 23.4 & $-30.3$ & 170 \\
+Hydrophone & 4.5 & 12.8 & $-27.5$ & 155 \\\bottomrule
+\end{tabular}
+\caption{The notch-held floor of each sensor type (5\,\% curve of the gauges deeper than 1000 m). The APG floor is higher
+because the APG counts are fewer and the gauges sit in noisier places.}\end{table}
+
+\begin{figure}[H]\centering\includegraphics[width=0.74\linewidth]{../figures/real/figS1_floors.png}
+\caption{Floors per sensor type. Thick: the notch-held floor used. Dashed: the 5\,\% curve of the deep gauges, which
+rises with the IG waves beyond 30 s. Thin: their median.}\label{fig:floors}\end{figure}
+
+\subsection{Five gauges left out of the statistics}
+Each gauge's surface IG level was compared with the median of all gauges (median over its IG bins). The spread is about
+8 dB. Five gauges are far outside it and are left out of the statistics; they keep their own surface estimate.
+
+\begin{table}[H]\centering\small
+\begin{tabularx}{\linewidth}{lrrX}\toprule
+Gauge & Depth (m) & Offset (dB) & Likely reason \\\midrule
+2D.OBS01..BDH & 2043 & $-39.9$ & factor $\sim$100 in amplitude: a unit or gain error \\
+2D.OBS02.00.BDH & 1451 & $-40.8$ & same \\
+2D.OBS05.00.BDH & 1616 & $-36.5$ & same \\
+8J.UP16..CDH & 1440 & $-29.8$ & 30 dB below its 25 deeper 8J neighbours, which are normal \\
+XE.CC02..BDH & 4444 & $+20.9$ & the pressure gauge died after 20 Sep 2018 \\\bottomrule
+\end{tabularx}
+\caption{Gauges left out of the statistics (decision of 10 Dec).}\end{table}
+
+Two groups are flagged but kept (Figure~\ref{fig:outliers}): the 14 YR hydrophones, 13--21 dB low, with records of only
+2 days; and the 3 Arctic 5F hydrophones, 14--16 dB low (sea ice could damp the waves). The 7D shelf gauges are 12--16 dB
+\emph{above} the median: that is real shelf IG, not an error.
+
+\begin{figure}[H]\centering\includegraphics[width=0.74\linewidth]{../figures/real/figS2_outliers.png}
+\caption{Surface IG level of each gauge minus the median of all gauges, against depth. Grey band: $\pm$12 dB. Circles: the
+five gauges left out.}\label{fig:outliers}\end{figure}
+
+\subsection{Statistics matched to depth}
+At 100--200 s the median surface IG of the gauges shallower than 500 m is 9--12 dB above that of the gauges deeper than
+1000 m (Figure~\ref{fig:surface}). That is more than the 5--95\,\% spread, so pooling them would mix two populations. Targets
+shallower than 750 m use the shallow statistics; deeper targets use the deep statistics. If a class had no gauges, the
+pooled statistics would be used, and the output says so.
+
+\subsection{Smooth end of the IG band}
+The surface statistics stop at 300 s. With a hard edge, the limits drop by up to 40 dB in one period bin. The wave term
+now falls to 20 dB below the floor along a raised cosine over a quarter decade (300--530 s). This is a presentation
+choice, not physics. Setting \texttt{limits.taper\_decades = 0} gives back the hard edge.
+
+\section{Checks}
+\subsection{Round trip on real gauges}
+For six gauges of different types, depths and oceans, the bins used as waves were sent up to the surface and back down. They
+fall exactly on the measured spectrum (0.0 dB, Figure~\ref{fig:rt}). All bins lie inside the validated band of the sensor.
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{../figures/real/fig1_round_trip_real.png}
+\caption{Six real gauges. Black: measured median; grey: 5--95\,\% of its windows; red circles: bins used as waves, after
+the trip up and back down; dashed: floor of the sensor type; blue: the median surface climate sent down to that depth;
+dotted: validated band edge. On the shelf (top left, centre) the swell and IG are 20--60 dB above the floor; at depth, only
+periods longer than about 50 s reach the seafloor.}\label{fig:rt}\end{figure}
+
+\subsection{No instrument roll-off taken as waves}
+A bin where the instrument response is far below its passband would be noise amplified into ``waves''. For every bin used,
+the response correction (passband level minus response) was read from the response of each gauge.
+
+\begin{table}[H]\centering\small
+\begin{tabular}{lrrrl}\toprule
+Type & Gauges & Largest correction (dB) & Median (dB) & Comment \\\midrule
+APG & 62 & 0.0 & 0.0 & flat to DC \\
+DPG & 142 & 20.8 & 0.3 & the large values are the 7D SIO DPGs \\
+Hydrophone & 55 & 10.0 & 5.1 & at most the 10 dB cap of rule V \\\bottomrule
+\end{tabular}
+\caption{Response correction in the bins used as waves.}\end{table}
+
+The 7D SIO DPGs need up to 21 dB of correction. To test it, their surface level was compared with the 7D APGs deeper than
+1000 m, at the same periods. They agree within 0.4--1.7 dB (12 APGs, 50 DPGs; 60--289 s). So the corrected DPG band is
+real signal.
+
+\section{The waves at the sea surface}
+\begin{figure}[H]\centering\includegraphics[width=0.78\linewidth]{../figures/real/fig2_surface_statistics.png}
+\caption{Sea-surface elevation seen from the seafloor: median and 5--95\,\% across gauges, for gauges shallower than
+500 m and deeper than 1000 m. Swell is seen only by shelf gauges. At 100--200 s the shelf is 9--12 dB louder.}\label{fig:surface}\end{figure}
+
+The significant height $H_s = 4\sqrt{\int S_\eta\,df}$ of the percentile curves is a sanity check against known ocean
+wave climate (open-ocean IG: millimetres to a few centimetres; swell: 1--3 m).
+
+\begin{table}[H]\centering\small
+\begin{tabular}{llrrr}\toprule
+Gauges & Band & 5\,\% & Median & 95\,\% \\\midrule
+$<$ 500 m (55) & IG 30--300 s & 0.6 cm & 2.2 cm & 5.2 cm \\
+ & IG 60--300 s & 0.5 cm & 1.7 cm & 3.9 cm \\
+ & swell 8--30 s & 0.34 m & 1.1 m & 1.9 m \\
+$>$ 1000 m (190) & IG 30--300 s & 0.6 cm & 1.6 cm & 2.6 cm \\
+ & IG 60--300 s & 0.4 cm & 0.7 cm & 1.4 cm \\\bottomrule
+\end{tabular}
+\caption{Significant height of the percentile curves. Percentiles are across gauges (each gauge's median), so they
+describe quiet and noisy sites, not calm days and storms. Few deep gauges see 30--40 s.}\end{table}
+
+\textbf{Where the statistics come from.} The coverage is very uneven (Table~\ref{tab:cov}). The Pacific dominates. The
+Atlantic IG rests on 25 hydrophones of a single network (8J). No gauge in the Southern Ocean has a valid IG estimate, and the
+swell comes only from 50 Pacific shelf gauges (Cascadia and Alaska).
+
+\begin{table}[H]\centering\small
+\begin{tabular}{lrrrrrl}\toprule
+Basin & IG gauges & APG & DPG & Hydro. & Valid at 100 s & Swell gauges \\\midrule
+Pacific & 201 & 62 & 125 & 14 & 187 & 50 \\
+Atlantic & 25 & 0 & 0 & 25 & 24 & 0 \\
+Mediterranean & 16 & 0 & 4 & 12 & 0 & 0 \\
+Indian & 9 & 0 & 9 & 0 & 7 & 0 \\
+Arctic & 3 & 0 & 0 & 3 & 2 & 0 \\
+Southern & 0 & 0 & 0 & 0 & 0 & 0 \\\midrule
+All & 254 & 62 & 138 & 54 & 220 & 50 \\\bottomrule
+\end{tabular}
+\caption{Gauges with a valid surface estimate, by basin (after the five exclusions).}\label{tab:cov}\end{table}
+
+\section{Depth-dependent limits}
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{../figures/real/fig3_depth_limits.png}
+\caption{Low (a) and high (b) limits at 50--4000 m (colours), with the static limits (thick: $<$ 500 m and $>$ 1000 m;
+dotted: the deck's 350 m split). Thin dotted: the same limits at 50 and 4000 m from pooled statistics. Thin dashed: 50 m with
+the old hard edge at 300 s.}\label{fig:limits}\end{figure}
+
+\begin{table}[H]\centering\small
+\begin{tabular}{llrrrrrrr|rr}\toprule
+ & Period & 50 m & 100 m & 200 m & 500 m & 1000 m & 2000 m & 4000 m & static $<$500 & static $>$1000 \\\midrule
+Low & 20 s & 50.4 & 47.5 & 40.2 & 13.8 & $-27.5$ & $-27.5$ & $-27.5$ & 35.5 & $-27.5$ \\
+ & 51 s & 40.0 & 39.6 & 38.9 & 36.5 & 34.3 & 22.1 & $-4.6$ & 36.3 & $-13.0$ \\
+ & 102 s & 40.9 & 40.8 & 40.7 & 40.1 & 36.0 & 34.0 & 29.1 & 38.3 & 22.6 \\
+ & 204 s & 41.9 & 41.9 & 41.8 & 41.7 & 35.6 & 35.2 & 34.3 & 38.0 & 30.1 \\\midrule
+High & 20 s & 66.3 & 63.4 & 56.2 & 29.8 & 10.6 & 10.6 & 10.6 & 72.0 & 10.6 \\
+ & 51 s & 57.0 & 56.6 & 55.9 & 53.5 & 44.9 & 32.7 & 10.6 & 60.4 & 33.2 \\
+ & 102 s & 59.2 & 59.1 & 58.9 & 58.4 & 47.5 & 45.5 & 40.6 & 65.0 & 48.2 \\
+ & 204 s & 58.0 & 57.9 & 57.9 & 57.8 & 46.7 & 46.3 & 45.4 & 66.3 & 51.5 \\\bottomrule
+\end{tabular}
+\caption{Limits in \dB. The floors here are those of all sensor types together (the notch-held deep 5\,\% and 95\,\% static curves).}\end{table}
+
+\textbf{What the figure shows.}
+\begin{itemize}
+\item The swell (8--30 s) sets the limits only on the shelf; by 500 m it is gone, and the floor takes over.
+\item The IG band reaches every depth; at 4000 m it begins at about 50 s, at 1000 m at about 30 s.
+\item The step between 500 and 1000 m comes from the switch from shallow to deep statistics, at 750 m. The deck found the same
+kind of change between 345 m and 430 m in the swell peak.
+\item The new limits are \textbf{narrower} than the static ones: the low limit is 2--7 dB higher, the high limit 3--7 dB lower.
+The cause is the percentile: the static limits are percentiles of all 3-h windows of all gauges; the new ones are percentiles
+across gauges of each gauge's median. With each gauge's own 5\,\% and 95\,\% window spectra instead of its median, the numbers
+barely move (29.6 / 41.2 \dB{} at 4000 m, 100 s, against 29.1 / 40.6). A like-for-like version would send every window up,
+not only the median (Section 10).
+\end{itemize}
+
+\section{DART bottom-pressure recorders}
+\subsection{Conversion and validation}
+Five recovered 15-s deployments were downloaded from NCEI and converted to miniSEED + StationXML
+(\texttt{DA.<WMO>.<deployment>.UDH}, a flat gain of 10 counts/Pa, tides kept). All StationXML files are schema-valid. Over
+1000 samples each, the converted data equal the CSV values exactly (0.0 dbar).
+
+One file failed at first: 52406 repeats the hour 11:00--11:59 of 6 Aug 2024 448 times after recovery (deck values). The
+converter now cuts the rows outside the on-bottom span before building the time grid; a clash during the deployment still
+stops the conversion. A test covers it.
+
+\begin{table}[H]\centering\small
+\begin{tabular}{lrrrrrr}\toprule
+Deployment & Depth (m) & Days & Step (Pa) & Step floor & Floor 30--45 s & Usable from \\\midrule
+52406 (W Pacific, 2023--24) & 1779 & 351 & 2 & 10.0 & 17.6 & 56 s \\
+44402 (NW Atlantic, 2024--25) & 2630 & 386 & 5 & 18.0 & 18.4 & 79 s \\
+46404 (Cascadia, 2010--12) & 2738 & 870 & 10 & 24.0 & 25.7 & 94 s \\
+46414 (Alaska, 2018--22) & 4667 & 1462 & 2 & 10.0 & 23.2 & 122 s \\
+41424 (W Atlantic, 2012) & 5232 & 78 & 10 & 24.0 & 27.2 & 578 s \\\bottomrule
+\end{tabular}
+\caption{The five DART records. Levels in \dB. ``Step floor'' is the white noise of rounding to the step,
+$q^2\Delta t/6$. ``Usable from'': the shortest period from which the median stays 10 dB above the 30--45 s floor up to 300 s.
+Newer recorders have finer steps. 41424 is a short summer record, when IG waves are weak.}\end{table}
+
+\subsection{Aliasing: DART against a high-rate APG}
+DART 46414 (4667 m) was compared with the APG XO.LA23 (3977 m, 125 Hz, 222 km away) in a quiet month (July 2018) and a stormy
+month (January 2019). From the APG, the record a DART would make was built in two ways: 15-s averages, or one sample every
+15 s; both were rounded to the 2 Pa step.
+
+\begin{table}[H]\centering\small
+\begin{tabular}{lrrrrrrr}\toprule
+Month & Period & APG anti-aliased & 15-s mean + step & point + step & DART & alias & DART $-$ model \\\midrule
+quiet & 30 s & $-4.6$ & 10.9 & 32.6 & 22.2 & 8.6 & 11.3 \\
+ & 51 s & 2.5 & 11.3 & 32.9 & 20.4 & 2.4 & 9.1 \\
+ & 79 s & 23.7 & 23.5 & 33.3 & 21.8 & $-0.5$ & $-1.7$ \\
+ & 102 s & 29.5 & 29.1 & 34.5 & 28.1 & $-0.3$ & $-1.0$ \\
+ & 289 s & 31.8 & 31.8 & 35.2 & 32.6 & $-0.1$ & 0.8 \\\midrule
+stormy & 30 s & $-2.9$ & 19.0 & 38.6 & 25.9 & 21.3 & 6.9 \\
+ & 51 s & 6.1 & 19.4 & 39.1 & 24.8 & 12.8 & 5.4 \\
+ & 79 s & 30.0 & 29.9 & 40.0 & 28.0 & $-0.1$ & $-1.9$ \\
+ & 102 s & 35.6 & 35.3 & 41.3 & 34.2 & $-0.3$ & $-1.1$ \\
+ & 289 s & 37.0 & 36.9 & 42.1 & 37.9 & $-0.1$ & 1.0 \\\bottomrule
+\end{tabular}
+\caption{Median levels in \dB. ``alias'' = 15-s mean minus the anti-aliased APG (before rounding).}\end{table}
+
+\begin{itemize}
+\item \textbf{DART averages over 15 s.} Point samples would be 10--15 dB above the real DART at 30--50 s.
+\item \textbf{Aliasing.} A 15-s average folds microseism energy (2--10 s) into 30--60 s: +4 to +9 dB in the quiet month,
++13 to +21 dB in the stormy month at 30--51 s, still 2.5 dB at 61 s, below 0.6 dB from 79 s.
+\item \textbf{From 79 to 289 s the DART equals the APG} within $-1.9$ to $+1.0$ dB in both months.
+\item \textbf{Not explained:} at 30--50 s the real DART is 5--11 dB above ``15-s mean + 2 Pa step''. The site, the
+electronics, or a filter we do not know of could cause it. So we propose to use DART only beyond 80 s.
+\end{itemize}
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{../figures/real/fig4_dart_vs_apg.png}
+\caption{(a, b) DART 46414 against the APG XO.LA23 in a quiet and a stormy month; green shading: the usable DART band. (c)
+The median of the five DART records; dotted: the white noise of the recorder step. Gaps at 300--500 s are period bins that
+no frequency of the 1-h Welch segments falls into.}\end{figure}
+
+\subsection{All recovered deployments}
+The NCEI inventory lists 375 recovered 15-s deployments (Pacific 311, Atlantic 64; at most 602 record-years). The command to
+download and convert them all is written (\texttt{docs/dart/batch\_all\_recovered.sh}, resumable) but was \textbf{not run}:
+about 12 GB of raw files, 2--4 h of download, 25 min of conversion. The Indian Ocean has only real-time 15-min reports online
+(14 sites); the recovered records would have to be asked from INCOIS, BOM and the Thai service.
+
+\begin{figure}[H]\centering\includegraphics[width=0.82\linewidth]{../figures/real/fig5_map_gauges_dart.png}
+\caption{The 418 atlas gauges and the 54 DART sites with recovered 15-s data; orange: the five converted.}\end{figure}
+
+\section{The code in ComPy}
+The ad-hoc scripts of the morning were turned into package code on the same branch (PR \#41, not merged).
+
+\begin{table}[H]\centering\small
+\begin{tabularx}{\linewidth}{lX}\toprule
+Code & What it does \\\midrule
+\texttt{atlas/depth\_limits\_inputs.py} & Gauges, spectra, static limits and floors from an atlas build (station-balanced models, notch-held floor) \\
+\texttt{atlas/depth\_limits\_checks.py} & Roll-off table, 7D DPG vs APG, outlier screen, coverage per bin, $H_s$, limits vs static \\
+\texttt{atlas/depth\_limits\_figures.py} & Figures 1--3, S1, S2 of this report (added) \\
+\texttt{atlas/depth\_limits.py} & Depth-matched statistics, taper, excluded gauges (added earlier today) \\
+\texttt{dart\_noise.py} & DART spectra, floor and usable band; DART-like versions of an APG; alias check; Figures 4--5 \\
+\texttt{dart.py} & Rows after recovery cut before gridding \\\midrule
+\texttt{compy-pressure-depth-limits} & new subcommands \texttt{inputs}, \texttt{checks} (besides \texttt{run}, \texttt{synthetic}) \\
+\texttt{compy-pressure-dart} & new subcommands \texttt{validate}, \texttt{spectra}, \texttt{alias}, \texttt{figures} \\\midrule
+Tests & \texttt{test\_depth\_limits\_real.py} (15), \texttt{test\_dart\_noise.py} (15), plus 5 added earlier today; all on synthetic
+data with known answers: white-noise PSD $2\sigma^2/f_s$, rounding floor $q^2\Delta t/6$, a 4.9-s sine folded to 245 s by
+point sampling and removed by a 15-s mean, station balance, notch floor, $H_s$ of a flat spectrum \\\bottomrule
+\end{tabularx}
+\caption{What was added. Additions only: no existing default or result changes.}\end{table}
+
+\textbf{Tests.} The whole suite passes: 1460 passed, 8 skipped (3 min); \texttt{ruff check} is clean.
+
+\textbf{Regression.} The whole chain was rerun from scratch with the new commands into a separate folder (\texttt{clean/}).
+Compared with the first run: inputs, surface estimates, statistics and limits differ by 0.0 dB; the DART summary and the alias
+table differ by 0.0 dB; the figures carry the same curves.
+
+\textbf{To reproduce} (conda env \texttt{compy}; the DART download also needs \texttt{h5py}):
+{\footnotesize\begin{verbatim}
+compy-pressure-depth-limits inputs --atlas-tables <atlas>/tables --native <native> --groups cluster3_labels.csv --out inputs/
+compy-pressure-depth-limits run --config run_final.json
+compy-pressure-depth-limits checks run_final/ --inputs inputs/ --native <native> --figures-dir figures/
+compy-pressure-dart validate converted/ --raw raw/ --out validation.json
+compy-pressure-dart spectra converted/ --out spectra/
+compy-pressure-dart alias --sds SDS/ --inventory XO.xml --apg XO.LA23.00.HDH --dart-spectra spectra/ \
+    --dart DA.46414.01.UDH --step-pa 2 --month "quiet 2018-07=2018-07-01:31" \
+    --month "stormy 2019-01=2019-01-01:31" --out spectra/
+compy-pressure-dart figures --dart-spectra spectra/ --alias-curves spectra/alias_check_46414_LA23_curves.npz --out figures/
+\end{verbatim}}
+
+\section{Open questions and decisions for you}
+\begin{enumerate}
+\item \textbf{Percentiles across gauges or across windows?} The new limits are narrower than the static ones because of
+this. The like-for-like method sends every 3-h window up to the surface and builds a station-balanced histogram there. It is
+not done. Which one should the limits use?
+\item \textbf{``max'' or ``sum''} to combine waves and floor? They differ by at most 3 dB.
+\item \textbf{Short band edges} (8 s on the shelf, about 30 s for deep targets) are still hard steps; only the 300 s end is tapered.
+Taper them too?
+\item \textbf{The broken gauges}: why are 2D.OBS01/02/05 about 40 dB low (a factor 100) and 8J.UP16 30 dB low? The
+StationXML gains in the atlas should be checked. YR (2-day records) and 5F (Arctic) are kept but flagged: keep them?
+\item \textbf{Coverage}: Atlantic IG from hydrophones only, no Southern Ocean, swell only on the Pacific shelf. Should the
+limits be given per basin at all, or only as a global curve with this caveat?
+\item \textbf{DART}: the 5--11 dB excess at 30--50 s is not explained. Use DART only beyond 80 s? Run the batch of 375
+deployments (12 GB, a few hours)?
+\item \textbf{The reply to Wayne} is drafted in French (\texttt{docs/reports/reply\_wayne\_draft.md}); nothing was sent.
+\end{enumerate}
+
+\vspace{4pt}\src{Log of every step and number: TOMORROW.md \S7 on the branch. Short version of this report:
+\texttt{docs/reports/depth\_limits\_DART\_2026-12-10.pdf}. Methods: METHODS.md \S8.}
+\end{document}
