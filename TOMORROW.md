@@ -440,3 +440,18 @@ valid (APG 62, DPG 142, hydrophone 55). Both runs kept (`outputs/run_notch`, `ou
 4. YR (2-day records) 13-21 dB low and 5F (Arctic) 15 dB low: kept, flagged; decide.
 5. DART 5-11 dB above the "15-s average + step" model at 30-50 s: unexplained; DART used only beyond 80 s.
 6. Batch of 375 DART deployments prepared, not run; whole test suite not rerun today (new tests + ruff only).
+
+### All recovered DART records (11 Dec 2026; user's request: download all, keep in ComPy, one copy on the Desktop before and after conversion, report on data, sensor, response, PPSD, spectrogram, time series)
+- Run folder `~/Desktop/ComPy/runs/dart_all_2026-12-11` (raw 10 GB, converted 2.8 GB, spectra, figures, logs); Desktop copy
+  `~/Desktop/DART_data/{raw_before_conversion,converted_miniSEED_StationXML}`.
+- 375 downloaded (5 after a retry: HTTP 503); 371 converted (13 DART I after the `wmo=` change); 4 refused on purpose
+  (3 repeated times with different values, 1 mixed sampling); all 371 validated (0.0 dbar vs CSV).
+- 54 sites, 585 record-years, 1764-5968 m. Spectra of 368 (3 records have no 3-h piece without a gap).
+- **The step of 10 Dec (10/5/2 Pa) was the most frequent difference, not the recorder step.** `pressure_quantum`: 176
+  records on a 10.29 Pa grid (= 1 mm of water at 670 mm/psi, an interpretation), 2005-2015; 193 with no grid coarser than
+  1 Pa (DART I and 2014-15 on). The change follows the date, not the DART generation.
+- Broken: 41421.08, 51426.05, 46410.04 (bit-error spikes, multiples of -1.25 kPa), 41420.09 (sawtooth ~590 Pa);
+  46402.02/.03 (DART I) 10 dB high.
+- Report `docs/reports/dart_all_2026-12-11.pdf` (7 pages); scripts `docs/dart/scripts_2026-12-11/`. 1471 tests pass.
+- Open: despiking the spike records; whether to put the 15-s average and a 7.5 s delay in the StationXML (not done, not
+  documented by NOAA); confirm the 670 mm/psi explanation with NOAA documentation.

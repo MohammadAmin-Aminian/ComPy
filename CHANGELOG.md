@@ -30,6 +30,10 @@
   floor and usable band; DART-like versions of a high-rate APG for the aliasing check). `dart.convert` cuts the rows
   after recovery before gridding (a repeated hour in 52406). Tests `tests/test_depth_limits_real.py`,
   `tests/test_dart_noise.py`; the clean commands reproduce the ad-hoc run of the same day exactly.
+- All recovered DART records (11 Dec 2026): `dart.convert(wmo=...)` reads DART I files (`dNNN_...`, WMO station
+  from the inventory); `dart_noise.spectra_of_converted` lists a record without any full window (0 windows) instead of
+  stopping; new `dart_noise.pressure_quantum` (grid spacing of the recorder values: 10.29 Pa up to 2014-15, finer than
+  1 Pa after). Report `docs/reports/dart_all_2026-12-11.pdf`, figures and tables `docs/figures/dart_all/`.
 - Additions only: no existing function, default or result changes.
 
 ### Pressure atlas: coverage of the gauges
