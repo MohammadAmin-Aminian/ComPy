@@ -54,6 +54,23 @@ WINDOW_DAYS = 1.5 / 24.0  # 3-h windows at 50 % overlap: one new window every 1.
 
 
 # ------------------------------------------------------------------------------------------- pure helpers
+def static_ranges(shallow_max_m=None, deep_min_m=None) -> dict:
+    """:data:`DEFAULT_STATIC_RANGES` plus a shallow set ``< shallow_max_m`` and a deep set ``> deep_min_m`` if given.
+
+    The labels (``"shallow <X m"``, ``"deep >Y m"``) are those read by :mod:`depth_limits_formulas`.
+    """
+    ranges = dict(DEFAULT_STATIC_RANGES)
+    if shallow_max_m is not None:
+        ranges[f"shallow <{float(shallow_max_m):g} m"] = (
+            None,
+            float(shallow_max_m),
+            True,
+        )
+    if deep_min_m is not None:
+        ranges[f"deep >{float(deep_min_m):g} m"] = (float(deep_min_m), None, False)
+    return ranges
+
+
 def in_range(depth_m: float, rng) -> bool:
     """``rng = (lo, hi, lo_included)``: ``lo <= depth`` (or ``lo < depth``) and ``depth < hi``; None = open side."""
     lo, hi, closed = rng
@@ -172,8 +189,12 @@ def gauge_window_levels(row, native_dir, cfg, screen_days, rule="V"):
 # ------------------------------------------------------------------------------------------- whole build
 def build_inputs(atlas_tables, native_dir, out_dir, *, groups_csv=None, rule="V", static_ranges=None,
                  min_gauges: int = 8, floor_depth_m: float = 1000.0, floor_min_gauges: int = 3,
-                 peak_band_s=(2.0, 10.0), check_npz=None, progress=True) -> dict:  # fmt: skip
-    """Write the inputs of a depth-limits run (see the module docstring); returns the report dictionary."""
+                 peak_band_s=(2.0, 10.0), check_npz=None, progress=True, percentiles=(5, 50, 95)) -> dict:  # fmt: skip
+    """Write the inputs of a depth-limits run (see the module docstring); returns the report dictionary.
+
+    ``percentiles`` adds percentile curves of the static sets to ``static_limits_all_columns.csv`` (5, 50 and 95 are
+    always written; ``static_limits.csv`` keeps only 5 and 95).
+    """
     tables, out = Path(atlas_tables), Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     cfg = json.loads((tables / "settings.json").read_text())
@@ -216,11 +237,14 @@ def build_inputs(atlas_tables, native_dir, out_dir, *, groups_csv=None, rule="V"
             np.nanmax(np.abs(med - saved[f"rule_{rule}_gaugemedian"]))
         )
     # static limits
+    pct = sorted(
+        {5, 50, 95} | {float(q) if float(q) % 1 else int(q) for q in percentiles}
+    )
     st = pd.DataFrame({"period_s": grid})
     for k in ranges:
-        c = acc[k].curves(min_gauges=min_gauges)
-        for p in (5, 50, 95):
-            st[f"{k} p{p}"] = c[p]
+        c = acc[k].curves(percentiles=pct, min_gauges=min_gauges)
+        for p in pct:
+            st[f"{k} p{p:g}"] = c[p]
         st[f"{k} gauges"] = acc[k].cover
     st.to_csv(out / "static_limits_all_columns.csv", index=False)
     st[["period_s"] + [c for c in st if c.endswith((" p5", " p95"))]].to_csv(
