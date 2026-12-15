@@ -14,3 +14,12 @@ try:
     __version__ = version("seafloor-compy")
 except PackageNotFoundError:  # running from a source tree that is not installed
     __version__ = "0+pressureqc1.3.0"
+
+
+def __getattr__(name):
+    """``compy_pressure.pressure_noise_limits``: imported on first use (keeps ``import compy_pressure`` light)."""
+    if name == "pressure_noise_limits":
+        from .atlas.depth_limits_formulas import pressure_noise_limits
+
+        return pressure_noise_limits
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

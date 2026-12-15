@@ -9,6 +9,10 @@ Subcommands
     writes nothing.
 ``synthetic --out DIR [--figures-dir DIR]``
     The whole chain on synthetic gauges (inputs written to ``DIR/inputs``), and the two demonstration figures.
+``formulas --config run.json --out DIR [--no-figures] [--install-defaults]`` (or ``formulas --synthetic --out DIR``)
+    Peterson-style coefficient tables (``P = A + B log10 T``) of the deep, shallow and depth-dependent limits, the
+    check of the explicit wavenumber, the floor regression on depth and the figures
+    (:mod:`compy_pressure.atlas.depth_limits_formulas`).
 
 Inputs (paths in the ``inputs`` section of the settings; contract to be met by an adapter from the atlas build)
 -------------------------------------------------------------------------------------------------------------
@@ -380,12 +384,67 @@ def main(argv=None):
     c.add_argument("--inputs", required=True, help="folder written by 'inputs'")
     c.add_argument("--native", help="folder of native spectra (for the roll-off table)")
     c.add_argument("--figures-dir", help="write the report figures here")
+    i.add_argument(
+        "--shallow-max-m",
+        type=float,
+        help="also write the static set of gauges shallower than this",
+    )
+    i.add_argument(
+        "--deep-min-m",
+        type=float,
+        help="also write the static set of gauges deeper than this",
+    )
+    i.add_argument("--percentiles", type=float, nargs="+", default=(5, 50, 95),
+                   help="percentiles of the static sets (5, 50 and 95 are always written)")  # fmt: skip
+    f = sub.add_parser(
+        "formulas",
+        help="Peterson-style coefficient tables of the deep, shallow and depth-dependent limits",
+    )
+    f.add_argument(
+        "--config",
+        help="settings with the 'inputs' of 'run' and an optional 'formulas' section",
+    )
+    f.add_argument(
+        "--out",
+        help="output directory (default: <output_dir of the settings>/formulas)",
+    )
+    f.add_argument(
+        "--synthetic",
+        action="store_true",
+        help="synthetic inputs, written to OUT/inputs",
+    )
+    f.add_argument("--no-figures", action="store_true")
+    f.add_argument("--install-defaults", action="store_true",
+                   help="copy the coefficient CSV and JSON to compy_pressure/reference_data (read by "
+                        "pressure_noise_limits)")  # fmt: skip
     a = ap.parse_args(argv)
+    if a.cmd == "formulas":
+        from . import depth_limits_formulas as dlf
+
+        fcfg = dlf.load_settings(a.config) if a.config else dlf.load_settings()
+        out = a.out or (
+            str(Path(fcfg["output_dir"]) / "formulas")
+            if fcfg.get("output_dir")
+            else None
+        )
+        if not out:
+            raise SystemExit("give --out or output_dir in the settings")
+        if a.synthetic:
+            dlf.run_synthetic(out, fcfg, make_figures=not a.no_figures)
+        else:
+            dlf.run_formulas(
+                fcfg,
+                out,
+                make_figures=not a.no_figures,
+                install_defaults=a.install_defaults,
+            )
+        return 0
     if a.cmd == "inputs":
-        from .depth_limits_inputs import build_inputs
+        from .depth_limits_inputs import build_inputs, static_ranges
 
         build_inputs(a.atlas_tables, a.native, a.out, groups_csv=a.groups, min_gauges=a.min_gauges,
-                     check_npz=a.check_npz, progress=True)  # fmt: skip
+                     check_npz=a.check_npz, progress=True, percentiles=a.percentiles,
+                     static_ranges=static_ranges(a.shallow_max_m, a.deep_min_m))  # fmt: skip
         return 0
     if a.cmd == "checks":
         from .depth_limits_checks import write_checks
