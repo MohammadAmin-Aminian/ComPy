@@ -469,6 +469,20 @@ compy-pressure-dart spectra dart_db/ --out dart_spectra/
 <p align="center"><a href="docs/figures/fig2_synthetic_depth_limits.png"><img src="docs/figures/fig2_synthetic_depth_limits.png" width="760" alt="Synthetic depth-dependent limits over placeholder static limits"></a></p>
 <p align="center"><sub><b>Synthetic depth-dependent limits</b> from a synthetic wave climate and a synthetic DPG floor, over two placeholder curves standing for the static limits.</sub></p>
 
+**Limits as formulas (Peterson form).** The deep (> 1000 m), shallow (< 500 m) and depth-dependent limits are also
+given as coefficient tables, `P = A + B log10(T)` in each period band, like Tables 3 and 4 of Peterson (1993). The depth
+set is `max(wave term, floor term)`: a sea-surface table sent down to depth h with the explicit wavenumber of Guo (2002)
+(within 0.12 dB of the exact solution), and a floor with a depth law in the microseism band (+2.26 dB/km low,
++1.53 dB/km high). Every table is within 1.5 dB of its curve. Tables, figures and the command for the real spectra are in
+[docs/limit_formulas](docs/limit_formulas); the method is in [METHODS.md](METHODS.md), section 9.
+
+```python
+from compy_pressure import pressure_noise_limits
+
+# dB re 1 Pa^2/Hz at 5 s and 100 s, 3000 m of water
+pressure_noise_limits([5.0, 100.0], depth=3000.0, kind="high", set="depth")
+```
+
 ### RHUM-RUM (YV), Indian Ocean
 
 Eight broadband stations, 2012–2013, the network of Aminian et al. (2025).

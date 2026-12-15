@@ -455,3 +455,19 @@ valid (APG 62, DPG 142, hydrophone 55). Both runs kept (`outputs/run_notch`, `ou
 - Report `docs/reports/dart_all_2026-12-11.pdf` (7 pages); scripts `docs/dart/scripts_2026-12-11/`. 1471 tests pass.
 - Open: despiking the spike records; whether to put the 15-s average and a 7.5 s delay in the StationXML (not done, not
   documented by NOAA); confirm the 670 mm/psi explanation with NOAA documentation.
+
+### Coefficient tables of the limits (15 Dec 2026; branch `depth-limits-formulas`, stacked on this one)
+- W. Crawford's request (Peterson-style tables): `compy-pressure-depth-limits formulas`; module
+  `compy_pressure.atlas.depth_limits_formulas`; `compy_pressure.pressure_noise_limits(period, depth, kind, set)`.
+  Three sets: deep > 1000 m, shallow < 500 m (thresholds are settings), depth = max(wave, floor). Method: METHODS.md
+  section 9. Tables, figures and the run command: `docs/limit_formulas/` (`run_real.sh INPUTS OUT`).
+- Real run (inputs of 10 Dec, same five exclusions), `~/Desktop/ComPy/runs/depth_limits_DART_2026-12-10/formulas_2026-12-15`:
+  5-14 bands per curve, all within 1.5 dB. Guo k within 0.79 % / 0.12 dB of Newton. Floor regression on depth in
+  2-10 s: +2.26 (low) and +1.53 (high) dB/km, p < 1e-11, so the depth law is applied. Sum - max at most 2.71 dB.
+  Packaged in `compy_pressure/reference_data/pressure_noise_limit_*`.
+- Found: the 14 YR hydrophones (usable band to 46 s) pull the 5 % surface curve 5-13 dB down at 30-43 s, then leave at
+  46.8 s. The comparison run without them (S_eta only) is in `docs/limit_formulas/2026-12-15_noYR`. 7D.FS01B is a dead
+  channel (-3000 dB), ignored by the floor regression.
+- Open (in the pull request): the percentiles; max vs sum; thresholds 500/1000 vs 350/2000; pooled vs depth-matched
+  S_eta (pooled is the default here, depth-matched on 10 Dec); min_sites = 10; NaN where waves are unconstrained; YR in
+  S_eta; the floor taken from the deep gauges; percentiles across gauges vs across windows (item 1 above).

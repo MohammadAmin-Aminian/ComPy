@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+### Noise limits as coefficient tables (Peterson form)
+
+- `compy_pressure.atlas.depth_limits_formulas` and `compy-pressure-depth-limits formulas`: coefficient tables
+  (`P = A + B log10(T)` per period band) of three limit sets. The deep and shallow sets are static; their thresholds
+  are settings (default 1000 m and 500 m). The depth set is `max` (or `sum`) of a wave term and a floor term. The wave
+  term is the 5 %/95 % sea-surface table sent down with the explicit wavenumber of Guo (2002) or Eckart (1952), checked
+  against Newton: at most 0.79 % / 0.12 dB for Guo. The floor term carries a depth law in 2-10 s when the regression on
+  depth is significant (+2.26 / +1.53 dB/km on the real gauges).
+  - Fit: continuous breakpoints chosen automatically within a tolerance (1.5 dB), knots refined at the worst point,
+    NaN gaps not bridged.
+  - Outputs: CSV/LaTeX/Markdown/JSON tables, fit report, wavenumber check, floor regression, max-vs-sum table and five
+    figures.
+  - Settings: the `formulas` section (`FORMULA_DEFAULTS`), including `surface_exclude_gauges` (gauges left out of the
+    sea-surface statistics only).
+- `compy_pressure.pressure_noise_limits(period, depth=None, kind, set, rule=None)` reads the tables shipped in
+  `compy_pressure/reference_data` (real run of 15 Dec 2026, 418 gauges).
+- `compy-pressure-depth-limits inputs --shallow-max-m --deep-min-m --percentiles`: extra static sets and percentiles,
+  added to `static_limits_all_columns.csv`. The default output is unchanged.
+- `docs/limit_formulas`: tables, figures, the comparison without the YR hydrophones in the sea-surface statistics, and
+  `run_real.sh` (one command on the real inputs). Method in `METHODS.md` section 9. Tests:
+  `tests/test_depth_limits_formulas.py`.
+
 ### Depth-dependent noise limits and DART bottom-pressure data (BRUIT-FM)
 
 - `compy_pressure.atlas.depth_limits` and the command `compy-pressure-depth-limits` (`run`, `synthetic`): seafloor
