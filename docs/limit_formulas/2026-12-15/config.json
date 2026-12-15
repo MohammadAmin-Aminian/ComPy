@@ -1,0 +1,57 @@
+{
+  "_comment": "Settings of this run; inputs are the files of 'compy-pressure-depth-limits inputs' (real data, 418 gauges, 10 Dec 2026 build). Rerun: docs/limit_formulas/run_real.sh INPUTS_DIR OUT_DIR",
+  "inputs": {
+    "gauges_csv": "gauges.csv",
+    "spectra_npz": "spectra.npz",
+    "floors_csv": "floors_notch.csv",
+    "static_limits_csv": "static_limits.csv",
+    "static_all_columns_csv": "static_limits_all_columns.csv"
+  },
+  "output_dir": "(the --out folder)",
+  "statistics": {
+    "exclude_gauges": {
+      "2D.OBS01..BDH": "surface IG 40 dB below the median of all gauges (unit or gain)",
+      "2D.OBS02.00.BDH": "surface IG 41 dB below the median of all gauges (unit or gain)",
+      "2D.OBS05.00.BDH": "surface IG 36 dB below the median of all gauges (unit or gain)",
+      "8J.UP16..CDH": "surface IG 30 dB below the median and below its 25 deeper 8J neighbours",
+      "XE.CC02..BDH": "surface IG 21 dB above the median; pressure gauge dead after 20 Sep 2018"
+    }
+  },
+  "limits": {
+    "rule": "max",
+    "taper_decades": 0.25
+  },
+  "formulas": {
+    "depth_thresholds_m": {
+      "shallow_max": 500.0,
+      "deep_min": 1000.0
+    },
+    "percentiles": {
+      "low": 5,
+      "high": 95
+    },
+    "surface_statistics": "pooled",
+    "min_sites": 10,
+    "wavenumber": "guo2002",
+    "rule": "max",
+    "unconstrained_waves": "nan",
+    "fit": {
+      "tolerance_db": 1.5
+    },
+    "floor": {
+      "depth_law": "auto",
+      "microseism_band_s": [
+        2.0,
+        10.0
+      ]
+    },
+    "figure_depths_m": [
+      100,
+      250,
+      500,
+      1000,
+      2000,
+      4000
+    ]
+  }
+}

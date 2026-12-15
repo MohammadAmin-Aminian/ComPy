@@ -1,0 +1,64 @@
+{
+ "tables": {
+  "coefficients": "pressure_noise_limit_coefficients.csv",
+  "parameters": "pressure_noise_limit_parameters.json",
+  "latex": "pressure_noise_limit_tables.tex",
+  "markdown": "pressure_noise_limit_tables.md"
+ },
+ "segments": {
+  "deep low": 14,
+  "deep high": 11,
+  "shallow low": 13,
+  "shallow high": 10,
+  "surface all low": 9,
+  "surface all high": 5,
+  "floor low": 9,
+  "floor high": 8
+ },
+ "max_misfit_db": {
+  "deep low": 1.123,
+  "deep high": 1.425,
+  "shallow low": 1.461,
+  "shallow high": 1.455,
+  "surface all low": 1.441,
+  "surface all high": 1.352,
+  "floor low": 1.117,
+  "floor high": 1.425
+ },
+ "wavenumber_check": {
+  "guo2002": {
+   "max_rel_error_percent": 0.7888027636322124,
+   "max_transfer_error_db": 0.11921972643135659,
+   "max_transfer_error_db_within_cap": 0.11921972643135659
+  },
+  "eckart1952": {
+   "max_rel_error_percent": 4.979783510869111,
+   "max_transfer_error_db": 0.39803690641732614,
+   "max_transfer_error_db_within_cap": 0.39803690641732614
+  }
+ },
+ "depth_law": {
+  "low": {
+   "applied": true,
+   "slope_db_per_km": 2.2555064005934065,
+   "regression_slope_db_per_km": 2.2555064005934065,
+   "p_value": 4.803531281694195e-16,
+   "effect_db": 10.947551416560216,
+   "n": 314,
+   "h_ref_m": 3310.5
+  },
+  "high": {
+   "applied": true,
+   "slope_db_per_km": 1.529537137622602,
+   "regression_slope_db_per_km": 1.529537137622602,
+   "p_value": 3.6758294793024735e-12,
+   "effect_db": 7.423914404878823,
+   "n": 314,
+   "h_ref_m": 3310.5
+  }
+ },
+ "max_vs_sum_db": {
+  "max": 2.7069334491731394,
+  "median_of_medians": 6.395843761845975e-05
+ }
+}
