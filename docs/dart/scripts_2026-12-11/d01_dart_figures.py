@@ -42,19 +42,51 @@ for f in sorted(CONV.glob("*.UDH.json")):
     if r.get("refused"):
         continue
     m, q = r["meta"], r["qc"]
-    rows.append(dict(seed_id=f.name[:-5], deployment=m["deployment_id"], wmo=int(m["wmo"]), lat=m["latitude"],
-                     lon=m["longitude"], depth_m=m["depth_m"], start=m["start"][:10], end=m["end"][:10],
-                     days=q["record_days"], gap_fraction=q["gap_fraction"], spikes=q["spikes"],
-                     step_pa=q["resolution"]["step_pa"], white_floor_db=q["resolution"]["white_floor_db"],
-                     sensor_model=m.get("sensor_model") or "", serial=m.get("serial_number") or "",
-                     provider=m.get("provider") or ""))
+    rows.append(
+        dict(
+            seed_id=f.name[:-5],
+            deployment=m["deployment_id"],
+            wmo=int(m["wmo"]),
+            lat=m["latitude"],
+            lon=m["longitude"],
+            depth_m=m["depth_m"],
+            start=m["start"][:10],
+            end=m["end"][:10],
+            days=q["record_days"],
+            gap_fraction=q["gap_fraction"],
+            spikes=q["spikes"],
+            step_pa=q["resolution"]["step_pa"],
+            white_floor_db=q["resolution"]["white_floor_db"],
+            sensor_model=m.get("sensor_model") or "",
+            serial=m.get("serial_number") or "",
+            provider=m.get("provider") or "",
+        )
+    )
 T = pd.DataFrame(rows)
-T["year"] = pd.to_datetime(T.start).dt.year + pd.to_datetime(T.start).dt.dayofyear / 365.25
+T["year"] = (
+    pd.to_datetime(T.start).dt.year + pd.to_datetime(T.start).dt.dayofyear / 365.25
+)
 summ = pd.read_csv(SPEC / "dart_summary.csv")
-T = T.merge(summ[["seed_id", "median_30_45s_db", "median_100s_db", "median_300s_db", "shortest_usable_s", "windows"]],
-            on="seed_id", how="left")
-QF = CONV.parent / "quantum.csv"  # q01_quantum.py: grid the values sit on (dart_noise.pressure_quantum)
-T = T.merge(pd.read_csv(QF)[["seed_id", "quantum_pa", "score"]], on="seed_id", how="left")
+T = T.merge(
+    summ[
+        [
+            "seed_id",
+            "median_30_45s_db",
+            "median_100s_db",
+            "median_300s_db",
+            "shortest_usable_s",
+            "windows",
+        ]
+    ],
+    on="seed_id",
+    how="left",
+)
+QF = (
+    CONV.parent / "quantum.csv"
+)  # q01_quantum.py: grid the values sit on (dart_noise.pressure_quantum)
+T = T.merge(
+    pd.read_csv(QF)[["seed_id", "quantum_pa", "score"]], on="seed_id", how="left"
+)
 
 
 def qclass(q):
@@ -66,15 +98,29 @@ def qclass(q):
 
 
 T["qclass"] = [qclass(q) for q in T.quantum_pa]
-QC = {"10.3 Pa grid": "#d95f02", "other grid (2-15 Pa)": "#7570b3", "finer than 1 Pa": "#1b9e77"}
-T = T.merge(INV[["deployment_id", "basin"]].rename(columns={"deployment_id": "deployment"}), on="deployment", how="left")
+QC = {
+    "10.3 Pa grid": "#d95f02",
+    "other grid (2-15 Pa)": "#7570b3",
+    "finer than 1 Pa": "#1b9e77",
+}
+T = T.merge(
+    INV[["deployment_id", "basin"]].rename(columns={"deployment_id": "deployment"}),
+    on="deployment",
+    how="left",
+)
 T.to_csv(OUT / "dart_records.csv", index=False)
-T.groupby("sensor_model").agg(records=("seed_id", "size"), years=("days", lambda d: d.sum() / 365.25)).round(1).to_csv(
-    OUT / "sensor_models.csv")
-T.groupby("qclass").agg(records=("seed_id", "size"), first=("year", "min"), last=("year", "max"),
-                        years=("days", lambda d: d.sum() / 365.25), quantum_pa=("quantum_pa", "median"),
-                        floor_db=("median_30_45s_db", "median"), usable_s=("shortest_usable_s", "median")).round(2).to_csv(
-    OUT / "steps.csv")
+T.groupby("sensor_model").agg(
+    records=("seed_id", "size"), years=("days", lambda d: d.sum() / 365.25)
+).round(1).to_csv(OUT / "sensor_models.csv")
+T.groupby("qclass").agg(
+    records=("seed_id", "size"),
+    first=("year", "min"),
+    last=("year", "max"),
+    years=("days", lambda d: d.sum() / 365.25),
+    quantum_pa=("quantum_pa", "median"),
+    floor_db=("median_30_45s_db", "median"),
+    usable_s=("shortest_usable_s", "median"),
+).round(2).to_csv(OUT / "steps.csv")
 print(len(T), "records,", round(T.days.sum() / 365.25, 1), "record-years")
 
 # ------------------------------------------------------------------ fig D1: map
@@ -87,19 +133,44 @@ try:
     ax.set_global()
     ax.add_feature(cfeature.LAND.with_scale("110m"), color="0.88")
     ax.coastlines("110m", lw=0.4, color="0.5")
-    site = T.groupby("wmo").agg(lat=("lat", "median"), lon=("lon", "median"), depth=("depth_m", "median"),
-                                years=("days", lambda d: d.sum() / 365.25))
-    sc = ax.scatter(site.lon, site.lat, c=site.depth, s=12 + 6 * site.years, cmap=afig.DEPTH_CMAP, edgecolor="k",
-                    lw=0.5, transform=ccrs.PlateCarree(), zorder=4)
+    site = T.groupby("wmo").agg(
+        lat=("lat", "median"),
+        lon=("lon", "median"),
+        depth=("depth_m", "median"),
+        years=("days", lambda d: d.sum() / 365.25),
+    )
+    sc = ax.scatter(
+        site.lon,
+        site.lat,
+        c=site.depth,
+        s=12 + 6 * site.years,
+        cmap=afig.DEPTH_CMAP,
+        edgecolor="k",
+        lw=0.5,
+        transform=ccrs.PlateCarree(),
+        zorder=4,
+    )
     cb = plt.colorbar(sc, ax=ax, shrink=0.6, pad=0.02)
     cb.set_label("Water depth (m)")
     ex = T[T.seed_id == EX]
     if len(ex):
-        ax.scatter(ex.lon, ex.lat, marker="*", s=260, color="#ff7f00", edgecolor="k", transform=ccrs.PlateCarree(),
-                   zorder=5, label=f"example record {EX}")
+        ax.scatter(
+            ex.lon,
+            ex.lat,
+            marker="*",
+            s=260,
+            color="#ff7f00",
+            edgecolor="k",
+            transform=ccrs.PlateCarree(),
+            zorder=5,
+            label=f"example record {EX}",
+        )
         ax.legend(loc="lower left", fontsize=8)
-    ax.set_title(f"DART sites with recovered 15-s data: {len(site)} sites, {len(T)} records, "
-                 f"{T.days.sum() / 365.25:.0f} record-years (symbol size: years of data)", fontsize=10)
+    ax.set_title(
+        f"DART sites with recovered 15-s data: {len(site)} sites, {len(T)} records, "
+        f"{T.days.sum() / 365.25:.0f} record-years (symbol size: years of data)",
+        fontsize=10,
+    )
     save(fig, "D1_map.png")
 except ImportError:
     print("no cartopy: map skipped")
@@ -110,13 +181,19 @@ ax = axes[0]
 order = T.groupby("wmo").start.min().sort_values().index
 ypos = {w: i for i, w in enumerate(order)}
 for r in T.itertuples():
-    ax.plot([pd.Timestamp(r.start), pd.Timestamp(r.end)], [ypos[r.wmo]] * 2, lw=2.2,
-            color=QC[r.qclass])
+    ax.plot(
+        [pd.Timestamp(r.start), pd.Timestamp(r.end)],
+        [ypos[r.wmo]] * 2,
+        lw=2.2,
+        color=QC[r.qclass],
+    )
 for s, c in QC.items():
     ax.plot([], [], color=c, lw=3, label=s)
 ax.set_yticks([])
 ax.set_ylabel(f"{len(order)} sites (sorted by first deployment)")
-ax.set_title("(a) Records in time, coloured by recorder resolution", loc="left", fontsize=10)
+ax.set_title(
+    "(a) Records in time, coloured by recorder resolution", loc="left", fontsize=10
+)
 ax.legend(fontsize=8, loc="upper left")
 ax = axes[1]
 ax.hist(T.depth_m, bins=np.arange(0, 7000, 250), color="#1f5fa8")
@@ -126,12 +203,18 @@ ax.set_title("(b) Depth of the records", loc="left", fontsize=10)
 ax = axes[2]
 for s, c in QC.items():
     m = T.qclass == s
-    ax.scatter(T.year[m], T.median_30_45s_db[m], s=14, color=c, label=f"{s} ({m.sum()})")
+    ax.scatter(
+        T.year[m], T.median_30_45s_db[m], s=14, color=c, label=f"{s} ({m.sum()})"
+    )
 for s, c in ((10.29, "#d95f02"), (1.0, "#1b9e77")):
     ax.axhline(10 * np.log10(s**2 * 15 / 6), color=c, ls=":", lw=1)
 ax.set_xlabel("Start of the record (year)")
 ax.set_ylabel("Level at 30-45 s (dB re 1 Pa$^2$/Hz)")
-ax.set_title("(c) Floor at 30-45 s; dotted: rounding noise of 10.29 Pa and 1 Pa", loc="left", fontsize=10)
+ax.set_title(
+    "(c) Floor at 30-45 s; dotted: rounding noise of 10.29 Pa and 1 Pa",
+    loc="left",
+    fontsize=10,
+)
 ax.legend(fontsize=8)
 fig.tight_layout()
 save(fig, "D2_inventory.png")
@@ -145,9 +228,21 @@ h = resp.get_evalresp_response_for_frequencies(f, output="DEF")
 box = np.sinc(15 * f)  # 15-s mean, normalised sinc
 fig, axes = plt.subplots(1, 2, figsize=(12.5, 4.4))
 ax = axes[0]
-ax.semilogx(1 / f, 20 * np.log10(np.abs(h)), color="k", lw=2, label="StationXML response (counts/Pa)")
-ax.semilogx(1 / f, 20 * np.log10(np.abs(h) * np.abs(box)), color="#d95f02", lw=1.6, ls="--",
-            label="with the 15-s average of the recorder")
+ax.semilogx(
+    1 / f,
+    20 * np.log10(np.abs(h)),
+    color="k",
+    lw=2,
+    label="StationXML response (counts/Pa)",
+)
+ax.semilogx(
+    1 / f,
+    20 * np.log10(np.abs(h) * np.abs(box)),
+    color="#d95f02",
+    lw=1.6,
+    ls="--",
+    label="with the 15-s average of the recorder",
+)
 ax.axvline(30, color="0.4", ls=":", lw=1)
 ax.text(33, 2, "Nyquist 30 s", fontsize=8, color="0.3")
 ax.set_xlabel("Period (s)")
@@ -155,12 +250,24 @@ ax.set_ylabel("Gain (dB re 1 count/Pa)")
 ax.set_ylim(0, 25)
 ax.grid(alpha=0.3, which="both")
 ax.legend(fontsize=8, loc="lower right")
-ax.set_title(f"(a) Amplitude: sensitivity {resp.instrument_sensitivity.value:g} counts/Pa "
-             f"({1 / resp.instrument_sensitivity.value:g} Pa per count)", loc="left", fontsize=10)
+ax.set_title(
+    f"(a) Amplitude: sensitivity {resp.instrument_sensitivity.value:g} counts/Pa "
+    f"({1 / resp.instrument_sensitivity.value:g} Pa per count)",
+    loc="left",
+    fontsize=10,
+)
 ax = axes[1]
-ax.semilogx(1 / f, np.degrees(np.angle(h)), color="k", lw=2, label="StationXML response")
-ax.semilogx(1 / f, np.degrees(np.angle(h * np.exp(-1j * np.pi * f * 15))), color="#d95f02", ls="--", lw=1.6,
-            label="if the time stamp is the start of the 15-s average (7.5 s delay)")
+ax.semilogx(
+    1 / f, np.degrees(np.angle(h)), color="k", lw=2, label="StationXML response"
+)
+ax.semilogx(
+    1 / f,
+    np.degrees(np.angle(h * np.exp(-1j * np.pi * f * 15))),
+    color="#d95f02",
+    ls="--",
+    lw=1.6,
+    label="if the time stamp is the start of the 15-s average (7.5 s delay)",
+)
 ax.axvline(30, color="0.4", ls=":", lw=1)
 ax.set_xlabel("Period (s)")
 ax.set_ylabel("Phase (degrees)")
@@ -174,8 +281,10 @@ save(fig, "D3_response.png")
     f"{EX}\nsensor: {cha.sensor.description}\nsensitivity: {resp.instrument_sensitivity.value} "
     f"{resp.instrument_sensitivity.input_units}->{resp.instrument_sensitivity.output_units} at "
     f"{resp.instrument_sensitivity.frequency} Hz\nstages: {len(resp.response_stages)}\n"
-    + "\n".join(str(s).splitlines()[0] for s in resp.response_stages) + f"\nsample rate {cha.sample_rate} Hz, "
-    f"depth {-cha.elevation} m, start {cha.start_date}, end {cha.end_date}\n")
+    + "\n".join(str(s).splitlines()[0] for s in resp.response_stages)
+    + f"\nsample rate {cha.sample_rate} Hz, "
+    f"depth {-cha.elevation} m, start {cha.start_date}, end {cha.end_date}\n"
+)
 
 # ------------------------------------------------------------------ fig D4: time series of the example
 st = read(str(CONV / f"{EX}__*.mseed"))
@@ -188,24 +297,37 @@ ax = axes[0]
 k = max(1, x.size // 200000)
 ax.plot(t[::k], x[::k] / 1e4, color="k", lw=0.3)
 ax.set_ylabel("Bottom pressure (dbar)")
-ax.set_title(f"(a) {EX}, whole record: tides, settling at the start, slow drift and steps of the gauge (absolute pressure, "
-             f"{-cha.elevation:.0f} m)", loc="left", fontsize=10)
+ax.set_title(
+    f"(a) {EX}, whole record: tides, settling at the start, slow drift and steps of the gauge (absolute pressure, "
+    f"{-cha.elevation:.0f} m)",
+    loc="left",
+    fontsize=10,
+)
 i0 = int(30 * 86400 / 15)
 seg = slice(i0, i0 + int(7 * 86400 / 15))
 ax = axes[1]
 ax.plot(t[seg], x[seg] / 1e4, color="k", lw=0.6)
 ax.set_ylabel("dbar")
-ax.set_title("(b) One week: the tide (about 1-3 dbar, i.e. 1-3 m of water)", loc="left", fontsize=10)
+ax.set_title(
+    "(b) One week: the tide (about 1-3 dbar, i.e. 1-3 m of water)",
+    loc="left",
+    fontsize=10,
+)
 sos = signal.butter(4, 1 / 3600, "highpass", fs=1 / 15, output="sos")
 res = signal.sosfiltfilt(sos, x - x.mean())
 ax = axes[2]
 seg2 = slice(i0, i0 + int(2 * 86400 / 15))
 ax.plot(t[seg2], res[seg2], color="#1f5fa8", lw=0.5)
 ax.set_ylabel("Pa")
-ax.set_title("(c) Two days, high-pass 1 h (tide removed): infragravity waves",
-             loc="left", fontsize=10)
+ax.set_title(
+    "(c) Two days, high-pass 1 h (tide removed): infragravity waves",
+    loc="left",
+    fontsize=10,
+)
 for a in axes[1:]:
-    a.xaxis.set_major_formatter(mdates.ConciseDateFormatter(a.xaxis.get_major_locator()))
+    a.xaxis.set_major_formatter(
+        mdates.ConciseDateFormatter(a.xaxis.get_major_locator())
+    )
 axes[0].xaxis.set_major_locator(mdates.AutoDateLocator(minticks=4, maxticks=10))
 axes[0].xaxis.set_major_formatter(mdates.DateFormatter("%Y-%m"))
 axes[0].set_xlim(t[0], t[-1])
@@ -225,9 +347,15 @@ for ax, (sid, c) in zip(axes, pair):
     v = v - np.polyval(np.polyfit(mins, v, 2), mins)
     ax.step(mins, v, where="mid", color=c, lw=1)
     r = T.set_index("seed_id").loc[sid]
-    qtxt = f"values on a {r.quantum_pa:.2f} Pa grid" if np.isfinite(r.quantum_pa) else "no grid coarser than 1 Pa"
+    qtxt = (
+        f"values on a {r.quantum_pa:.2f} Pa grid"
+        if np.isfinite(r.quantum_pa)
+        else "no grid coarser than 1 Pa"
+    )
     ax.set_title(f"{sid}, {r.start[:4]}: {qtxt}", loc="left", fontsize=10)
-    ax.set_xlabel(f"Minutes from {(tr2.stats.starttime + n0 * 15).strftime('%Y-%m-%d %H:%M')} UTC")
+    ax.set_xlabel(
+        f"Minutes from {(tr2.stats.starttime + n0 * 15).strftime('%Y-%m-%d %H:%M')} UTC"
+    )
     ax.grid(alpha=0.3)
 axes[0].set_ylabel("Pa (tide removed)")
 fig.tight_layout()
@@ -253,17 +381,28 @@ cb = plt.colorbar(pc, ax=ax, pad=0.01)
 cb.set_label(LAB)
 ax.axhline(80, color="w", ls="--", lw=0.8)
 ax.text(tt[2], 86, "80 s", color="w", fontsize=8)
-ax.set_title(f"Spectrogram of {EX} (daily median of 3-h PSDs): IG energy beyond 80 s is stronger in winter",
-             loc="left", fontsize=10)
+ax.set_title(
+    f"Spectrogram of {EX} (daily median of 3-h PSDs): IG energy beyond 80 s is stronger in winter",
+    loc="left",
+    fontsize=10,
+)
 fig.tight_layout()
 save(fig, "D5_spectrogram.png")
 
 edges = np.arange(0, 70.5, 1.0)
-H = np.array([np.histogram(D[:, j][np.isfinite(D[:, j])], bins=edges)[0] for j in range(D.shape[1])], float)
+H = np.array(
+    [
+        np.histogram(D[:, j][np.isfinite(D[:, j])], bins=edges)[0]
+        for j in range(D.shape[1])
+    ],
+    float,
+)
 H = H / np.maximum(H.sum(axis=1, keepdims=True), 1)
 fig, axes = plt.subplots(1, 2, figsize=(13, 5))
 ax = axes[0]
-pc = ax.pcolormesh(P[keep], edges[:-1] + 0.5, H.T * 100, cmap="viridis", shading="nearest", vmax=12)
+pc = ax.pcolormesh(
+    P[keep], edges[:-1] + 0.5, H.T * 100, cmap="viridis", shading="nearest", vmax=12
+)
 q = np.nanpercentile(D, [5, 50, 95], axis=0)
 for y, ls in zip(q, (":", "-", ":")):
     ax.plot(P[keep], y, color="w", ls=ls, lw=1.2)
@@ -272,7 +411,9 @@ ax.set_xlabel("Period (s)")
 ax.set_ylabel(LAB)
 ax.axvline(80, color="w", ls="--", lw=0.8)
 plt.colorbar(pc, ax=ax, pad=0.01).set_label("Probability (%)")
-ax.set_title(f"(a) PPSD of {EX}: {len(D)} 3-h windows; 5, 50, 95 %", loc="left", fontsize=10)
+ax.set_title(
+    f"(a) PPSD of {EX}: {len(D)} 3-h windows; 5, 50, 95 %", loc="left", fontsize=10
+)
 ax = axes[1]
 cm = plt.get_cmap(afig.DEPTH_CMAP)
 norm = matplotlib.colors.Normalize(T.depth_m.min(), T.depth_m.max())
@@ -280,7 +421,9 @@ for r in T.itertuples():
     fz = SPEC / f"{r.seed_id}_spectra.npz"
     if fz.exists():
         zz = np.load(fz)
-        ax.plot(zz["periods_s"], zz["p50_db"], color=cm(norm(r.depth_m)), lw=0.6, alpha=0.6)
+        ax.plot(
+            zz["periods_s"], zz["p50_db"], color=cm(norm(r.depth_m)), lw=0.6, alpha=0.6
+        )
 ax.set_xscale("log")
 ax.set_xlim(30, 600)
 ax.set_ylim(5, 55)
@@ -303,7 +446,11 @@ for s, c in QC.items():
     axes[1].scatter(T.depth_m[m], T.median_100s_db[m], s=14, color=c, label=s)
 axes[0].set_yscale("log")
 axes[0].set_ylabel("Shortest usable period (s)")
-axes[0].set_title("(a) Median 10 dB above the 30-45 s floor from (s), up to 300 s", loc="left", fontsize=10)
+axes[0].set_title(
+    "(a) Median 10 dB above the 30-45 s floor from (s), up to 300 s",
+    loc="left",
+    fontsize=10,
+)
 axes[1].set_ylabel("Median level at 100 s (dB re 1 Pa$^2$/Hz)")
 axes[1].set_title("(b) IG level at 100 s", loc="left", fontsize=10)
 for a in axes:
@@ -316,8 +463,20 @@ print("figures written to", OUT)
 
 # ------------------------------------------------------------------ fig D8: records with a high floor (problems)
 bad = T[T.median_30_45s_db > 35].sort_values("median_30_45s_db", ascending=False)
-bad[["seed_id", "deployment", "start", "end", "depth_m", "spikes", "gap_fraction", "median_30_45s_db",
-     "median_100s_db", "qclass"]].to_csv(OUT / "high_floor_records.csv", index=False)
+bad[
+    [
+        "seed_id",
+        "deployment",
+        "start",
+        "end",
+        "depth_m",
+        "spikes",
+        "gap_fraction",
+        "median_30_45s_db",
+        "median_100s_db",
+        "qclass",
+    ]
+].to_csv(OUT / "high_floor_records.csv", index=False)
 show = bad.seed_id.tolist()[:4]
 fig, axes = plt.subplots(len(show), 1, figsize=(12.5, 2.3 * len(show)))
 for ax, sid in zip(np.atleast_1d(axes), show):
@@ -327,14 +486,25 @@ for ax, sid in zip(np.atleast_1d(axes), show):
     tr2 = max(s2, key=lambda t_: t_.stats.npts)
     n0 = tr2.stats.npts // 2
     piece = tr2.data[n0 : n0 + int(2 * 86400 / 15)].astype(float)
-    tt2 = mdates.date2num(pd.to_datetime(tr2.times("timestamp")[n0 : n0 + piece.size], unit="s"))
-    hp = signal.sosfiltfilt(signal.butter(4, 1 / 3600, "highpass", fs=1 / 15, output="sos"), piece - piece.mean())
+    tt2 = mdates.date2num(
+        pd.to_datetime(tr2.times("timestamp")[n0 : n0 + piece.size], unit="s")
+    )
+    hp = signal.sosfiltfilt(
+        signal.butter(4, 1 / 3600, "highpass", fs=1 / 15, output="sos"),
+        piece - piece.mean(),
+    )
     ax.plot(tt2, hp, color="k", lw=0.4)
     r = T.set_index("seed_id").loc[sid]
-    ax.set_title(f"{sid} ({r.deployment}, {r.depth_m:.0f} m): floor {r.median_30_45s_db:.0f} dB at 30-45 s, "
-                 f"{int(r.spikes)} spikes flagged; two days, high-pass 1 h", loc="left", fontsize=9)
+    ax.set_title(
+        f"{sid} ({r.deployment}, {r.depth_m:.0f} m): floor {r.median_30_45s_db:.0f} dB at 30-45 s, "
+        f"{int(r.spikes)} spikes flagged; two days, high-pass 1 h",
+        loc="left",
+        fontsize=9,
+    )
     ax.set_ylabel("Pa")
-    ax.xaxis.set_major_formatter(mdates.ConciseDateFormatter(ax.xaxis.get_major_locator()))
+    ax.xaxis.set_major_formatter(
+        mdates.ConciseDateFormatter(ax.xaxis.get_major_locator())
+    )
     ax.grid(alpha=0.3)
 fig.tight_layout()
 save(fig, "D8_problem_records.png")

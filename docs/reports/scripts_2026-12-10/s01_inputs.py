@@ -15,6 +15,7 @@ for the deck's 350 m split, which must reproduce noise_model_shallow_deep_V.csv.
 Writes inputs/: gauges.csv, spectra.npz, static_limits.csv, floors_deep5.csv, floors_notch.csv, floors_deep50.csv, s01_checks.json
 Run: conda activate compy; python s01_inputs.py   (about 2-4 min, one process, < 2 GB)
 """
+
 import json
 import sys
 import time
@@ -34,8 +35,14 @@ INP = RUN / "inputs"
 INP.mkdir(exist_ok=True)
 MINW = V.MIN_PER_PERIOD  # 28 windows
 NB = len(V.edges) - 1
-zero = lambda: [np.zeros((len(V.GRID), NB)), np.zeros(len(V.GRID)), np.zeros(len(V.GRID))]  # noqa: E731
-GROUPS = ["shallow_lt500", "deep_gt1000", "shallow_lt350", "deep_ge350", "all"] + [f"deep_gt1000_{t}" for t in ("APG", "DPG", "Hydrophone")]
+zero = lambda: [
+    np.zeros((len(V.GRID), NB)),
+    np.zeros(len(V.GRID)),
+    np.zeros(len(V.GRID)),
+]  # noqa: E731
+GROUPS = ["shallow_lt500", "deep_gt1000", "shallow_lt350", "deep_ge350", "all"] + [
+    f"deep_gt1000_{t}" for t in ("APG", "DPG", "Hydrophone")
+]
 acc = {k: zero() for k in GROUPS}
 count = dict.fromkeys(GROUPS, 0)
 
@@ -46,14 +53,32 @@ MED, P5, P95, NW = (np.full((n, P), np.nan) for _ in range(4))
 kept = np.zeros(n, int)
 t0 = time.time()
 for i, r in enumerate(g.itertuples()):
-    z = np.load(V.NATIVE / r.seed_id.split(".")[0] / f"{r.seed_id}.npz", allow_pickle=True)
+    z = np.load(
+        V.NATIVE / r.seed_id.split(".")[0] / f"{r.seed_id}.npz", allow_pickle=True
+    )
     drop = V.sd[V.sd.key == r.seed_id].day.values
     keep, _ = cube.screen_windows(z, V.cfg, drop_days=drop if len(drop) else None)
     lv = z["levels_db"][keep].astype(float) + float(r.gain_db)
-    ep, lctx = np.asarray(z["epoch_index"], int)[keep], np.asarray(z["long_context_ok"], bool)[keep]
-    pz = float(r.f_lo_hz_before) if str(r.f_lo_source).startswith("validated") else np.nan
-    lim = V.band_rule.channel_limits(r.type, float(r.fs), np.atleast_2d(np.asarray(z["response_db"], float)), np.asarray(z["periods"], float), pz,
-                                     {"rule": "V"}, depth_m=float(r.depth_m), dpg_validated=bool(r.dpg_validated), f_hi_data_hz=float(r.f_hi_data_hz))
+    ep, lctx = (
+        np.asarray(z["epoch_index"], int)[keep],
+        np.asarray(z["long_context_ok"], bool)[keep],
+    )
+    pz = (
+        float(r.f_lo_hz_before)
+        if str(r.f_lo_source).startswith("validated")
+        else np.nan
+    )
+    lim = V.band_rule.channel_limits(
+        r.type,
+        float(r.fs),
+        np.atleast_2d(np.asarray(z["response_db"], float)),
+        np.asarray(z["periods"], float),
+        pz,
+        {"rule": "V"},
+        depth_m=float(r.depth_m),
+        dpg_validated=bool(r.dpg_validated),
+        f_hi_data_hz=float(r.f_hi_data_hz),
+    )
     f_lo_w, f_hi_w = V.band_rule.window_limits(lim, ep, lctx)
     m = V.band_rule.band_mask(f_lo_w, f_hi_w, V.GRID) & np.isfinite(lv)
     lvm = np.where(m, lv, np.nan)
@@ -91,11 +116,17 @@ checks = {"gauges": n, "counts": count}
 # 1. the all-gauge model must equal the deck's saved model
 saved = np.load(DECK / "tables/density_rule_V.npz", allow_pickle=True)
 full = curves(acc["all"])
-checks["all_vs_saved_max_db"] = {p: float(np.nanmax(np.abs(full[p] - saved[f"rule_V_p{p}"]))) for p in (5, 50, 95)}
+checks["all_vs_saved_max_db"] = {
+    p: float(np.nanmax(np.abs(full[p] - saved[f"rule_V_p{p}"]))) for p in (5, 50, 95)
+}
 # 2. the 350 m split must equal noise_model_shallow_deep_V.csv
 old = pd.read_csv(DECK / "tables/noise_model_shallow_deep_V.csv")
 c350 = {"shallow": curves(acc["shallow_lt350"]), "deep": curves(acc["deep_ge350"])}
-checks["split350_vs_deck_max_db"] = {f"{s}_p{p}": float(np.nanmax(np.abs(c350[s][p] - old[f"{s}_p{p}"].to_numpy()))) for s in c350 for p in (5, 50, 95)}
+checks["split350_vs_deck_max_db"] = {
+    f"{s}_p{p}": float(np.nanmax(np.abs(c350[s][p] - old[f"{s}_p{p}"].to_numpy())))
+    for s in c350
+    for p in (5, 50, 95)
+}
 # 3. gauge medians vs the deck's gauge medians
 gm = saved["rule_V_gaugemedian"]
 checks["gauge_median_vs_deck_max_db"] = float(np.nanmax(np.abs(MED - gm)))
@@ -136,7 +167,12 @@ for t in ("APG", "DPG", "Hydrophone"):
             run[j] = run[j - 1]  # beyond the last period of the type: hold
     fln[t] = run
     jmin = int(np.nanargmin(np.where(V.GRID > V.GRID[i0], y, np.nan)))
-    notch_period[t] = dict(peak_s=float(V.GRID[i0]), notch_s=float(V.GRID[jmin]), notch_db=float(y[jmin]), gauges=count[f"deep_gt1000_{t}"])
+    notch_period[t] = dict(
+        peak_s=float(V.GRID[i0]),
+        notch_s=float(V.GRID[jmin]),
+        notch_db=float(y[jmin]),
+        gauges=count[f"deep_gt1000_{t}"],
+    )
 checks["floor_notch"] = notch_period
 fl5.to_csv(INP / "floors_deep5.csv", index=False)
 fl50.to_csv(INP / "floors_deep50.csv", index=False)
@@ -146,15 +182,38 @@ fln.to_csv(INP / "floors_notch.csv", index=False)
 lim = pd.read_csv(DECK / "tables/rule_V_limits_per_gauge.csv").set_index("seed_id")
 cl = pd.read_csv(DECK / "tables/cluster3_labels.csv").set_index("seed_id")
 names = {1: "swell peak", 2: "weak notch", 3: "deep notch"}
-gt = pd.DataFrame({
-    "gauge": g.seed_id.values, "depth_m": g.depth_m.values, "lat": g.lat.values, "lon": g.lon.values, "type": g.type.values,
-    "brand": g.brand.values, "fs": g.fs.values, "net": g.net.values, "basin": g.basin.values,
-    "record_days": kept * 1.5 / 24.0,  # 3-h windows at 50 % overlap
-    "f_lo_hz": lim.loc[g.seed_id, "f_lo_hz"].values, "f_hi_hz": lim.loc[g.seed_id, "f_hi_hz"].values,
-    "spectrum_group": [names.get(int(cl.group[s]), "not classified") if s in cl.index else "not classified" for s in g.seed_id],
-})
+gt = pd.DataFrame(
+    {
+        "gauge": g.seed_id.values,
+        "depth_m": g.depth_m.values,
+        "lat": g.lat.values,
+        "lon": g.lon.values,
+        "type": g.type.values,
+        "brand": g.brand.values,
+        "fs": g.fs.values,
+        "net": g.net.values,
+        "basin": g.basin.values,
+        "record_days": kept * 1.5 / 24.0,  # 3-h windows at 50 % overlap
+        "f_lo_hz": lim.loc[g.seed_id, "f_lo_hz"].values,
+        "f_hi_hz": lim.loc[g.seed_id, "f_hi_hz"].values,
+        "spectrum_group": [
+            names.get(int(cl.group[s]), "not classified")
+            if s in cl.index
+            else "not classified"
+            for s in g.seed_id
+        ],
+    }
+)
 gt.to_csv(INP / "gauges.csv", index=False)
-np.savez_compressed(INP / "spectra.npz", periods_s=V.GRID, gauge=np.array(g.seed_id.tolist(), dtype=str), level_db=MED, own_floor_db=P5, p95_db=P95, n_windows=NW)
+np.savez_compressed(
+    INP / "spectra.npz",
+    periods_s=V.GRID,
+    gauge=np.array(g.seed_id.tolist(), dtype=str),
+    level_db=MED,
+    own_floor_db=P5,
+    p95_db=P95,
+    n_windows=NW,
+)
 checks["spectrum_groups"] = gt.spectrum_group.value_counts().to_dict()
 checks["seconds"] = time.time() - t0
 (INP / "s01_checks.json").write_text(json.dumps(checks, indent=1, default=float))
