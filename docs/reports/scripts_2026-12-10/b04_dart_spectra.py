@@ -15,6 +15,7 @@ month, from the raw APG record on the drive, one day at a time:
 alias = boxcar - proper; quantisation = boxcar_q - boxcar (dB, medians over windows).
 Run: conda activate compy-analysis; PYTHONPATH=<worktree> python b04_dart_spectra.py   (one process, < 3 GB)
 """
+
 import json
 import sys
 import warnings
@@ -45,7 +46,9 @@ def window_psds(x, fs, t0=0.0):
     out, f = [], None
     for s in range(0, x.size - n + 1, n // 2):
         w = signal.detrend(x[s : s + n], type="linear")
-        f, p = signal.welch(w, fs=fs, window="hann", nperseg=seg, noverlap=seg // 2, detrend=False)
+        f, p = signal.welch(
+            w, fs=fs, window="hann", nperseg=seg, noverlap=seg // 2, detrend=False
+        )
         out.append(p)
     return f, np.array(out)
 
@@ -55,7 +58,9 @@ def to_grid(f, psd):
     T = 1 / f[1:]
     P = psd[..., 1:]
     edges = np.sqrt(GRID[1:] * GRID[:-1])
-    edges = np.concatenate([[GRID[0] ** 2 / edges[0]], edges, [GRID[-1] ** 2 / edges[-1]]])
+    edges = np.concatenate(
+        [[GRID[0] ** 2 / edges[0]], edges, [GRID[-1] ** 2 / edges[-1]]]
+    )
     idx = np.digitize(T, edges) - 1
     res = np.full(P.shape[:-1] + (GRID.size,), np.nan)
     for j in range(GRID.size):
@@ -87,12 +92,16 @@ for r in val:
     for tr in st:
         tr = tr.copy()
         tr.data = tr.data.astype(float)
-        tr.remove_sensitivity(inv)  # a gain: the windows are demeaned/detrended inside window_psds
+        tr.remove_sensitivity(
+            inv
+        )  # a gain: the windows are demeaned/detrended inside window_psds
         f, p = window_psds(tr.data, 1 / 15.0)
         if len(p):
             wins.append(to_grid(f, p))
             n = int(WIN_S / 15)
-            starts += [tr.stats.starttime.timestamp + k * (n // 2) * 15 for k in range(len(p))]
+            starts += [
+                tr.stats.starttime.timestamp + k * (n // 2) * 15 for k in range(len(p))
+            ]
     W = np.vstack(wins)
     dart_win[sid] = (np.array(starts), W)
     q5, q50, q95 = pct_db(W)
@@ -108,18 +117,37 @@ for r in val:
             t_use = float(GRID[j])
             break
     step = r["step_pa"]
-    summary.append(dict(seed_id=sid, deployment=r["deployment"], depth_m=r["depth_m"], days=round(r["npts"] * 15 / 86400, 1),
-                        windows=len(W), step_pa=step, step_white_floor_db=round(10 * np.log10(step**2 * 15 / 6), 1),
-                        median_30_45s_db=round(floor, 1), p5_30_45s_db=round(float(np.nanmedian(q5[band])), 1),
-                        median_100s_db=round(float(q50[np.argmin(abs(GRID - 100))]), 1),
-                        median_300s_db=round(float(q50[np.argmin(abs(GRID - 300))]), 1),
-                        shortest_usable_s=t_use))
-    np.savez_compressed(OUT / f"{sid}_spectra.npz", periods_s=GRID, p5_db=q5, p50_db=q50, p95_db=q95, n_windows=len(W))
+    summary.append(
+        dict(
+            seed_id=sid,
+            deployment=r["deployment"],
+            depth_m=r["depth_m"],
+            days=round(r["npts"] * 15 / 86400, 1),
+            windows=len(W),
+            step_pa=step,
+            step_white_floor_db=round(10 * np.log10(step**2 * 15 / 6), 1),
+            median_30_45s_db=round(floor, 1),
+            p5_30_45s_db=round(float(np.nanmedian(q5[band])), 1),
+            median_100s_db=round(float(q50[np.argmin(abs(GRID - 100))]), 1),
+            median_300s_db=round(float(q50[np.argmin(abs(GRID - 300))]), 1),
+            shortest_usable_s=t_use,
+        )
+    )
+    np.savez_compressed(
+        OUT / f"{sid}_spectra.npz",
+        periods_s=GRID,
+        p5_db=q5,
+        p50_db=q50,
+        p95_db=q95,
+        n_windows=len(W),
+    )
     print(summary[-1], flush=True)
 pd.DataFrame(summary).to_csv(OUT / "dart_summary.csv", index=False)
 
 # ------------------------------------------------------------------ part 2: 46414 vs XO.LA23, alias check
-inv = read_inventory("/Volumes/DATA_bruitfm/INVENTORIES/XO.xml").select(station="LA23", channel="HDH")
+inv = read_inventory("/Volumes/DATA_bruitfm/INVENTORIES/XO.xml").select(
+    station="LA23", channel="HDH"
+)
 STEP = 2.0
 months = {"quiet 2018-07": ("2018-07-01", 31), "stormy 2019-01": ("2019-01-01", 31)}
 res = {}
@@ -129,7 +157,10 @@ for label, (day0, ndays) in months.items():
     micro = []
     for d in range(ndays):
         t = UTCDateTime(day0) + d * 86400
-        fn = SDS / f"{t.year}/XO/LA23/HDH.D/XO.LA23.00.HDH.D.{t.year}.{t.julday:03d}.mseed"
+        fn = (
+            SDS
+            / f"{t.year}/XO/LA23/HDH.D/XO.LA23.00.HDH.D.{t.year}.{t.julday:03d}.mseed"
+        )
         if not fn.exists():
             continue
         st = read(str(fn))
@@ -147,7 +178,12 @@ for label, (day0, ndays) in months.items():
             for q in (5, 5, 5):
                 y = signal.decimate(y, q, ftype="fir", zero_phase=True)
             # proper 1/15 Hz: 1 -> 1/5 -> 1/15
-            z = signal.decimate(signal.decimate(y, 5, ftype="fir", zero_phase=True), 3, ftype="fir", zero_phase=True)
+            z = signal.decimate(
+                signal.decimate(y, 5, ftype="fir", zero_phase=True),
+                3,
+                ftype="fir",
+                zero_phase=True,
+            )
             # boxcar: means of 1875-sample blocks (15 s)
             nb = x.size // 1875
             b = x[: nb * 1875].reshape(nb, 1875).mean(axis=1)
@@ -156,8 +192,14 @@ for label, (day0, ndays) in months.items():
             # point samples every 15 s (no averaging at all: the other reading of assumption A3), and rounded
             pt = x[::1875]
             ptq = np.round((pt + np.mean(tr.data)) / STEP) * STEP - np.mean(tr.data)
-            for k, (arr, f_s) in {"truth": (y, 1.0), "proper": (z, 1 / 15), "boxcar": (b, 1 / 15), "boxcar_q": (bq, 1 / 15),
-                                  "point": (pt, 1 / 15), "point_q": (ptq, 1 / 15)}.items():
+            for k, (arr, f_s) in {
+                "truth": (y, 1.0),
+                "proper": (z, 1 / 15),
+                "boxcar": (b, 1 / 15),
+                "boxcar_q": (bq, 1 / 15),
+                "point": (pt, 1 / 15),
+                "point_q": (ptq, 1 / 15),
+            }.items():
                 f, p = window_psds(arr, f_s)
                 if len(p):
                     acc[k].append(to_grid(f, p))
@@ -179,15 +221,37 @@ for label, dct in res.items():
     curves[label] = {k: pct_db(v) for k, v in dct.items()}
     for T in (30.5, 35, 40, 45, 50, 60, 80, 100, 150, 300):
         j = int(np.argmin(abs(GRID - T)))
-        rows.append(dict(month=label, period_s=round(float(GRID[j]), 1), truth=med["truth"][j], proper=med["proper"][j],
-                         boxcar=med["boxcar"][j], boxcar_q=med["boxcar_q"][j], dart=med["dart"][j],
-                         alias_db=med["boxcar"][j] - med["proper"][j], quant_db=med["boxcar_q"][j] - med["boxcar"][j],
-                         point=med["point"][j], point_q=med["point_q"][j],
-                         dart_minus_boxcar_q=med["dart"][j] - med["boxcar_q"][j], dart_minus_point_q=med["dart"][j] - med["point_q"][j],
-                         windows_apg=len(dct["proper"]), windows_dart=len(dct["dart"])))
+        rows.append(
+            dict(
+                month=label,
+                period_s=round(float(GRID[j]), 1),
+                truth=med["truth"][j],
+                proper=med["proper"][j],
+                boxcar=med["boxcar"][j],
+                boxcar_q=med["boxcar_q"][j],
+                dart=med["dart"][j],
+                alias_db=med["boxcar"][j] - med["proper"][j],
+                quant_db=med["boxcar_q"][j] - med["boxcar"][j],
+                point=med["point"][j],
+                point_q=med["point_q"][j],
+                dart_minus_boxcar_q=med["dart"][j] - med["boxcar_q"][j],
+                dart_minus_point_q=med["dart"][j] - med["point_q"][j],
+                windows_apg=len(dct["proper"]),
+                windows_dart=len(dct["dart"]),
+            )
+        )
     j6 = (GRID >= 4) & (GRID <= 8)
-    print(label, "microseism peak (median, 4-8 s):", round(float(np.nanmax(med["micro"][j6])), 1), "dB")
+    print(
+        label,
+        "microseism peak (median, 4-8 s):",
+        round(float(np.nanmax(med["micro"][j6])), 1),
+        "dB",
+    )
 al = pd.DataFrame(rows).round(2)
 al.to_csv(OUT / "alias_check_46414_LA23.csv", index=False)
 print(al.to_string(index=False))
-np.savez_compressed(OUT / "alias_curves.npz", periods_s=GRID, **{f"{lab}|{k}": v for lab, d in curves.items() for k, v in d.items()})
+np.savez_compressed(
+    OUT / "alias_curves.npz",
+    periods_s=GRID,
+    **{f"{lab}|{k}": v for lab, d in curves.items() for k, v in d.items()},
+)

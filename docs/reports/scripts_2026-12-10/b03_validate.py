@@ -1,9 +1,11 @@
 """Validate the converted DART files: StationXML schema, codes, response, remove_sensitivity vs the CSV values."""
+
 import glob, gzip, json, sys
 from pathlib import Path
 import numpy as np
 from obspy import read, read_inventory, UTCDateTime
 from obspy.io.stationxml.core import validate_stationxml
+
 D = Path(sys.argv[1])
 rows = []
 for x in sorted(glob.glob(str(D / "converted/*.xml"))):
@@ -28,16 +30,32 @@ for x in sorted(glob.glob(str(D / "converted/*.xml"))):
             want[tt.ns] = float(p)
         elif tt >= t0 + 1000 * 15:
             break
-    got = {(tr.stats.starttime + i * 15).ns: tr.data[i] / 1e4 for i in range(tr.stats.npts // 2, tr.stats.npts // 2 + 1000)}
+    got = {
+        (tr.stats.starttime + i * 15).ns: tr.data[i] / 1e4
+        for i in range(tr.stats.npts // 2, tr.stats.npts // 2 + 1000)
+    }
     diff = max(abs(got[k] - v) for k, v in want.items())
     resp = inv.get_response(sid, tr.stats.starttime)
     f = np.array([1e-3, 1e-2, 3e-2])
     amp = np.abs(resp.get_evalresp_response_for_frequencies(f, output="DEF"))
     cha = inv[0][0][0]
-    rows.append(dict(seed_id=sid, deployment=dep, schema_valid=ok, traces=len(st), npts=sum(t.stats.npts for t in st),
-                     start=str(st[0].stats.starttime)[:19], end=str(st[-1].stats.endtime)[:19], depth_m=-cha.elevation,
-                     resp_counts_per_pa=[round(float(a), 6) for a in amp], max_diff_dbar_vs_csv=float(diff), compared=len(want),
-                     step_pa=rep.get("qc", {}).get("resolution", {}).get("step_pa"), sensor=cha.sensor.description))
+    rows.append(
+        dict(
+            seed_id=sid,
+            deployment=dep,
+            schema_valid=ok,
+            traces=len(st),
+            npts=sum(t.stats.npts for t in st),
+            start=str(st[0].stats.starttime)[:19],
+            end=str(st[-1].stats.endtime)[:19],
+            depth_m=-cha.elevation,
+            resp_counts_per_pa=[round(float(a), 6) for a in amp],
+            max_diff_dbar_vs_csv=float(diff),
+            compared=len(want),
+            step_pa=rep.get("qc", {}).get("resolution", {}).get("step_pa"),
+            sensor=cha.sensor.description,
+        )
+    )
 for r in rows:
     print(r)
 Path(D / "validation.json").write_text(json.dumps(rows, indent=1, default=str))

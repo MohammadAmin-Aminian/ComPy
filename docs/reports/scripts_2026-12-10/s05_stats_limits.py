@@ -7,6 +7,7 @@ Limits for the comparison with the static limits (which mix every sensor type): 
 combined ("max") with the notch-held 5 % curve of the deep (> 1000 m) gauges of all types; high = 95 % climate with the
 notch-held 95 % deep curve. Surface statistics depth-matched (targets 50-500 m: < 500 m gauges; 1000-4000 m: > 1000 m).
 """
+
 import json
 import sys
 from pathlib import Path
@@ -50,14 +51,24 @@ for stratum in cfg["statistics"]["strata"]:
             for T in check_T if band == "IG" else [10, 15, 20]:
                 j = int(np.argmin(np.abs(P - T)))
                 r[f"valid_at_{T}s"] = int(use[idx][:, j].sum())
-            r["hydrophone_share"] = r["Hydrophone"] / r["gauges"] if r["gauges"] else np.nan
+            r["hydrophone_share"] = (
+                r["Hydrophone"] / r["gauges"] if r["gauges"] else np.nan
+            )
             rows.append(r)
 cov = pd.DataFrame(rows)
 cov["flag"] = np.where(cov.hydrophone_share > 0.5, "hydrophones > 50 %", "")
-low100 = (cov.band == "IG") & (cov.get("valid_at_100s", 0) < cfg["statistics"]["min_sites"])
-cov.loc[low100, "flag"] = (cov.loc[low100, "flag"] + "; < 3 valid at 100 s").str.strip("; ")
+low100 = (cov.band == "IG") & (
+    cov.get("valid_at_100s", 0) < cfg["statistics"]["min_sites"]
+)
+cov.loc[low100, "flag"] = (cov.loc[low100, "flag"] + "; < 3 valid at 100 s").str.strip(
+    "; "
+)
 cov.to_csv(CHK / "coverage_by_bin.csv", index=False)
-print(cov[cov.stratum.isin(["all", "sensor_type", "depth_class", "basin"])].fillna("").to_string(index=False))
+print(
+    cov[cov.stratum.isin(["all", "sensor_type", "depth_class", "basin"])]
+    .fillna("")
+    .to_string(index=False)
+)
 
 
 # ---------------- A.4 Hs check
@@ -70,28 +81,53 @@ def hs(level_db, band):
 
 
 hrows = []
-for stratum, value in (("all", "all"), ("depth_class", "<500 m (shallow)"), ("depth_class", ">1000 m (deep)")):
-    s = stats[(stats.stratum == stratum) & (stats.value == value)].sort_values("period_s")
+for stratum, value in (
+    ("all", "all"),
+    ("depth_class", "<500 m (shallow)"),
+    ("depth_class", ">1000 m (deep)"),
+):
+    s = stats[(stats.stratum == stratum) & (stats.value == value)].sort_values(
+        "period_s"
+    )
     for q in (5, 50, 95):
         for band, bm in (("IG 30-300 s", ig), ("swell 8-30 s", sw)):
             h, nb, nt = hs(s[f"p{q}_db"].to_numpy(), bm)
-            hrows.append(dict(stats=value, percentile=q, band=band, Hs_m=h, bins_with_value=nb, bins_in_band=nt))
+            hrows.append(
+                dict(
+                    stats=value,
+                    percentile=q,
+                    band=band,
+                    Hs_m=h,
+                    bins_with_value=nb,
+                    bins_in_band=nt,
+                )
+            )
 hsd = pd.DataFrame(hrows)
 hsd.to_csv(CHK / "hs_check.csv", index=False)
-print(hsd.pivot_table(index=["stats", "band"], columns="percentile", values="Hs_m").round(3).to_string())
+print(
+    hsd.pivot_table(index=["stats", "band"], columns="percentile", values="Hs_m")
+    .round(3)
+    .to_string()
+)
 
 # ---------------- Figure 2: surface statistics, shallow and deep, IG and swell
 col = {"<500 m (shallow)": "#c2571a", ">1000 m (deep)": "#1f5fa8"}
 fig, ax = plt.subplots(figsize=(8.6, 5.2))
 dfig._band_shading(ax, cfg)
 for value, c in col.items():
-    s = stats[(stats.stratum == "depth_class") & (stats.value == value)].sort_values("period_s")
+    s = stats[(stats.stratum == "depth_class") & (stats.value == value)].sort_values(
+        "period_s"
+    )
     n = int((use[(table.depth_class == value).to_numpy()]).any(axis=1).sum())
     h50 = hsd[(hsd.stats == value) & (hsd.percentile == 50)].set_index("band").Hs_m
     ax.fill_between(P, s.p5_db, s.p95_db, color=c, alpha=0.18, lw=0)
     lab = f"{value}, {n} gauges: median, 5-95 %"
     hs_ig = h50.get("IG 30-300 s")
-    lab += f"\n   median Hs: IG {100 * hs_ig:.1f} cm" if np.isfinite(hs_ig) and hs_ig > 0 else ""
+    lab += (
+        f"\n   median Hs: IG {100 * hs_ig:.1f} cm"
+        if np.isfinite(hs_ig) and hs_ig > 0
+        else ""
+    )
     if value.startswith("<") and np.isfinite(h50.get("swell 8-30 s", np.nan)):
         lab += f", swell {h50['swell 8-30 s']:.1f} m"
     ax.plot(P, s.p50_db, color=c, lw=2.2, label=lab)
@@ -103,7 +139,11 @@ ax.set_ylim(-75, 15)
 ax.text(9.5, 11, "swell", color="#2e8b57", fontsize=9)
 ax.text(60, 11, "infragravity", color="#1f5fa8", fontsize=9)
 ax.legend(loc="lower left", fontsize=8.3, frameon=False)
-ax.set_title("Sea-surface elevation from seafloor gauges (valid bins only)", fontsize=10.5, loc="left")
+ax.set_title(
+    "Sea-surface elevation from seafloor gauges (valid bins only)",
+    fontsize=10.5,
+    loc="left",
+)
 fig.tight_layout()
 for d in (RUN / "figures", DOCS):
     figures.save(fig, d / "fig2_surface_statistics.png", dpi=170)
@@ -133,31 +173,65 @@ for q in (5, 95):
         t["statistics_from"] = t.depth_m.map(dict(zip(r["depths_m"], used)))
         lrows.append(t)
 pd.concat(lrows).to_csv(CHK / "limits_all_sensors.csv", index=False)
-pooled = {q: dl.depth_limits(P, dl.target_surface(stats, depths, q, settings={**cfg, "limits": {**cfg["limits"], "statistics": "pooled"}})[0],
-                             dl.db_to_psd(fl[q]), depths, settings=cfg) for q in (5, 95)}
+pooled = {
+    q: dl.depth_limits(
+        P,
+        dl.target_surface(
+            stats,
+            depths,
+            q,
+            settings={**cfg, "limits": {**cfg["limits"], "statistics": "pooled"}},
+        )[0],
+        dl.db_to_psd(fl[q]),
+        depths,
+        settings=cfg,
+    )
+    for q in (5, 95)
+}
 
 fig, axes = plt.subplots(1, 2, figsize=(13, 5.6), sharey=True)
-static_style = {"shallow <500 m": ("#7a3b0c", "-"), "deep >1000 m": ("#0b2e59", "-"),
-                "shallow <350 m (deck)": ("#7a3b0c", ":"), "deep >=350 m (deck)": ("#0b2e59", ":")}
-for ax, q, title in ((axes[0], 5, "(a) Low limit: 5 % surface climate + low floor"),
-                     (axes[1], 95, "(b) High limit: 95 % surface climate + high floor")):
+static_style = {
+    "shallow <500 m": ("#7a3b0c", "-"),
+    "deep >1000 m": ("#0b2e59", "-"),
+    "shallow <350 m (deck)": ("#7a3b0c", ":"),
+    "deep >=350 m (deck)": ("#0b2e59", ":"),
+}
+for ax, q, title in (
+    (axes[0], 5, "(a) Low limit: 5 % surface climate + low floor"),
+    (axes[1], 95, "(b) High limit: 95 % surface climate + high floor"),
+):
     dfig._band_shading(ax, cfg)
     r = res[(q, cfg["limits"]["taper_decades"])]
-    for d, c, y, yp in zip(r["depths_m"], colours, r["limit_db"], pooled[q]["limit_db"]):
+    for d, c, y, yp in zip(
+        r["depths_m"], colours, r["limit_db"], pooled[q]["limit_db"]
+    ):
         ax.plot(P, y, color=c, lw=1.9, label=f"{d:g} m")
     for lab, (c, ls) in static_style.items():
-        ax.plot(P, st_all[f"{lab} p{q}"], color=c, ls=ls, lw=2.6 if ls == "-" else 1.6, alpha=0.75,
-                label=f"static {lab} {q} %")
+        ax.plot(
+            P,
+            st_all[f"{lab} p{q}"],
+            color=c,
+            ls=ls,
+            lw=2.6 if ls == "-" else 1.6,
+            alpha=0.75,
+            label=f"static {lab} {q} %",
+        )
     ru = res[(q, 0)]
-    ax.plot(P, ru["limit_db"][0], color=colours[0], lw=0.8, ls="--", label="50 m, no taper")
+    ax.plot(
+        P, ru["limit_db"][0], color=colours[0], lw=0.8, ls="--", label="50 m, no taper"
+    )
     figures.period_axis(ax, lo=1, hi=1300)
     ax.set_title(title, loc="left", fontsize=10)
 axes[0].set_ylabel(dfig.PRESSURE_LABEL)
 axes[0].set_ylim(-45, 85)
 h, lab = axes[1].get_legend_handles_labels()
-axes[1].legend(h, lab, loc="upper left", bbox_to_anchor=(1.01, 1.0), fontsize=8, frameon=False)
-fig.suptitle("Depth-dependent limits (rule 'max', depth-matched surface statistics, quarter-decade taper) vs the static limits",
-             fontsize=10.5)
+axes[1].legend(
+    h, lab, loc="upper left", bbox_to_anchor=(1.01, 1.0), fontsize=8, frameon=False
+)
+fig.suptitle(
+    "Depth-dependent limits (rule 'max', depth-matched surface statistics, quarter-decade taper) vs the static limits",
+    fontsize=10.5,
+)
 fig.tight_layout()
 for d in (RUN / "figures", DOCS):
     figures.save(fig, d / "fig3_depth_limits.png", dpi=170)

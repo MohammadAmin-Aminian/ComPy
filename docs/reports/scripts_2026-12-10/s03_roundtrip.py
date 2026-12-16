@@ -11,6 +11,7 @@ i.e. how far the instrument response is below its own passband level (from the n
 large correction would be a roll-off amplified into "waves".
 Run: conda activate compy; PYTHONPATH=<worktree> python s03_roundtrip.py <run_name>
 """
+
 import json
 import sys
 from pathlib import Path
@@ -57,21 +58,46 @@ for i, r in g.iterrows():
     assert np.allclose(rp, P)
     # passband level: the highest response level of the channel between 0.1 and 10 s (DPG, hydrophone) or overall
     # (APG, flat to DC); correction = passband - response, worst epoch
-    pb = np.nanmax(np.where((P >= 0.1) & (P <= 10), resp, np.nan), axis=1, keepdims=True)
+    pb = np.nanmax(
+        np.where((P >= 0.1) & (P <= 10), resp, np.nan), axis=1, keepdims=True
+    )
     corr = np.nanmax(pb - resp, axis=0)
     v = valid[i]
-    rows.append(dict(gauge=r.gauge, type=r.type, brand=r.brand, depth_m=r.depth_m, n_used=int(v.sum()),
-                     longest_used_s=float(P[v].max()), band_edge_s=float(1 / r.f_lo_hz),
-                     max_correction_db=float(np.nanmax(corr[v])), median_correction_db=float(np.nanmedian(corr[v]))))
+    rows.append(
+        dict(
+            gauge=r.gauge,
+            type=r.type,
+            brand=r.brand,
+            depth_m=r.depth_m,
+            n_used=int(v.sum()),
+            longest_used_s=float(P[v].max()),
+            band_edge_s=float(1 / r.f_lo_hz),
+            max_correction_db=float(np.nanmax(corr[v])),
+            median_correction_db=float(np.nanmedian(corr[v])),
+        )
+    )
 roll = pd.DataFrame(rows)
 roll.to_csv(TAB / "rolloff_check.csv", index=False)
-summary = roll.groupby("type").agg(gauges=("gauge", "size"), max_corr_db=("max_correction_db", "max"),
-                                   p90_corr_db=("max_correction_db", lambda s: s.quantile(0.9)),
-                                   median_corr_db=("median_correction_db", "median")).round(1)
+summary = (
+    roll.groupby("type")
+    .agg(
+        gauges=("gauge", "size"),
+        max_corr_db=("max_correction_db", "max"),
+        p90_corr_db=("max_correction_db", lambda s: s.quantile(0.9)),
+        median_corr_db=("median_correction_db", "median"),
+    )
+    .round(1)
+)
 print(summary.to_string())
 summary.to_csv(TAB / "rolloff_summary.csv")
 print("gauges whose largest correction in used bins exceeds 10 dB:")
-print(roll[roll.max_correction_db > 10].sort_values("max_correction_db", ascending=False).head(20).round(1).to_string(index=False))
+print(
+    roll[roll.max_correction_db > 10]
+    .sort_values("max_correction_db", ascending=False)
+    .head(20)
+    .round(1)
+    .to_string(index=False)
+)
 
 
 # --- round-trip figure ------------------------------------------------------------------------------------------------
@@ -83,12 +109,33 @@ def pick(mask, key):
 nv = valid.sum(axis=1)
 g["n_valid"] = nv
 sel = [
-    ("Cascadia shelf, APG", pick((g.net == "7D") & (g.type == "APG") & (g.depth_m < 200), "record_days")),
-    ("Alaska shelf, APG", pick((g.net == "XO") & (g.type == "APG") & (g.depth_m < 500), "n_valid")),
-    ("Cascadia slope, DPG", pick((g.net == "7D") & (g.type == "DPG") & (g.depth_m > 1500) & (g.depth_m < 3000), "record_days")),
+    (
+        "Cascadia shelf, APG",
+        pick((g.net == "7D") & (g.type == "APG") & (g.depth_m < 200), "record_days"),
+    ),
+    (
+        "Alaska shelf, APG",
+        pick((g.net == "XO") & (g.type == "APG") & (g.depth_m < 500), "n_valid"),
+    ),
+    (
+        "Cascadia slope, DPG",
+        pick(
+            (g.net == "7D")
+            & (g.type == "DPG")
+            & (g.depth_m > 1500)
+            & (g.depth_m < 3000),
+            "record_days",
+        ),
+    ),
     ("Deep Pacific, DPG", pick((g.net == "7B") & (g.type == "DPG"), "record_days")),
-    ("Atlantic, hydrophone", pick((g.net == "8J") & (g.type == "Hydrophone"), "n_valid")),
-    ("Mediterranean, hydrophone", pick((g.net == "Z3") & (g.type == "Hydrophone"), "record_days")),
+    (
+        "Atlantic, hydrophone",
+        pick((g.net == "8J") & (g.type == "Hydrophone"), "n_valid"),
+    ),
+    (
+        "Mediterranean, hydrophone",
+        pick((g.net == "Z3") & (g.type == "Hydrophone"), "record_days"),
+    ),
 ]
 fig, axes = plt.subplots(2, 3, figsize=(12.5, 7.2), sharex=True, sharey=True)
 check = []
@@ -101,24 +148,63 @@ for ax, (title, gid) in zip(axes.flat, sel):
     ax.plot(P, fl, color="#b5651d", ls="--", lw=1.1, label=f"floor ({r.type})")
     down = dl.surface_to_seafloor(P, eta[i], r.depth_m, density=rho, gravity=grav)
     v = valid[i]
-    ax.plot(P[v], dl.psd_to_db(down[v]), "o", mfc="none", mec="#d62728", ms=4.5, mew=1.0, label="up to surface and back down")
-    cl = dl.psd_to_db(dl.surface_to_seafloor(P, clim, r.depth_m, density=rho, gravity=grav))
-    ax.plot(P, cl, color="#1f5fa8", lw=0.9, alpha=0.8, label="median surface climate sent down")
+    ax.plot(
+        P[v],
+        dl.psd_to_db(down[v]),
+        "o",
+        mfc="none",
+        mec="#d62728",
+        ms=4.5,
+        mew=1.0,
+        label="up to surface and back down",
+    )
+    cl = dl.psd_to_db(
+        dl.surface_to_seafloor(P, clim, r.depth_m, density=rho, gravity=grav)
+    )
+    ax.plot(
+        P,
+        cl,
+        color="#1f5fa8",
+        lw=0.9,
+        alpha=0.8,
+        label="median surface climate sent down",
+    )
     edge = 1 / r.f_lo_hz
-    ax.axvline(edge, color="#7b3294", ls=":", lw=1.2, label="validated band edge (rule V)")
+    ax.axvline(
+        edge, color="#7b3294", ls=":", lw=1.2, label="validated band edge (rule V)"
+    )
     dfig._band_shading(ax, cfg, swell=True)
-    err = float(np.nanmax(np.abs(dl.psd_to_db(down[v]) - med[i][v]))) if v.any() else np.nan
-    check.append(dict(panel=title, gauge=gid, depth_m=r.depth_m, record_days=round(r.record_days, 1), bins_used=int(v.sum()),
-                      used_from_s=float(P[v].min()) if v.any() else np.nan, used_to_s=float(P[v].max()) if v.any() else np.nan,
-                      band_edge_s=round(edge, 1), round_trip_max_err_db=err))
-    ax.set_title(f"{title}\n{gid}, {r.depth_m:.0f} m, {r.record_days:.0f} d", fontsize=9.5)
+    err = (
+        float(np.nanmax(np.abs(dl.psd_to_db(down[v]) - med[i][v])))
+        if v.any()
+        else np.nan
+    )
+    check.append(
+        dict(
+            panel=title,
+            gauge=gid,
+            depth_m=r.depth_m,
+            record_days=round(r.record_days, 1),
+            bins_used=int(v.sum()),
+            used_from_s=float(P[v].min()) if v.any() else np.nan,
+            used_to_s=float(P[v].max()) if v.any() else np.nan,
+            band_edge_s=round(edge, 1),
+            round_trip_max_err_db=err,
+        )
+    )
+    ax.set_title(
+        f"{title}\n{gid}, {r.depth_m:.0f} m, {r.record_days:.0f} d", fontsize=9.5
+    )
     figures.period_axis(ax, lo=2, hi=1300, label=ax in axes[1])
     ax.set_ylim(-70, 75)
 for ax in axes[:, 0]:
     ax.set_ylabel(dfig.PRESSURE_LABEL)
 h, lab = axes[0, 0].get_legend_handles_labels()
 fig.legend(h, lab, loc="lower center", ncol=6, fontsize=8.3, frameon=False)
-fig.suptitle("Round trip on real gauges: measured seafloor spectrum, bins used as waves (circles), validated band", fontsize=11)
+fig.suptitle(
+    "Round trip on real gauges: measured seafloor spectrum, bins used as waves (circles), validated band",
+    fontsize=11,
+)
 fig.tight_layout(rect=(0, 0.05, 1, 0.97))
 DOCS.mkdir(parents=True, exist_ok=True)
 for d in (RUN / "figures", DOCS):
