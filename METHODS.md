@@ -163,11 +163,103 @@ Reproduce: `compy-pressure-depth-limits inputs --atlas-tables <atlas>/tables --n
 <deck>/tables/cluster3_labels.csv --out inputs/`, then `run --config run.json` (the settings of the run, with the
 decisions above), then `checks <out> --inputs inputs/ --native <native> --figures-dir figures/`.
 
+## 9. Coefficient tables of the limits (Peterson form; 15 Dec 2026)
+
+`compy-pressure-depth-limits formulas` (`compy_pressure.atlas.depth_limits_formulas`) turns the limits into tables
+like Tables 3 and 4 of Peterson (1993): in each period band `[T_start, T_end]`, `P = A + B log10(T)` (P in
+dB re 1 Pa²/Hz, T in s). The settings are in the `formulas` section of the run's settings
+(`FORMULA_DEFAULTS`; example `examples/configs/depth_formulas.example.json`). Tables and figures of the real run:
+[docs/limit_formulas](docs/limit_formulas).
+
+**Three sets.** Two static sets come from the inputs above (station-balanced 5 % and 95 % of the window levels). The
+*deep* set covers water depths > `deep_min` (default 1000 m) and the *shallow* set < `shallow_max` (default 500 m).
+The atlas coverage and dependence analyses use 350/2000 m; both thresholds are parameters, and
+`compy-pressure-depth-limits inputs --shallow-max-m --deep-min-m` writes the matching columns. The third set,
+*depth*, is a formula in T and the water depth h:
+
+    P(T, h) = max(W, F)          (or 10 log10(10^(W/10) + 10^(F/10)), formulas.rule = "sum")
+    W(T, h) = L_eta(T) + 20 log10(rho g) - 20 log10 cosh(k h)       20 log10(rho g) = 80.05 dB
+    k h     = x² (1 - exp(-x^2.5))^-0.4,  x = (2 pi / T) sqrt(h / g)  (Guo 2002)
+    F(T, h) = L_F(T) + dF(T, h)
+
+where L_eta (dB re 1 m²/Hz) and L_F (dB re 1 Pa²/Hz) are tables of the same form.
+
+**Explicit wavenumber.** On a grid of 0.5-2000 s and 1-11000 m (400 × 400), compared with the Newton solution of
+`swell.wavenumber`: Guo (2002) has a largest |Δk/k| of 0.789 % and changes 20 log10 cosh(kh) by at most 0.119 dB.
+Eckart (1952; kh = x²/sqrt(tanh x²), option `wavenumber = "eckart1952"`) has 4.98 % and 0.398 dB. Both errors peak
+near kh ≈ 1. Guo is the default; `"exact"` uses Newton.
+
+**Sea surface, L_eta.** The 5 % and 95 % (`formulas.percentiles`) across gauges of the surface spectra of the run
+(section 8). Each gauge contributes its median spectrum propagated up inside its validated band. They are pooled over
+all depths by default; `surface_statistics = "depth_matched"` keeps one pair below and one above 750 m. The value is
+NaN where fewer than `min_sites = 10` gauges are valid, so the tables cover 9.03-289 s only. Where L_eta is NaN but
+waves of that period would reach the depth with cosh(kh) ≤ 100, the limit is NaN (`unconstrained_waves = "nan"`;
+`"floor"` uses the floor alone). Where cosh(kh) > 100, the waves cannot matter and the floor alone is used.
+
+**Floor, L_F and its depth law.** L_F is the deep 5 % / 95 % curve, notch-held from the secondary-microseism peak
+(as the floor of section 8). Its depth dependence was tested on the gauges' own 5 % and 95 % curves, averaged over
+2-10 s. Only gauges where 10-s waves do not reach the seafloor count (cosh(kh) > 100, deeper than 132 m), and levels
+below -200 dB are ignored (a dead channel, 7D.FS01B, stored at -3000 dB). The test is ordinary least squares on depth
+with one intercept per sensor type. A slope is significant when p < 0.05 and it changes the level by at least the fit
+tolerance (1.5 dB) over the 10-90 % depth span. On the 314 gauges:
+
+| term | slope (dB/km) | p | change over 285-5139 m | Theil-Sen (95 %) |
+|---|---:|---:|---:|---:|
+| low (gauges' 5 %) | +2.26 ± 0.26 | 5 × 10⁻¹⁶ | 10.9 dB | 2.14 (1.69-2.57) |
+| high (gauges' 95 %) | +1.53 ± 0.21 | 4 × 10⁻¹² | 7.4 dB | 1.32 (0.95-1.72) |
+
+The microseism level therefore grows with depth, and a depth law is applied:
+dF = B_h (clip(h, 157, 5328 m) − 3310 m)/1000 in 2-10 s, going to 0 over 0.15 decade outside the band. Here 3310 m
+is the median depth of the deep gauges, and the clip keeps h within the 5-95 % depth range of the regression. With
+`floor.depth_law = "auto"` the law is applied only when the slope is significant; `"on"` and `"off"` force it.
+Outside 2-10 s the per-period slopes (`floor_depth_slopes.csv`, figure 5) are between -1.4 and 0 dB/km below 2 s,
+and turn negative above about 18 s, where IG waves enter.
+
+**Max against sum.** The two rules differ by 10 log10(1 + 10^(−|W − F|/10)): at most 3.01 dB, where W = F, and less
+than 0.5 dB once the terms are 10 dB apart. On the real tables at 100-4000 m the largest difference is 2.71 dB (high
+limit, 500 m, 15 s). The median over periods is below 0.001 dB, and the difference exceeds 1 dB at no more than 5 %
+of the periods (`max_vs_sum.csv`).
+
+**Fit.** Each run of finite values of a curve is fitted on its own; NaN gaps are never bridged, and runs shorter than
+3 points are dropped and reported. For k = 1, 2, ... segments, a dynamic programme finds the breakpoints of least
+squared misfit. Candidate knots sit on samples or where the lines of neighbouring segments cross. The levels at the
+knots come from least squares under continuity. The tables are then rounded (edges to 3 significant digits, the
+outer ones outwards; A to 0.01 dB, B to 0.001 dB/decade). The first rounded table within `fit.tolerance_db = 1.5` dB of
+every point is kept. A step between two samples (a group of gauges leaving the population) carries little squared
+misfit. Tables that miss the tolerance are therefore refined: a knot is inserted at the worst point (or one of its
+neighbours), then any knot the table does not need is dropped. On the real curves this gives 5-14 bands per curve,
+with largest misfits of 1.12-1.46 dB. Without the refinement, the shallow 5 % curve needed 35 bands and still missed
+the tolerance by 1.5 dB at its 43-47 s step.
+
+**Caveats.**
+- The wave term spans the spread *between gauges* (of their median spectra). The static sets and the floor are
+  percentiles of *window* levels, which include the spread in time. In each depth class, the gauges' own 95 % window
+  levels are therefore above the depth-set high limit (median over periods +1 to +16 dB; `depth_set_vs_gauges.csv`,
+  figure 2).
+- L_eta 5 % at 30-43 s is set by 14 YR hydrophones (HTI, usable band to 46 s). Their surface levels there are 5-13 dB
+  below the other gauges, and at 46.8 s they leave the population: the 5 % curve falls to −53 dB and jumps back to
+  −40 dB. Without them (`formulas.surface_exclude_gauges = {"YR.*": ...}`, S_eta only) it stays at −41 to −40 dB, and
+  the 95 % does not change. Tables of both runs are in docs/limit_formulas.
+- Steps of the percentile curves are kept within the tolerance, not smoothed (deep 5 % at 0.055 s, shallow 5 % at
+  43-45 s, L_eta 5 % at 43-47 s).
+- The floor is that of the deep gauges. Its depth law holds only in 2-10 s, and the high floor at 10-30 s (+11 dB) is
+  below the 95 % of the 1000-3000 m gauges.
+
+Tests (`tests/test_depth_limits_formulas.py`, synthetic): explicit k against Newton; surface → depth → surface round
+trip (≤ 0.125 dB, also through the tables); NaN gaps and short runs; the coefficients reproduce the fitted curves
+within the tolerance (also after the CSV/JSON round trip); recovery of a synthetic depth law (2.46 dB/km for 2.5);
+steps between samples; sum − max ≤ 3.01 dB.
+
+Reproduce: `bash docs/limit_formulas/run_real.sh INPUTS_DIR OUT_DIR [--install-defaults]`.
+
 ## References
 
 Dean, R. G. and Dalrymple, R. A. (1991), *Water Wave Mechanics for Engineers and Scientists*, World Scientific.
 Webb, S. C. (1998), Broadband seismology and noise under the ocean, *Rev. Geophys.* 36, 105–142.
 Webb, S. C. and Crawford, W. C. (2010), Shallow-water broadband OBS seismology, *Bull. Seismol. Soc. Am.* 100 (page numbers to check).
 Longuet-Higgins, M. S. and Stewart, R. W. (1962), Radiation stress and mass transport in gravity waves, *J. Fluid Mech.* 13, 481–504.
+Guo, J. (2002), Simple and explicit solution of wave dispersion equation, *Coastal Eng.* 45, 71–74.
+Eckart, C. (1952), The propagation of gravity waves from deep to shallow water, *Natl. Bur. Stand. Circ.* 521, 165–173.
+Peterson, J. (1993), Observations and modeling of seismic background noise, *U.S. Geol. Surv. Open-File Rep.* 93-322.
 Godin, O. A. et al. (2013), Power spectra of infragravity waves in a deep ocean, *Geophys. Res. Lett.* 40, doi:10.1002/grl.50418
 (the depth-dependent IG model of `compy_pressure.infragravity_test`, a sanity check for the surface IG levels).

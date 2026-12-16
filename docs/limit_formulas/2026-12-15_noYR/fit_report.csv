@@ -1,0 +1,9 @@
+curve,set,kind,term,unit,segments,max_misfit_db,rms_db,n_points,T_min_s,T_max_s,dropped_periods_s
+deep low,deep,low,limit,dB re 1 Pa^2/Hz,14,1.1227568279951683,0.424056890716375,116,0.0209,446.0,
+deep high,deep,high,limit,dB re 1 Pa^2/Hz,11,1.4252670835585803,0.5856805120863687,116,0.0209,446.0,
+shallow low,shallow,low,limit,dB re 1 Pa^2/Hz,13,1.461017521844667,0.5932213029419978,116,0.0209,446.0,
+shallow high,shallow,high,limit,dB re 1 Pa^2/Hz,10,1.4554534094734102,0.5520275123708037,116,0.0209,446.0,
+surface all low,depth,low,surface,dB re 1 m^2/Hz,7,1.421203387246182,0.6271942592832708,41,9.03,289.0,
+surface all high,depth,high,surface,dB re 1 m^2/Hz,5,1.2184237904687834,0.39032708880871425,41,9.03,289.0,
+floor low,depth,low,floor,dB re 1 Pa^2/Hz,9,1.1173401464526194,0.4246347112292751,116,0.0209,446.0,
+floor high,depth,high,floor,dB re 1 Pa^2/Hz,8,1.4252670835585803,0.5379746620077315,116,0.0209,446.0,

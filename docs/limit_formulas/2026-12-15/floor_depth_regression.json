@@ -1,0 +1,86 @@
+{
+ "low": {
+  "applied": true,
+  "slope_db_per_km": 2.2555064005934065,
+  "h_ref_m": 3310.5,
+  "h_min_m": 157.0,
+  "h_max_m": 5328.4,
+  "band_s": [
+   2.0,
+   10.0
+  ],
+  "taper_decades": 0.15,
+  "n_deep_gauges": 266,
+  "regression": {
+   "n": 314,
+   "slope_db_per_km": 2.2555064005934065,
+   "slope_se_db_per_km": 0.26303899447720863,
+   "t": 8.574798596216645,
+   "p_value": 4.803531281694195e-16,
+   "r2": 0.30115471284752393,
+   "residual_sd_db": 6.81782631930619,
+   "intercepts_db": {
+    "intercept APG": -0.6312858075794822,
+    "intercept DPG": 2.043750756562912,
+    "intercept Hydrophone": -2.7259908229985705
+   },
+   "theil_sen_db_per_km": 2.1447635673789196,
+   "theil_sen_95_db_per_km": [
+    1.6946973421570257,
+    2.568403004449484
+   ],
+   "depth_span_10_90_m": [
+    284.80000000000007,
+    5138.5
+   ],
+   "effect_db": 10.947551416560216,
+   "alpha": 0.05,
+   "min_effect_db": 1.5,
+   "significant": true,
+   "covariate": "type"
+  },
+  "min_regression_depth_m": 132.0
+ },
+ "high": {
+  "applied": true,
+  "slope_db_per_km": 1.529537137622602,
+  "h_ref_m": 3310.5,
+  "h_min_m": 157.0,
+  "h_max_m": 5328.4,
+  "band_s": [
+   2.0,
+   10.0
+  ],
+  "taper_decades": 0.15,
+  "n_deep_gauges": 266,
+  "regression": {
+   "n": 314,
+   "slope_db_per_km": 1.529537137622602,
+   "slope_se_db_per_km": 0.2114095545401032,
+   "t": 7.234948018077666,
+   "p_value": 3.6758294793024735e-12,
+   "r2": 0.25182215378332107,
+   "residual_sd_db": 5.479619582491983,
+   "intercepts_db": {
+    "intercept APG": 26.147763463190717,
+    "intercept DPG": 25.557566104897212,
+    "intercept Hydrophone": 20.610310256162904
+   },
+   "theil_sen_db_per_km": 1.3223107227617081,
+   "theil_sen_95_db_per_km": [
+    0.9529420168821704,
+    1.720303027932342
+   ],
+   "depth_span_10_90_m": [
+    284.80000000000007,
+    5138.5
+   ],
+   "effect_db": 7.423914404878823,
+   "alpha": 0.05,
+   "min_effect_db": 1.5,
+   "significant": true,
+   "covariate": "type"
+  },
+  "min_regression_depth_m": 132.0
+ }
+}
