@@ -1,0 +1,10 @@
+{
+  "_comment": "compy-pressure-dart convert FILES --out DIR --inventory docs/dart/dart_inventory_2026-12-09.csv --config this.json [--dry-run]. Keys override compy_pressure.dart.DEFAULTS.",
+  "network": "DA",
+  "counts_per_pa": 10.0,
+  "max_interval_s": 15.0,
+  "on_bottom_tolerance_dbar": 50.0,
+  "spike_tolerance_dbar": 5.0,
+  "trim_start_hours": 0.0,
+  "trim_end_hours": 0.0
+}

@@ -1,0 +1,6 @@
+DA.46414.01.UDH
+sensor: Paroscientific Digiquartz absolute pressure gauge (APG), DART BPR
+sensitivity: 10.0 PA->COUNTS at 0.01 Hz
+stages: 1
+Response type: CoefficientsTypeResponseStage, Stage Sequence Number: 1
+sample rate 0.06666666666666667 Hz, depth 4667.0 m, start 2018-06-07T04:03:30.000000Z, end 2022-06-07T23:03:45.000000Z

@@ -1,0 +1,89 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[a4paper,left=1.5cm,right=1.5cm,top=1.3cm,bottom=1.5cm]{geometry}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\usepackage{lmodern}\renewcommand{\familydefault}{\sfdefault}
+\usepackage{graphicx,booktabs,array,xcolor,tabularx,caption,enumitem,float}
+\usepackage[hidelinks]{hyperref}
+\captionsetup{font=small,labelfont=bf,skip=3pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{4pt}
+\setlist{nosep,leftmargin=1.3em}
+\definecolor{mut}{HTML}{6b6a66}
+\newcommand{\src}[1]{{\footnotesize\color{mut}#1}}
+\pagestyle{plain}
+\begin{document}
+{\LARGE\bfseries Depth-dependent noise limits and DART data}\\[2pt]
+{\large First run on the real gauges}\hfill Mohammad-Amin Aminian, 10 December 2026
+
+\vspace{4pt}\hrule\vspace{6pt}
+\textbf{Aim.} Wayne Crawford asked for two things. (1) Limits of seafloor pressure noise that depend on water depth: take the
+infragravity (IG) waves and the swell seen by each gauge up to the sea surface, describe them there, and bring them back
+down to any depth, next to the two static limits (shallow < 500 m, deep > 1000 m). (2) Add the DART bottom-pressure data of NOAA.
+
+\textbf{Method.}
+\begin{itemize}
+\item 418 gauges of the pressure atlas (rule V): the median spectrum of each gauge, inside its validated frequency band only.
+\item Up to the surface with linear wave theory (the level rises by $20\log_{10}\cosh kh$), only where the gauge is 10 dB above
+the quietest level of its sensor type and $\cosh kh \le 100$. IG band 30--300 s for every gauge; swell band 8--30 s only where
+a swell peak is seen.
+\item Five gauges left out of the statistics because their level is 20--40 dB away from all neighbours (2D.OBS01/02/05,
+8J.UP16, XE.CC02 = the dead gauge).
+\item Statistics (5, 50, 95 \%) across gauges, separately for shallow (< 500 m) and deep (> 1000 m) gauges, because the
+shelf is much louder. Back down to 50--4000 m and combined with the noise floor by ``max''; the end of the IG band at 300 s is
+smoothed over a quarter decade.
+\item The static limits were rebuilt with the method of the atlas for < 500 m and > 1000 m (and the 350 m split of the deck is shown too).
+\item DART: five recovered 15-s records converted to miniSEED + StationXML and compared with the nearest high-rate APG (XO.LA23, 125 Hz).
+\end{itemize}
+
+\textbf{Results}
+
+\begin{figure}[H]\centering\includegraphics[width=0.98\linewidth]{../figures/real/fig1_round_trip_real.png}
+\caption{Six real gauges: the bins used as waves (red circles) come back exactly onto the measured spectrum, and
+none lies outside the validated band of the sensor (no instrument roll-off is taken as waves).}
+\end{figure}
+
+\begin{figure}[H]\centering\includegraphics[width=0.72\linewidth]{../figures/real/fig2_surface_statistics.png}
+\caption{Sea-surface elevation seen from the seafloor: at 100--200 s the shelf gauges are 9--12 dB above the deep gauges; median
+significant heights are 2.2 cm (IG, shelf), 1.6 cm (IG, deep) and 1.1 m (swell, shelf).}
+\end{figure}
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{../figures/real/fig3_depth_limits.png}
+\caption{Depth-dependent low and high limits at 50--4000 m (coloured) against the static limits (thick: < 500 m and > 1000 m;
+dotted: the deck's 350 m split); the dashed line is the old hard edge at 300 s.}
+\end{figure}
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{../figures/real/fig4_dart_vs_apg.png}
+\caption{DART 46414 against the APG XO.LA23 in a quiet and a stormy month, and the five DART records: DART agrees with the APG
+within 2 dB from 80 s (shaded); below about 60 s it shows aliased microseism energy and the recorder step.}
+\end{figure}
+
+\begin{figure}[H]\centering\includegraphics[width=0.8\linewidth]{../figures/real/fig5_map_gauges_dart.png}
+\caption{The 418 atlas gauges and the 54 DART sites with recovered 15-s data (orange: the five converted today).}
+\end{figure}
+
+\textbf{Key numbers}
+\begin{itemize}
+\item 254 gauges give a sea-surface IG estimate (APG 62, DPG 138, hydrophone 54); swell only at the 50 shelf gauges with a swell peak (all Pacific).
+\item Median sea-surface heights agree with the known climate: IG 1.6 cm (deep) to 2.2 cm (shelf), swell 1.1 m (5--95 \%: 0.3--1.9 m).
+\item At 100 s and 4000 m the new limits are 29 dB (low) and 41 dB (high) re 1 Pa$^2$/Hz; the static deep limits are 23 and 48 dB.
+The new limits are narrower because they are percentiles across gauges, while the static ones are percentiles of all 3-h windows.
+\item DART is usable from about 80 s: there the aliasing is below 0.6 dB and DART equals the APG within $-1.9$ to $+1.0$ dB.
+At 30--50 s a 15-s average lets through 4--21 dB of aliased microseism energy. The recorder step is 2--10 Pa (newer = finer).
+\item 375 recovered DART deployments (Pacific 311, Atlantic 64; at most 602 record-years) are ready to download: about 12 GB, 2--4 h.
+\end{itemize}
+
+\textbf{Limits and open questions}
+\begin{itemize}
+\item \textbf{``max'' or ``sum''} to combine waves and floor (they differ by at most 3 dB)? And should the limits use percentiles
+of all windows, like the static limits, instead of percentiles across gauges?
+\item \textbf{Band-edge taper}: a quarter decade at 300 s is a presentation choice, not physics; the short edges (8 s on the shelf,
+about 30 s for deep targets) are still hard steps.
+\item \textbf{Swell statistics come only from gauges where swell is detected}: 50 shelf gauges at Cascadia and off Alaska; nothing in
+the Atlantic or the south. The Atlantic IG statistics rest on hydrophones only (25, network 8J).
+\item \textbf{DART 15-s averaging and aliasing}: averaging is confirmed (point samples would be 10--15 dB higher), but the real
+DART is still 5--11 dB above the model at 30--50 s; we propose to use DART only beyond 80 s.
+\item \textbf{Indian Ocean DART data are unusable}: only real-time 15-min reports exist online (14 sites); the recovered records
+would have to be asked from INCOIS, BOM and the Thai service.
+\end{itemize}
+
+\src{Code: ComPy branch feature/depth-limits-and-dart (draft PR \#41), compy-pressure-depth-limits and compy-pressure-dart. Run folder
+and scripts: \texttt{runs/depth\_limits\_DART\_2026-12-10}. Details and every number: TOMORROW.md \S7.}
+\end{document}

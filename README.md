@@ -432,6 +432,43 @@ networks recomputed from the waveforms with one estimator (3-h windows, 0.02 to
 <p align="center"><a href="docs/results/pressure_atlas_2026-11/atlas_global_model.png"><img src="docs/results/pressure_atlas_2026-11/atlas_global_model.png" width="760" alt="Density of seafloor pressure spectra with the 5 %, median and 95 % models and published reference curves"></a></p>
 <p align="center"><sub><b>Seafloor pressure noise, deep-ocean model.</b> Density of the 3-h spectra of the gauges deeper than 200 m (each gauge counts once), with the 5 %, median and 95 % models (black) and the published curves: moored hydrophones (Brown et al. 2014), the ranges of Webb (1998) and the infragravity model of Godin et al. (2013).</sub></p>
 
+### Depth-dependent noise limits and DART data (in development)
+
+Two additions for BRUIT-FM (December 2026). Tested on synthetic data, and run once on the 418 gauges of the rule-V
+atlas and five DART deployments (10 Dec 2026, report in [docs/reports](docs/reports)); the figures below are the
+synthetic demonstration.
+
+- `compy-pressure-depth-limits` (`compy_pressure.atlas.depth_limits`): the infragravity waves (and the swell, where a
+  swell peak is detected) of each gauge are propagated up to the sea surface by linear free-wave theory,
+  $S_\eta = \cosh^2(kh)\,S_p/(\rho g)^2$, only inside a validated band: at least 10 dB above the floor, $\cosh(kh) \le 100$ and
+  inside the usable band of the sensor. Their percentiles across sites, propagated down to any depth and combined with
+  the measured floor ("max" or "sum"), give depth-dependent limits. Method and caveats: [METHODS.md](METHODS.md).
+- `compy-pressure-dart` (`compy_pressure.dart`, `compy_pressure.dart_inventory`): inventory of the NOAA DART bottom
+  pressure recorders (NCEI and NDBC), download, and conversion of the recovered 15-s records to miniSEED and
+  StationXML (`DA.<WMO>.<deployment>.UDH`, gain-only response, tides kept). The recorder resolution (10-14 Pa steps on
+  the two real files read) makes the spectra a flat floor below about 60-100 s. Formats and assumptions:
+  [FORMAT_ASSUMPTIONS.md](FORMAT_ASSUMPTIONS.md); inventory of 9 Dec 2026 in [docs/dart](docs/dart).
+
+```bash
+compy-pressure-depth-limits synthetic --out /tmp/depth_limits_demo --figures-dir /tmp/depth_limits_demo/figures
+compy-pressure-depth-limits run --config examples/configs/depth_limits_run.example.json --dry-run
+compy-pressure-dart inventory --out dart_inventory.csv --ndbc-pages
+compy-pressure-dart download 21413_20230712to20240626 --out dart_raw/ --dry-run
+compy-pressure-dart convert dart_raw/21413_20230712to20240626.csv.gz --inventory docs/dart/dart_inventory_2026-12-09.csv --out dart_db/
+# on real data (METHODS.md section 8): inputs from an atlas build, the run, its checks and figures; DART spectra
+compy-pressure-depth-limits inputs --atlas-tables atlas/tables --native native/ --out inputs/
+compy-pressure-depth-limits run --config run.json
+compy-pressure-depth-limits checks run_out/ --inputs inputs/ --native native/ --figures-dir figures/
+compy-pressure-dart validate dart_db/ --raw dart_raw/ --out validation.json
+compy-pressure-dart spectra dart_db/ --out dart_spectra/
+```
+
+<p align="center"><a href="docs/figures/fig1_synthetic_round_trip.png"><img src="docs/figures/fig1_synthetic_round_trip.png" width="760" alt="Synthetic round trip of a surface wave spectrum to the seafloor and back"></a></p>
+<p align="center"><sub><b>Synthetic round trip.</b> A synthetic surface spectrum (swell + IG) at the seafloor at 50, 200, 1000 and 4000 m, and recovered at the surface inside the validated band.</sub></p>
+
+<p align="center"><a href="docs/figures/fig2_synthetic_depth_limits.png"><img src="docs/figures/fig2_synthetic_depth_limits.png" width="760" alt="Synthetic depth-dependent limits over placeholder static limits"></a></p>
+<p align="center"><sub><b>Synthetic depth-dependent limits</b> from a synthetic wave climate and a synthetic DPG floor, over two placeholder curves standing for the static limits.</sub></p>
+
 ### RHUM-RUM (YV), Indian Ocean
 
 Eight broadband stations, 2012–2013, the network of Aminian et al. (2025).
@@ -519,6 +556,8 @@ ComPy/
 | [Pressure tools](docs/PRESSURE.md) | `compy_pressure` commands and outputs |
 | [Pressure atlas](docs/PRESSURE_ATLAS.md) | `compy-pressure-atlas`: native-rate spectra, screens, global noise models |
 | [Dependence analysis](docs/PRESSURE_DEPENDENCE.md) | What controls the noise of the gauges: dependence matrix, tests on networks left out, wave theory |
+| [Depth-dependent limits](METHODS.md) | Surface waves up and down through the water column; validated band; combined limits (synthetic tests only) |
+| [DART formats](FORMAT_ASSUMPTIONS.md) | NOAA DART data: access paths, formats, conversion assumptions |
 | [Compliance band](docs/COMPLIANCE_BAND.md) | Upper end of the band at kH = 4: papers, data, effect |
 | [Validation](docs/VALIDATION.md) | What is checked in this release, and what is not |
 | [Changelog](CHANGELOG.md) | Release history |

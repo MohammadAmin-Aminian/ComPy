@@ -1,0 +1,98 @@
+wmo,region,provider,latitude,longitude,deployments,recovered_15s,lo_res,first,last,ndbc_first_year,ndbc_last_year,ndbc_files,in_ncei,water_depth_m,depth_source,owner,basin
+21346,,,40.302,146.192,0,0,0,,,2013.0,2016.0,4,False,5125.0,NDBC station page (current deployment),Japanese Meteorological Agency,Pacific
+21347,,,39.601,145.799,0,0,0,,,2013.0,2016.0,4,False,5183.0,NDBC station page (current deployment),Japanese Meteorological Agency,Pacific
+21348,,,38.816,145.595,0,0,0,,,2013.0,2016.0,4,False,5201.0,NDBC station page (current deployment),Japanese Meteorological Agency,Pacific
+21401,,,42.617,152.583,0,0,0,,,2010.0,2014.0,5,False,,,"Russian HYDROMET, the Far Eastern Regional Hydrometeorological Research Institute (FERHRI)",Pacific
+21402,,,46.488,158.343,0,0,0,,,2012.0,2017.0,6,False,5150.0,NDBC station page (current deployment),,Pacific
+21413,Pacific,NDBC,30.5139,152.1314,10,8,2,2006-11-26,2024-06-26,2006.0,2025.0,18,True,5838.0,NDBC station page (current deployment),,Pacific
+21414,Pacific,NDBC,48.9672,178.2303,12,10,2,2006-08-10,2024-06-12,2006.0,2025.0,20,True,5425.0,NDBC station page (current deployment),,Pacific
+21415,Pacific,NDBC,50.15267,171.89383,11,11,0,2007-07-27,2024-06-15,2007.0,2025.0,19,True,4743.0,NDBC station page (current deployment),,Pacific
+21416,Pacific,NDBC,48.12,163.4294,11,9,2,2007-07-25,2025-07-10,2007.0,2025.0,19,True,5788.0,NDBC station page (current deployment),,Pacific
+21417,Pacific,NDBC,43.18853,157.1577,2,1,1,2007-07-23,2009-07-04,2007.0,2008.0,2,True,5516.0,NDBC station page (current deployment),,Pacific
+21418,Pacific,NDBC,38.7258,148.8061,14,11,3,2007-07-20,2025-07-16,2007.0,2025.0,19,True,5741.0,NDBC station page (current deployment),,Pacific
+21419,Pacific,NDBC,44.4014,155.6506,10,8,2,2009-07-04,2025-07-13,2009.0,2025.0,17,True,5325.0,NDBC station page (current deployment),,Pacific
+21420,Pacific,NDBC,28.8892,135.0194,2,2,0,2019-09-06,2022-07-22,2019.0,2025.0,7,True,4860.0,NDBC station page (current deployment),,Pacific
+23217,,,3.798,91.701,0,0,0,,,2016.0,2024.0,3,False,4004.0,NDBC station page (current deployment),Indian National Center for Ocean Information Services INDIA,Indian
+23218,,,10.165,88.5,0,0,0,,,2016.0,2025.0,8,False,3329.0,NDBC station page (current deployment),,Indian
+23219,,,13.472,88.998,0,0,0,,,2014.0,2022.0,9,False,2942.0,NDBC station page (current deployment),Indian National Center for Ocean Information Services INDIA,Indian
+23220,,,14.433,89.333,0,0,0,,,2014.0,2025.0,7,False,,,,Indian
+23223,,,17.333,89.483,0,0,0,,,2014.0,2025.0,11,False,,,,Indian
+23226,,,20.2,67.333,0,0,0,,,2014.0,2025.0,12,False,,,,Indian
+23227,,,6.265,88.653,0,0,0,,,2011.0,2025.0,12,False,3801.0,NDBC station page (current deployment),Indian National Center for Ocean Information Services INDIA,Indian
+23228,,,20.764,65.284,0,0,0,,,2011.0,2025.0,14,False,2746.0,NDBC station page (current deployment),Indian National Center for Ocean Information Services INDIA,Indian
+23401,,,8.86,88.55,0,0,0,,,2006.0,2025.0,20,False,,,"National Disaster Warning Center (NDWC), Department of Disaster Prevention and Mitigation, Ministry of the Interior, Thailand",Indian
+23461,,,9.554,95.671,0,0,0,,,2017.0,2025.0,8,False,2519.0,NDBC station page (current deployment),,Indian
+32025,,,,,0,0,0,,,2025.0,2025.0,1,False,,,,
+32066,,,-1.136,-81.765,0,0,0,,,2012.0,2015.0,4,False,,,,Pacific
+32067,,,0.641,-81.262,0,0,0,,,2014.0,2018.0,5,False,2965.6,NDBC station page (current deployment),,Pacific
+32068,,,-0.891,-81.637,0,0,0,,,2021.0,2025.0,5,False,1681.0,NDBC station page (current deployment),,Pacific
+32069,,,0.278,-81.185,0,0,0,,,2021.0,2025.0,5,False,2298.0,NDBC station page (current deployment),,Pacific
+32401,,,-20.611,-73.394,0,0,0,,,2005.0,2025.0,21,False,4720.0,NDBC station page (current deployment),,Pacific
+32402,,,-26.743,-73.983,0,0,0,,,2013.0,2025.0,13,False,4070.0,NDBC station page (current deployment),,Pacific
+32403,,,-23.163,-72.037,0,0,0,,,2015.0,2025.0,11,False,4235.0,NDBC station page (current deployment),Cooperative Effort,Pacific
+32404,,,-32.13,-73.797,0,0,0,,,2016.0,2025.0,10,False,4204.0,NDBC station page (current deployment),Cooperative Effort,Pacific
+32411,Pacific,NDBC,4.9542,-90.8658,10,9,1,2007-03-27,2023-03-16,2007.0,2025.0,19,True,3262.0,NDBC station page (current deployment),,Pacific
+32412,Pacific,NDBC,-17.9794,-86.3919,5,4,1,2007-11-01,2018-05-13,2007.0,2018.0,11,True,4364.0,NDBC station page (current deployment),,Pacific
+32413,Pacific,NDBC,-7.4364,-93.4419,9,8,1,2010-08-22,2025-04-24,2010.0,2025.0,15,True,3996.0,NDBC station page (current deployment),,Pacific
+32489,,,2.998,-79.101,0,0,0,,,2015.0,2024.0,6,False,2763.0,NDBC station page (current deployment),,Pacific
+34420,,,-35.758,-75.243,0,0,0,,,2015.0,2025.0,9,False,,,Cooperative Effort,Pacific
+41420,Atlantic,NDBC,23.3794,-67.345,12,10,2,2006-04-02,2025-04-20,2006.0,2025.0,20,True,5744.0,NDBC station page (current deployment),,Atlantic
+41421,Atlantic,NDBC,23.3722,-63.9092,10,8,2,2006-04-04,2025-04-12,2006.0,2025.0,20,True,5844.0,NDBC station page (current deployment),,Atlantic
+41424,Atlantic,NDBC,33.0067,-72.68,12,9,3,2006-03-29,2017-09-30,2006.0,2017.0,12,True,5250.0,NDBC station page (current deployment),,Atlantic
+41425,Atlantic,NDBC,28.6517,-65.6517,1,0,1,2018-03-18,2022-07-13,2018.0,2025.0,7,True,5210.0,NDBC station page (current deployment),,Atlantic
+42407,Atlantic,NDBC,15.2222,-68.1692,11,11,0,2006-04-10,2023-04-15,2006.0,2025.0,19,True,4515.0,NDBC station page (current deployment),,Atlantic
+42408,Atlantic,NDBC,25.2083,-86.9875,3,3,0,2006-08-18,2008-12-20,2006.0,2008.0,3,True,,,,Atlantic
+42409,Atlantic,NDBC,25.9008,-89.2847,8,7,1,2008-12-18,2023-04-01,2008.0,2025.0,16,True,3234.0,NDBC station page (current deployment),,Atlantic
+42429,Atlantic,NDBC,27.4011,-85.6714,1,1,0,2011-10-06,2014-04-12,,,0,True,,,National Data Buoy Center,Atlantic
+43412,Pacific,NDBC,16.0014,-106.9864,8,6,2,2007-03-20,2025-04-09,2007.0,2025.0,19,True,3119.0,NDBC station page (current deployment),,Pacific
+43413,Pacific,NDBC,10.9381,-100.0106,10,9,1,2007-03-23,2025-04-13,2007.0,2025.0,19,True,3433.0,NDBC station page (current deployment),,Pacific
+44401,Atlantic,NDBC,37.6033,-50.06,5,4,1,2007-08-31,2016-04-22,2007.0,2016.0,9,True,5494.0,NDBC station page (current deployment),,Atlantic
+44402,Atlantic,NDBC,39.2942,-70.7,11,9,2,2007-08-10,2025-05-08,2007.0,2025.0,19,True,2669.0,NDBC station page (current deployment),,Atlantic
+44403,Atlantic,NDBC,41.9428,-61.6669,4,2,2,2019-05-15,2025-05-12,2019.0,2025.0,7,True,4025.0,NDBC station page (current deployment),,Atlantic
+46010,,,46.2,-124.2,0,0,0,,,2017.0,2024.0,4,False,,,,Pacific
+46401,Pacific,NDBC,46.3815,-170.4724,3,2,1,2002-06-21,2006-08-15,2003.0,2005.0,3,True,,,,Pacific
+46402,Pacific,NDBC,50.9842,-163.9372,17,17,0,1999-10-03,2024-05-19,2003.0,2025.0,23,True,4745.0,NDBC station page (current deployment),,Pacific
+46403,Pacific,NDBC,52.6617,-156.7783,18,16,2,1998-07-03,2024-05-15,2003.0,2025.0,23,True,4542.0,NDBC station page (current deployment),,Pacific
+46404,Pacific,NDBC,45.8692,-128.7522,16,15,1,2001-06-21,2025-10-30,2003.0,2025.0,21,True,2780.0,NDBC station page (current deployment),,Pacific
+46405,Pacific,NDBC,42.89355,-130.91217,5,4,1,2000-03-21,2007-09-26,2003.0,2007.0,5,True,,,,Pacific
+46406,Pacific,NDBC,-8.4867,-125.0183,2,1,1,2003-01-29,2005-09-11,2003.0,2006.0,4,True,,,,Pacific
+46407,Pacific,NDBC,42.7083,-128.825,7,6,1,2007-12-08,2022-05-03,2007.0,2025.0,19,True,3310.0,NDBC station page (current deployment),,Pacific
+46408,Pacific,NDBC,49.6517,-169.8942,10,10,0,2006-12-13,2025-06-26,2006.0,2025.0,19,True,5340.0,NDBC station page (current deployment),,Pacific
+46409,Pacific,NDBC,55.3092,-148.5406,14,13,1,2005-08-18,2024-05-08,2005.0,2025.0,21,True,4226.0,NDBC station page (current deployment),,Pacific
+46410,Pacific,NDBC,57.6328,-143.7492,11,9,2,2006-07-27,2024-05-05,2006.0,2025.0,20,True,3761.0,NDBC station page (current deployment),,Pacific
+46411,Pacific,NDBC,39.3392,-127.0728,13,12,1,2005-09-27,2024-06-14,2005.0,2025.0,21,True,4265.0,NDBC station page (current deployment),,Pacific
+46412,Pacific,NDBC,32.4,-120.5817,9,8,1,2005-09-29,2019-07-20,2005.0,2019.0,15,True,3751.0,NDBC station page (current deployment),,Pacific
+46413,Pacific,NDBC,48.0383,-173.9169,10,4,6,2006-08-10,2023-06-29,2006.0,2025.0,20,True,5635.0,NDBC station page (current deployment),,Pacific
+46414,Pacific,NDBC,53.7256,-152.4833,1,1,0,2018-06-06,2022-06-08,2018.0,2025.0,8,True,4705.0,NDBC station page (current deployment),,Pacific
+46415,Pacific,NDBC,53.0361,-139.8903,2,2,0,2018-09-19,2025-06-05,2018.0,2025.0,8,True,3607.0,NDBC station page (current deployment),,Pacific
+46416,Pacific,NDBC,49.8919,-134.4261,4,4,0,2019-07-29,2025-06-03,2019.0,2025.0,7,True,3450.0,NDBC station page (current deployment),,Pacific
+46419,Pacific,NDBC,48.8128,-129.6219,10,7,3,2006-07-23,2024-04-29,2006.0,2025.0,20,True,2811.0,NDBC station page (current deployment),,Pacific
+46451,,,44.815,-125.699,0,0,0,,,2015.0,2018.0,4,False,,,PMEL (US Research System),Pacific
+46452,,,44.807,-125.759,0,0,0,,,2015.0,2017.0,3,False,,,PMEL (US Research System),Pacific
+46482,,,,,0,0,0,,,2007.0,2007.0,1,False,,,,
+46483,,,,,0,0,0,,,2007.0,2007.0,1,False,,,,
+46490,Pacific,NDBC,32.2466,-120.6985,1,1,0,2008-03-01,2009-05-19,,,0,True,,,National Data Buoy Center Moored Buoy,Pacific
+51406,Pacific,NDBC,-8.48,-125.03,7,7,0,2001-09-02,2014-09-10,2006.0,2013.0,8,True,4450.0,NDBC station page (current deployment),,Pacific
+51407,Pacific,NDBC,19.5389,-156.5381,10,10,0,2005-03-24,2022-09-22,2005.0,2025.0,21,True,4731.0,NDBC station page (current deployment),,Pacific
+51425,Pacific,NDBC,-9.5114,-176.2578,9,8,1,2008-02-28,2024-08-23,2008.0,2025.0,18,True,4998.0,NDBC station page (current deployment),,Pacific
+51426,Pacific,NDBC,-23.0917,-168.4067,6,4,2,2008-02-20,2019-07-06,2008.0,2024.0,12,True,,,,Pacific
+52401,Pacific,NDBC,19.2394,155.7292,9,7,2,2006-12-11,2022-08-15,2006.0,2025.0,20,True,5610.0,NDBC station page (current deployment),,Pacific
+52402,Pacific,NDBC,11.9303,153.9228,11,9,2,2006-12-13,2024-07-25,2006.0,2025.0,20,True,5945.0,NDBC station page (current deployment),,Pacific
+52403,Pacific,NDBC,4.0433,145.64,12,10,2,2006-12-15,2022-08-09,2006.0,2025.0,20,True,4538.0,NDBC station page (current deployment),,Pacific
+52404,Pacific,NDBC,20.6267,132.1447,10,7,3,2006-12-01,2023-07-23,2006.0,2024.0,19,True,5916.0,NDBC station page (current deployment),,Pacific
+52405,Pacific,NDBC,13.03429,132.15081,9,7,2,2006-12-03,2021-08-14,2006.0,2025.0,20,True,5804.0,NDBC station page (current deployment),,Pacific
+52406,Pacific,NDBC,-5.3778,164.9931,10,8,2,2008-03-04,2024-08-06,2008.0,2025.0,18,True,1802.0,NDBC station page (current deployment),,Pacific
+53046,,,-11.445,113.607,0,0,0,,,2012.0,2013.0,2,False,4612.0,NDBC station page (current deployment),,Indian
+53401,,,0.05,91.899,0,0,0,,,2007.0,2008.0,2,False,4530.0,NDBC station page (current deployment),,Indian
+54010,,,,,0,0,0,,,2023.0,2025.0,3,False,,,,
+54401,Pacific,NDBC,-33.0967,-173.1733,6,4,2,2008-02-17,2017-11-17,2008.0,2017.0,8,True,5796.0,NDBC station page (current deployment),,Pacific
+55010,,,,,0,0,0,,,2023.0,2025.0,3,False,,,,
+55012,Pacific,BOM,-15.799,158.518,1,1,0,2008-03-07,2009-01-15,2008.0,2025.0,18,True,3254.0,NDBC station page (current deployment),,Pacific
+55013,,,-46.665,161.001,0,0,0,,,2008.0,2013.0,6,False,4920.0,NDBC station page (current deployment),,Pacific
+55015,Pacific,BOM,-46.931,160.471,1,1,0,2007-04-14,2009-03-06,2008.0,2025.0,18,True,4988.5,NDBC station page (current deployment),Australian Bureau of Meteorology,Pacific
+55016,,,-26.0,176.0,0,0,0,,,2010.0,2011.0,2,False,,,,Pacific
+55023,,,-14.715,153.537,0,0,0,,,2009.0,2025.0,17,False,4595.0,NDBC station page (current deployment),,Pacific
+55042,,,-44.79,161.7,0,0,0,,,2011.0,2024.0,11,False,4816.6,NDBC station page (current deployment),Australian Bureau of Meteorology,Pacific
+55401,,,-46.922,160.562,0,0,0,,,2007.0,2008.0,2,False,,,,Pacific
+56001,,,-14.046,110.028,0,0,0,,,2009.0,2024.0,16,False,5633.0,NDBC station page (current deployment),Australian Bureau of Meteorology,Indian
+56003,,,-15.019,118.073,0,0,0,,,2008.0,2025.0,18,False,5658.5,NDBC station page (current deployment),Australian Bureau of Meteorology,Indian

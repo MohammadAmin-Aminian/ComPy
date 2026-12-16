@@ -72,3 +72,13 @@ def approved_noise_model():
 def atlas():
     """``compy-pressure-atlas``."""
     return run("compy_pressure.atlas.cli")
+
+
+def dart():
+    """``compy-pressure-dart``."""
+    return run("compy_pressure.dart_inventory")
+
+
+def depth_limits():
+    """``compy-pressure-depth-limits``."""
+    return run("compy_pressure.atlas.depth_limits_cli")
