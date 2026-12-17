@@ -80,7 +80,11 @@ def basin(lat, lon):
         return "Mediterranean"
     if -70 < lon < 20 or (lat > 10 and -98 < lon < 20):
         return "Atlantic"
-    if lat < 30 and (20 <= lon < 100 or (lat < -5 and 100 <= lon < 130) or (lat < -30 and 130 <= lon < 147)):
+    if lat < 30 and (
+        20 <= lon < 100
+        or (lat < -5 and 100 <= lon < 130)
+        or (lat < -30 and 130 <= lon < 147)
+    ):
         return "Indian"
     return "Pacific"
 
