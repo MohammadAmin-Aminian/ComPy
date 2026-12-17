@@ -408,3 +408,18 @@ def test_figure_groups_follow_the_binned_quantity():
     assert ordered_groups(t.drop(columns="depth_m"), "depth_bin") == sorted(
         t.depth_bin.unique()
     )
+
+
+def test_basin_west_pacific_and_indian():
+    """16 Dec 2026: the Philippine Sea and South China Sea are Pacific; west and south of Australia stay Indian."""
+    from compy_pressure.atlas import classify
+
+    assert classify.basin(28.9, 135.0) == "Pacific"  # DART 21420, Philippine Sea
+    assert classify.basin(4.0, 145.6) == "Pacific"  # DART 52403
+    assert classify.basin(13.0, 132.2) == "Pacific"  # DART 52405
+    assert classify.basin(15.0, 115.0) == "Pacific"  # South China Sea
+    assert classify.basin(-20.0, 155.0) == "Pacific"  # Coral Sea
+    assert classify.basin(-14.0, 110.0) == "Indian"  # DART 56001, south of Java
+    assert classify.basin(8.9, 88.6) == "Indian"  # DART 23401, Bay of Bengal
+    assert classify.basin(-38.0, 140.0) == "Indian"  # south of Australia
+    assert classify.basin(-12.8, 45.2) == "Indian"  # Mayotte

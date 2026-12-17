@@ -174,21 +174,11 @@ def ndbc_summary(files: pd.DataFrame) -> pd.DataFrame:
 
 # ------------------------------------------------------------------------------------------- inventory
 def dart_basin(lat: float, lon: float) -> str:
-    """Ocean basin of a DART site.
-
-    ``atlas.classify.basin`` puts everything south of 30 N between 20 and 147 E in the Indian Ocean, which is wrong
-    for the Philippine Sea DARTs (21420, 52403-52405); it is left unchanged for the atlas results. Here the Indian
-    Ocean is south of 30 N between 20 and 100 E, and south of 5 S between 100 and 135 E (west of Australia and of the
-    Indonesian arc); everything else falls back to ``classify.basin``.
-    """
+    """Ocean basin of a DART site: :func:`atlas.classify.basin`, which since 16 Dec 2026 puts the Philippine Sea DARTs
+    (21420, 52403-52405) in the Pacific. Kept as a name for the inventory code."""
     from .atlas import classify
 
-    if lat < 30 and 20 <= lon < 100:
-        return "Indian"
-    if lat < -5 and 100 <= lon < 135:
-        return "Indian"
-    b = classify.basin(lat, lon)
-    return "Pacific" if b == "Indian" else b
+    return classify.basin(lat, lon)
 
 
 def build_inventory(
