@@ -65,7 +65,13 @@ def brand(description, kind):
 
 
 def basin(lat, lon):
-    """Ocean basin of a position (coarse rule, enough for station grouping)."""
+    """Ocean basin of a position (coarse rule, enough for station grouping).
+
+    Indian Ocean: south of 30 N between 20 and 100 E; south of 5 S between 100 and 130 E (west of Australia and south
+    of the Indonesian arc); south of 30 S between 130 and 147 E (south of Australia, to Tasmania). Everything else east
+    of 100 E and north of these lines (Philippine Sea, South China Sea, Coral Sea) is Pacific. Until 16 Dec 2026 the
+    rule called all of 20-147 E south of 30 N "Indian", which put the Philippine Sea DART sites in the Indian Ocean.
+    """
     if lat > 66:
         return "Arctic"
     if lat < -50:
@@ -74,7 +80,7 @@ def basin(lat, lon):
         return "Mediterranean"
     if -70 < lon < 20 or (lat > 10 and -98 < lon < 20):
         return "Atlantic"
-    if 20 <= lon < 147 and lat < 30:
+    if lat < 30 and (20 <= lon < 100 or (lat < -5 and 100 <= lon < 130) or (lat < -30 and 130 <= lon < 147)):
         return "Indian"
     return "Pacific"
 
