@@ -471,3 +471,11 @@ valid (APG 62, DPG 142, hydrophone 55). Both runs kept (`outputs/run_notch`, `ou
 - Open (in the pull request): the percentiles; max vs sum; thresholds 500/1000 vs 350/2000; pooled vs depth-matched
   S_eta (pooled is the default here, depth-matched on 10 Dec); min_sites = 10; NaN where waves are unconstrained; YR in
   S_eta; the floor taken from the deep gauges; percentiles across gauges vs across windows (item 1 above).
+
+### New gauges: search and partial download (28 Dec 2026, branch `feature/data-acquisition`)
+
+- Done: `compy-pressure-acquire`, catalogue (3,392 gauges, 2,604 new with data), maps, sizes, tests, docs. Trial: 27 of 30 kept.
+- Not done: no download into the archive; KIT, OSDC and IESDMC not reachable from the search machine; comparison with the real SDS
+  and the table of the 418 gauges (`--sds`, `--gauges`): about 96 archive stations are in no list of the repository and may be
+  counted as new.
+- Next, at IPGP: `docs/acquisition/PROMPT.md`, then `docs/acquisition/run_ipgp.sh`. Not on `main`.

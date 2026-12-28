@@ -47,6 +47,7 @@ compy-pressure-approved-noise-model = "compy_pressure._commands:approved_noise_m
 compy-pressure-atlas = "compy_pressure._commands:atlas"
 compy-pressure-dart = "compy_pressure._commands:dart"
 compy-pressure-depth-limits = "compy_pressure._commands:depth_limits"
+compy-pressure-acquire = "compy_pressure._commands:acquire"
 
 [project.urls]
 Repository = "https://github.com/MohammadAmin-Aminian/ComPy"
@@ -58,7 +59,7 @@ Changelog = "https://github.com/MohammadAmin-Aminian/ComPy/blob/main/CHANGELOG.m
 # The compy package, plus ComPy 1.2.x module names kept as deprecated aliases.
 py-modules = ["inv_compy", "ffplot", "compy_numerics", "compy_streams", "compy_processing", "compy_diagnostics", "compy_cleaning", "compy_inversion"]
 # reference_data is listed as a (data-only) package so that setuptools ships it.
-packages = ["compy", "compy.inversion", "compy.plotting", "compy_pressure", "compy_pressure.atlas", "compy_pressure.reference_data"]
+packages = ["compy", "compy.inversion", "compy.plotting", "compy_pressure", "compy_pressure.atlas", "compy_pressure.acquisition", "compy_pressure.reference_data"]
 
 [tool.setuptools.package-data]
 "compy_pressure.reference_data" = ["*.csv", "*.json"]

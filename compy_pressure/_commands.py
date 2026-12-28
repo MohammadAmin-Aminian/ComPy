@@ -82,3 +82,8 @@ def dart():
 def depth_limits():
     """``compy-pressure-depth-limits``."""
     return run("compy_pressure.atlas.depth_limits_cli")
+
+
+def acquire():
+    """``compy-pressure-acquire``."""
+    return run("compy_pressure.acquisition.cli")

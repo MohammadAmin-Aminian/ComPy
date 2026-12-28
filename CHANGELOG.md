@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### New pressure gauges: search and partial download
+
+- `compy_pressure.acquisition` and the command `compy-pressure-acquire` (`search`, `probe`, `plan`, `download`, `maps`): seafloor
+  hydrophones, DPG, APG and DART at 23 FDSN centres and GeoNet, compared with the archive; samples prove that data exist;
+  a few days spread over each record are downloaded, tested and kept if they pass; resumable, with disk limits.
+- `compy_pressure/reference_data`: catalogue of 3,392 gauges (2,604 new ones with data) and the stations of the archive.
+- [docs/ACQUISITION.md](docs/ACQUISITION.md): numbers, sizes, maps now and after, number of days; `docs/acquisition`: brief,
+  one-command script, networks, other sources. Tests: `tests/test_acquisition.py`.
+
 ### Noise limits as coefficient tables (Peterson form)
 
 - `compy_pressure.atlas.depth_limits_formulas` and `compy-pressure-depth-limits formulas`: coefficient tables
