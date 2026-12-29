@@ -23,7 +23,7 @@ from .probe import read_stream
 from .sources import CENTRES, TILDE, http
 
 PER_CENTRE = 3
-GIVE_UP_AFTER = 3  # pieces refused by the tests, none accepted: the gauge is not worth more disk or time
+GIVE_UP_AFTER = 3  # refused pieces per accepted one (plus one): beyond, the gauge is not worth more disk or time
 SEISMOMETER_BANDS = {"native": "BHCDES", "light": "LMBHCDES"}
 
 
@@ -152,20 +152,16 @@ def _dart_meta(row):
 
 
 def _judge(row, bodies, day, days, inventory):
+    """Verdict ("" = keep) and measurements of one piece."""
     if not bodies:
-        return "no data"
+        return dict(verdict="no data")
     stream = read_stream(b"".join(bodies[d] for d in sorted(bodies)))
     if row.centre == "GEONET_TILDE":
         n = sum(tr.stats.npts for tr in stream)
-        return "" if n >= quality.MIN_GOOD_FRACTION * days * 5760 else "gap"
-    stream = stream.select(channel=row.cha)
+        return dict(verdict="" if n >= quality.MIN_GOOD_FRACTION * days * 5760 else "gap")  # fmt: skip
     f_lo = 0.02 if row.type == "Hydrophone" else 0.0
-    reasons = quality.window_verdicts(stream, day, days, row.fs, _response_at(inventory, row, day),
-                                      float(row.depth_m), f_lo)  # fmt: skip
-    if quality.passes(reasons):
-        return ""
-    bad = [r for r in reasons if r]
-    return max(set(bad), key=bad.count) if bad else "too short"
+    return quality.judge_piece(stream.select(channel=row.cha), day, days, row.fs, _response_at(inventory, row, day),
+                               float(row.depth_m), f_lo)  # fmt: skip
 
 
 def seismometer(row, folder, days, rate):
@@ -206,7 +202,10 @@ def gauge(row, folder, days, budget, with_seismometer=False, rate="native", trie
     state = dict(seed_id=name, pieces={}, days=[], bytes=0, seismometer_bytes=0, status="started")  # fmt: skip
     if state_path.exists():
         state = json.loads(state_path.read_text())
-    if state["status"] in ("done", "failed") and state.get("target_days") == days:
+    if (
+        state["status"] in ("done", "failed", "mostly refused")
+        and state.get("target_days") == days
+    ):
         return state
     state["target_days"] = days
 
@@ -243,9 +242,10 @@ def gauge(row, folder, days, budget, with_seismometer=False, rate="native", trie
                 save()
                 return state
             bodies = fetch(row, day, length)
-            verdict = _judge(row, bodies, day, length, inventory)
+            tests = _judge(row, bodies, day, length, inventory)
+            verdict = tests["verdict"]
             size = sum(len(b) for b in bodies.values())
-            state["pieces"][key] = dict(days=length, verdict=verdict, bytes=size)
+            state["pieces"][key] = dict(tests, days=length, bytes=size)
             if verdict == "":
                 for d, body in bodies.items():
                     _write(sds_path(folder, row.net, row.sta, row.loc, row.cha, d), body)  # fmt: skip
@@ -263,13 +263,20 @@ def gauge(row, folder, days, budget, with_seismometer=False, rate="native", trie
             if verdict == "":
                 break
             refused = [p for p in state["pieces"].values() if p["verdict"] not in ("", "no data")]  # fmt: skip
-            if not state["days"] and len(refused) >= GIVE_UP_AFTER:
-                state["status"] = "failed"
+            accepted = sum(p["verdict"] == "" for p in state["pieces"].values())
+            if len(refused) >= GIVE_UP_AFTER * (accepted + 1):
+                state["status"] = "mostly refused" if accepted else "failed"
                 save()
                 return state
     state["status"] = "done" if state["days"] else "failed"
     save()
     return state
+
+
+def _median(state, name):
+    """Median of one measurement over the pieces of a gauge."""
+    values = [p[name] for p in state["pieces"].values() if p.get(name) is not None]
+    return round(float(np.median(values)), 1) if values else None
 
 
 def run(plan, folder, days, max_gb=None, min_free_gb=20.0, with_seismometer=False, rate="native",
@@ -290,10 +297,10 @@ def run(plan, folder, days, max_gb=None, min_free_gb=20.0, with_seismometer=Fals
             s = job.result()
             reasons = [p["verdict"] for p in s["pieces"].values() if p["verdict"]]
             row = dict(seed_id=s["seed_id"], status=s["status"], days_kept=len(s["days"]), mb=round(s["bytes"] / 1e6, 1),
-                       refused=len(reasons), main_reason=max(set(reasons), key=reasons.count) if reasons else "")  # fmt: skip
-        except (
-            Exception
-        ) as error:  # one bad gauge must not stop the others; a new run tries it again
+                       refused=len(reasons), main_reason=max(set(reasons), key=reasons.count) if reasons else "",
+                       bump_db=_median(s, "bump_db"), level_db=_median(s, "level_db"))  # fmt: skip
+        except Exception as error:
+            # one bad gauge must not stop the others; a new run tries it again
             row = dict(seed_id=r.seed_id, status=f"error: {type(error).__name__}: {error}", days_kept=0, mb=0.0,
                        refused=0, main_reason="")  # fmt: skip
         rows.append(row)
@@ -308,14 +315,17 @@ def run(plan, folder, days, max_gb=None, min_free_gb=20.0, with_seismometer=Fals
 
 
 def write_native_plan(plan, folder):
-    """``native_plan.csv`` for ``compy-pressure-atlas native``: the gauges with at least one kept piece."""
+    """``native_plan.csv`` for ``compy-pressure-atlas native``: the gauges with kept pieces, without those mostly refused."""
     folder = Path(folder).resolve()
     rows = []
     for r in plan.itertuples():
         path = folder / "state" / f"{r.net}.{r.sta}.{r.loc}.{r.cha}.{r.start:%Y%m%d}.json"  # fmt: skip
         if not path.exists() or r.centre == "GEONET_TILDE":
             continue  # 15-s records go through compy-pressure-dart
-        days = [pd.Timestamp(d) for d in json.loads(path.read_text())["days"]]
+        state = json.loads(path.read_text())
+        if state["status"] == "mostly refused":
+            continue  # its few good days are on the disk, but the sensor is not reliable
+        days = [pd.Timestamp(d) for d in state["days"]]
         files = [str(sds_path(folder, r.net, r.sta, r.loc, r.cha, d)) for d in sorted(days)]  # fmt: skip
         files = [
             f for f in files if Path(f).exists()

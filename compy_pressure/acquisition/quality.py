@@ -13,8 +13,19 @@ from ..atlas import native
 FULL_SCALE_24 = 2**23
 LIMIT_MARGIN_DB = 20.0  # same tolerance as the level gate of the atlas
 MIN_GOOD_FRACTION = 0.6
-TEST_BANDS_S = ((2.5, 8.0), (60.0, 150.0))
+FALLBACK_BAND_S = (0.4, 1.2)  # only where the other two cannot be judged
+TEST_BANDS_S = (
+    ((2.5, 8.0), 40.0),
+    ((60.0, 150.0), 10.0),
+    (FALLBACK_BAND_S, 20.0),
+)  # and allowed response roll-off, dB
+MIN_BUMP_DB = 10.0  # 94 random gauges: bad ones 0-6 dB, good ones 11 dB or more (docs/ACQUISITION.md)
 SEGMENT_S = 600.0
+SHAPE_PERIODS = 2.0 ** np.arange(-1, 5.9, 0.25)  # 0.5 to 54 s
+SHAPE_FROM_S = (
+    1.5  # without the short side of the peak (1-Hz channels) good gauges look flat
+)
+PEAK_BAND_S = (2.0, 20.0)  # microseisms; swell on the shelf
 
 
 def expected_range(periods_s, depth_m, margin_db=LIMIT_MARGIN_DB):
@@ -29,11 +40,12 @@ def expected_range(periods_s, depth_m, margin_db=LIMIT_MARGIN_DB):
     return np.asarray(lo, float) - margin_db, np.asarray(hi, float) + margin_db
 
 
-def window_verdicts(stream, start, days, fs, response, depth_m, f_lo_hz=0.0):
+def window_verdicts(stream, start, days, fs, response, depth_m, f_lo_hz=0.0, spectra=None):  # fmt: skip
     """Reason per 3-h window of a piece: "" (good), "gap", "dead", "clipped", "level low" or "level high".
 
-    A band is only judged where the response is within 10 dB of its sensitivity, so a hydrophone is not refused for
-    its own roll-off at long periods.
+    The microseism band is judged where the response is within 40 dB of its maximum (the correction is still good there:
+    hydrophones with a corner above 10 Hz show the peak), the long periods only within 10 dB. ``spectra``: a list that
+    receives the (frequencies, counts^2/Hz) of the windows without gap, dead signal or clipping.
     """
     t0 = start.timestamp()
     n = int(round(native.WINDOW_S * fs))
@@ -61,6 +73,8 @@ def window_verdicts(stream, start, days, fs, response, depth_m, f_lo_hz=0.0):
             reasons.append("clipped")
             continue
         f, p = signal.welch(data, fs, nperseg=int(SEGMENT_S * fs), detrend="linear")
+        if spectra is not None:
+            spectra.append((f, p))
         if tests is None:
             tests = _band_tests(f, response, depth_m, fs, f_lo_hz)
         reasons.append(_judge(p, tests))
@@ -72,9 +86,11 @@ def _band_tests(f, response, depth_m, fs, f_lo_hz):
     h[1:] = np.abs(response.get_evalresp_response_for_frequencies(f[1:], output="DEF"))
     top = np.nanmax(h[1:])
     tests = []
-    for lo, hi in TEST_BANDS_S:
+    for (lo, hi), drop_db in TEST_BANDS_S:
+        if (lo, hi) == FALLBACK_BAND_S and tests:
+            continue
         j = np.flatnonzero((f >= 1.0 / hi) & (f <= 1.0 / lo) & (f >= f_lo_hz) & (f <= 0.35 * fs))  # fmt: skip
-        j = j[h[j] > top / 10**0.5] if len(j) else j
+        j = j[h[j] > top / 10 ** (drop_db / 20)] if len(j) else j
         if len(j) < 2:
             continue
         low, high = expected_range(1.0 / f[j], depth_m)
@@ -93,5 +109,71 @@ def _judge(p, tests):
     return ""
 
 
+def log_spectrum(f, power):
+    """Level in dB of a response-corrected spectrum on ``SHAPE_PERIODS`` (means over a quarter octave; NaN: no data)."""
+    out = np.full(len(SHAPE_PERIODS), np.nan)
+    for i, t in enumerate(SHAPE_PERIODS):
+        j = (f >= 2**-0.125 / t) & (f <= 2**0.125 / t)
+        if j.any() and np.isfinite(power[j]).all():
+            out[i] = 10 * np.log10(max(power[j].mean(), 1e-300))
+    return out
+
+
+def bump_db(periods, level):
+    """Height of the microseism (or swell) peak above the noise curve under it, in dB.
+
+    The noise curve is the lower convex envelope of the level against log period. Instrument noise alone (a straight
+    line, or flat and then rising) is its own envelope and gives about 0; NaN if the band is not covered.
+    """
+    ok = np.isfinite(level)
+    x, y = np.log10(periods[ok]), level[ok]
+    if len(x) < 8 or periods[ok][0] > SHAPE_FROM_S or periods[ok][-1] < PEAK_BAND_S[1]:  # fmt: skip
+        return np.nan
+    hull = []
+    for p in zip(x, y):
+        while len(hull) > 1 and (hull[-1][0] - hull[-2][0]) * (p[1] - hull[-2][1]) <= (hull[-1][1] - hull[-2][1]) * (p[0] - hull[-2][0]):  # fmt: skip
+            hull.pop()
+        hull.append(p)
+    above = y - np.interp(x, *zip(*hull))
+    peak = (periods[ok] >= PEAK_BAND_S[0]) & (periods[ok] <= PEAK_BAND_S[1])
+    return float(above[peak].max())
+
+
 def passes(reasons, min_good=MIN_GOOD_FRACTION):
     return bool(reasons) and np.mean([r == "" for r in reasons]) >= min_good
+
+
+def judge_piece(stream, start, days, fs, response, depth_m, f_lo_hz=0.0):
+    """All tests of one piece: dict with ``verdict`` ("" = keep), ``bump_db`` and ``level_db``.
+
+    ``level_db`` is the median level in 2.5-8 s above the low limit of that depth: a large negative value with a clear peak
+    is a wrong response, not a bad sensor.
+    """
+    spectra = []
+    reasons = window_verdicts(stream, start, days, fs, response, depth_m, f_lo_hz, spectra)  # fmt: skip
+    bump = level = np.nan
+    if spectra:
+        f = spectra[0][0]
+        h = np.full(len(f), np.nan)
+        h[1:] = np.abs(response.get_evalresp_response_for_frequencies(f[1:], output="DEF"))  # fmt: skip
+        with np.errstate(divide="ignore", invalid="ignore"):
+            power = np.median([p for _, p in spectra], axis=0) / h**2
+        power[f > 0.4 * fs] = np.nan
+        curve = log_spectrum(f, power)
+        bump = bump_db(SHAPE_PERIODS, curve)
+        band = (SHAPE_PERIODS >= 2.5) & (SHAPE_PERIODS <= 8.0) & np.isfinite(curve)
+        if band.any():
+            low, _ = expected_range(SHAPE_PERIODS[band], depth_m, 0.0)
+            level = float(np.median(curve[band] - low))
+    if passes(reasons):
+        verdict = "no microseism peak" if bump < MIN_BUMP_DB else ""
+    else:
+        bad = [r for r in reasons if r]
+        verdict = max(set(bad), key=bad.count) if bad else "too short"
+        if verdict.startswith("level") and bump >= MIN_BUMP_DB:
+            verdict += ", peak present: wrong response?"
+    return dict(verdict=verdict, bump_db=_rounded(bump), level_db=_rounded(level))
+
+
+def _rounded(x):
+    return round(float(x), 1) if np.isfinite(x) else None

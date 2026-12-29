@@ -14,7 +14,7 @@
 >    report new networks, and the centres that did not answer.
 > 3. `probe`, then `plan --days 14`. Show me the table of scenarios and wait for my agreement on the size.
 > 4. `download --limit 20` as a trial. Look at the refusals: a high share for one reason in one network is more often a wrong
->    response or depth than bad data. Report before going on.
+>    response or depth than bad data. "peak present: wrong response?" is a list for a later calibration. Report before going on.
 > 5. `download` by priority (1, then 2, then 3), with `--max-gb` and `--min-free-gb`, in `tmux` or `nohup`.
 > 6. `compy-pressure-atlas native` on `native_plan.csv`, then the usual quality tests of the atlas.
 > 7. `maps`, then the noise limits with and without the new gauges, and what changed by period and by depth.

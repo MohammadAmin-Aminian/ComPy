@@ -47,7 +47,7 @@ Arctic 36, Southern Ocean 32, Indian Ocean 16. Shallower than 500 m: 340. Usable
 
 More: [now](acquisition/map_now.png), [after](acquisition/map_after.png), [only the new ones](acquisition/map_additions.png),
 [networks](acquisition/networks_new.csv), [full catalogue](../compy_pressure/reference_data/acquisition_catalogue_2026-12.csv).
-"Unverified": the metadata name a microbarometer or no model. In the trial two of them were 70 dB too low (wrong response).
+"Unverified": the metadata name a microbarometer or no model. In the trial two of them showed a peak 100 dB too low (wrong response).
 
 "Now" is 749 gauges at 746 stations (692 of FDSN networks, 54 DART sites): every pressure record listed in the repository. The
 atlas uses 418 of them after its quality tests. **The archive has 788 stations without DART, so about 96 are not in these lists,
@@ -94,14 +94,28 @@ difference between the median spectrum of the sample and that of the whole year,
 
 ## Tests before a piece is kept
 
-Windows of 3 h with 50 % overlap; at least 60 % of them must be free of gaps, not dead, not clipped (24-bit full scale), and
-within 20 dB of the low and high limits of ComPy for that depth, in 2.5-8 s and 60-150 s. A band is judged only where the
-response is within 10 dB of its maximum; hydrophones only above 0.02 Hz. A refused piece is deleted and replaced by a nearby one
-(3 tries); after 3 refused pieces and none accepted the gauge is left. Reasons are in `state/` and `download_log.csv`.
+1. **Windows** of 3 h with 50 % overlap: at least 60 % free of gaps, not dead, not clipped (24-bit full scale).
+2. **Level** within 20 dB of the low and high limits of ComPy for that depth: in 2.5-8 s where the response is within 40 dB of its
+   maximum (so hydrophones with a high corner are tested too), in 60-150 s within 10 dB (not for hydrophones), and in 0.4-1.2 s
+   if neither can be judged.
+3. **Shape**: the microseism (or swell) peak in 2-20 s must stand at least 10 dB above the noise curve under it (lower convex
+   envelope of the median spectrum, 0.5-54 s). Instrument noise alone gives about 0 dB. Not applied to 1-Hz channels: without
+   periods below 1.5 s two good gauges off the American east coast (YO) would be refused.
+
+A refused piece is deleted and replaced by a nearby one (3 tries). After 3 refused pieces and none accepted the gauge is left; with
+3 refused per accepted piece (plus 3) it is "mostly refused" and stays out of `native_plan.csv`. `download_log.csv` gives the
+reason, the height of the peak (`bump_db`) and the level above the low limit (`level_db`). **"peak present: wrong response?"**
+marks a good spectrum at an impossible level: the response in the metadata is the suspect, and a calibration may save the gauge.
 These tests save disk; the quality tests of the atlas still decide.
 
-Trial of 28 December 2026: 30 random gauges, 2 days each, 1.2 GB: 27 kept, 3 refused (two wrong responses, one low level at 70 m).
-`compy-pressure-atlas native` ran on four of the files. The trial data were not kept.
+How the 10 dB were chosen: 94 random gauges, one or two days each; 66 spectra, with all the low values, looked at by eye. Below
+10 dB: 8 gauges, 7 without a peak and YL.B06, which works on some dates only. From 11 dB: a peak in all those looked at except
+YY.OBS49, whose level is impossible. Four good gauges on 27
+dates through the year at the full rate: 17.7 dB or more. A broken one (7D.J28D): 1-6 dB on 7 of 8 dates.
+
+Trial of 29 December 2026: 30 random gauges, 2 days each, 1.2 GB: 26 kept, 4 refused: ZV.OBS03 (noise only) and three with a
+peak at a wrong level (XT.MHTO and XT.PINA, 100 dB too low; 9P.ATL at 70 m, low at long periods). The first version of the test
+(28 December) kept ZV.OBS03. `compy-pressure-atlas native` ran on all the kept FDSN gauges. The trial data are not in the archive.
 
 ## Sources
 
