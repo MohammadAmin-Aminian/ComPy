@@ -10,6 +10,10 @@
 - `compy_pressure/reference_data`: catalogue of 3,392 gauges (2,604 new ones with data) and the stations of the archive.
 - [docs/ACQUISITION.md](docs/ACQUISITION.md): numbers, sizes, maps now and after, number of days; `docs/acquisition`: brief,
   one-command script, networks, other sources. Tests: `tests/test_acquisition.py`.
+- Sources outside the FDSN centres (`others`, `fetch`, `examples`; `acquisition.waves`, `acquisition.wave_figures`): 136 places
+  with seafloor pressure and, in a separate list, 442 places with sea-surface records (USGS, OOI, FRF, CDIP, NDBC, AODN, EMSO,
+  Zenodo). Readers without netCDF4, SDS and StationXML output, percentile spectra for records in short bursts, figures of the
+  sea surface and of what it predicts at the seafloor. Tests: `tests/test_acquisition_waves.py`.
 
 ### Noise limits as coefficient tables (Peterson form)
 

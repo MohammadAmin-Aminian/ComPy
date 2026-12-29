@@ -160,3 +160,38 @@ def sampling_error(table, path):
     axes[-1].legend(fontsize=8.5, frameon=False)
     fig.savefig(path, dpi=170)
     plt.close(fig)
+
+
+OTHERS = {  # marker shape separates the two lists, colour only repeats it
+    "seafloor": ("Seafloor pressure outside the FDSN centres", "#1baf7a", "^", 34),
+    "surface": ("Sea surface (wave buoys and spectra)", "#2a78d6", "o", 16),
+}
+
+
+def other_sources(t, path):
+    """World map of the two lists of :mod:`waves` (one mark per place), and the number of places per source."""
+    import cartopy.crs as ccrs
+
+    places = t.dropna(subset=["lat", "lon"]).drop_duplicates(["kind", "source", "station"])  # fmt: skip
+    fig = plt.figure(figsize=(11, 9))
+    grid = fig.add_gridspec(2, 1, height_ratios=(2.1, 1), hspace=0.16)
+    ax = world(fig, grid[0])
+    for kind in ("surface", "seafloor"):
+        g = places[places.kind == kind]
+        name, color, marker, size = OTHERS[kind]
+        if len(g):
+            ax.scatter(g.lon, g.lat, s=size, marker=marker, color=color, edgecolor="white", linewidth=0.4,
+                       transform=ccrs.PlateCarree(), zorder=3 + (kind == "seafloor"), label=f"{name}: {len(g)} places")  # fmt: skip
+    ax.legend(loc="lower left", fontsize=9, framealpha=0.95, edgecolor="#deddd5")
+    ax.set_title("Open records outside the FDSN data centres", loc="left", fontsize=13)
+    bars = fig.add_subplot(grid[1])
+    n = places.groupby(["kind", "source"], sort=False).size().reset_index(name="n")
+    n = n.sort_values(["kind", "n"], ascending=[False, True]).reset_index(drop=True)
+    bars.barh(n.index, n.n, height=0.62, color=[OTHERS[k][1] for k in n.kind])
+    bars.set_yticks(n.index, [f"{s} ({k})" for s, k in zip(n.source, n.kind, strict=True)], fontsize=9)  # fmt: skip
+    for i, v in enumerate(n.n):
+        bars.text(v + 1.5, i, str(v), va="center", fontsize=9, color="#3d3d3a")
+    bars.set_xlabel("places")
+    bars.spines[["top", "right"]].set_visible(False)
+    fig.savefig(path, dpi=170, bbox_inches="tight")
+    plt.close(fig)

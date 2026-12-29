@@ -21,3 +21,4 @@ fi
 compy-pressure-acquire download --out "$WORK" --days "$DAYS" --priority "$PRIORITY" --max-gb "$MAX_GB" \
   --min-free-gb "$MIN_FREE_GB" --rate "$RATE" ${LIMIT:+--limit "$LIMIT"}
 echo "Spectra: compy-pressure-atlas native $WORK/native_plan.csv --out $WORK/native --cache $WORK/cache"
+echo "Coastal gauges and wave buoys outside the FDSN centres: see 'compy-pressure-acquire fetch --help' and docs/ACQUISITION.md"

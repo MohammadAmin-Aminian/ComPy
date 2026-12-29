@@ -6,6 +6,9 @@
   plan      choose gauges, days and order; sizes for several durations                        -> plan.csv, scenarios.csv
   download  fetch the pieces, test them, keep those that pass (resumable)                      -> SDS/, native_plan.csv
   maps      map of the archive now and after the download                                      -> figures/
+  others    gauges and sea-surface sensors outside the FDSN centres: list, sizes, map          -> others.csv
+  fetch     partly download that list (seafloor -> SDS/, sea surface -> surface/) and spectra  -> fetch_log.csv
+  examples  a few sea-surface records, their spectra and what they predict at the seafloor    -> figures/
 
 ``--sds`` (the archive on disk) or ``--gauges`` (a gauge table) make "what we have" exact; without them the table shipped
 with ComPy is used (archive of November-December 2026).
@@ -193,6 +196,59 @@ def cmd_maps(args):
     print(f"now {len(now)}, new {len(new)}, after {len(after)} gauges -> {folder}")
 
 
+def _others(args):
+    from . import waves
+
+    kinds = list(waves.LISTS) if args.kind == "both" else [args.kind]
+    t = pd.concat([waves.read_list(k) for k in kinds], ignore_index=True)
+    return waves.select(t, args.sources, args.stations, args.settings, ready=args.ready)
+
+
+def cmd_others(args):
+    from . import figures, waves
+
+    out = Path(args.out)
+    (out / "figures").mkdir(parents=True, exist_ok=True)
+    t = _others(args)
+    if t.empty:
+        raise SystemExit("nothing in the list fits this choice")
+    t.to_csv(out / "others.csv", index=False, date_format="%Y-%m-%dT%H:%M:%S")
+    for kind, g in t.groupby("kind", sort=False):
+        s = waves.summary(g)
+        print(
+            f"\n{kind}: {s.places.sum()} places, {s.sensors.sum()} sensors, {len(g)} records"
+        )
+        print(s.to_string(index=False))
+    figures.other_sources(t, out / "figures" / "map_other_sources.png")
+
+
+def cmd_fetch(args):
+    from . import waves
+
+    args.ready = True
+    t = _others(args)
+    if args.one_per_station:
+        t = t.sort_values("start", ascending=False).drop_duplicates(["kind", "source", "station"])  # fmt: skip
+    if args.limit:
+        t = t.head(args.limit)
+    if args.dry_run:
+        print(t.groupby(["kind", "source"]).size().rename("records").to_string())
+        print(f"{len(t)} records, {args.days} days each at most; nothing downloaded (--dry-run)")  # fmt: skip
+        return
+    log = waves.fetch(t, args.out, args.days, args.start, args.max_gb, args.min_free_gb)
+    kept = log[log.verdict == "kept"]
+    print(f"{len(kept)} of {len(log)} records kept, {kept.mb.sum() / 1000:.2f} GB; see fetch_log.csv")  # fmt: skip
+
+
+def cmd_examples(args):
+    from . import wave_figures
+
+    folder = Path(args.out) / "figures"
+    folder.mkdir(parents=True, exist_ok=True)
+    wave_figures.examples(folder, args.days)
+    print(f"-> {folder}")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="compy-pressure-acquire", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)  # fmt: skip
     sub = parser.add_subparsers(dest="command", required=True)
@@ -229,6 +285,25 @@ def main(argv=None):
     p.add_argument("--dry-run", action="store_true")
     p = add("maps", cmd_maps, "maps now and after")
     p.add_argument("--plan", help="map only the gauges of this plan.csv")
+    for name, function, text in (("others", cmd_others, "list the sources outside the FDSN centres"),
+                                 ("fetch", cmd_fetch, "partly download the sources outside the FDSN centres")):  # fmt: skip
+        p = add(name, function, text)
+        p.add_argument("--kind", choices=("seafloor", "surface", "both"), default="both" if name == "others" else "seafloor")  # fmt: skip
+        p.add_argument("--sources", nargs="+", help="as in the column source, e.g. 'USGS moorings' CDIP")  # fmt: skip
+        p.add_argument("--stations", nargs="+", help="column station or id")
+        p.add_argument("--settings", nargs="+", choices=("deep", "slope", "shelf", "nearshore", "lagoon"))  # fmt: skip
+        if name == "others":
+            p.add_argument("--ready", action="store_true", help="only what 'fetch' can read")  # fmt: skip
+            continue
+        p.add_argument("--days", type=float, default=14)
+        p.add_argument("--start", help="first day, e.g. 2023-02-01 (default: a tenth into the record)")  # fmt: skip
+        p.add_argument("--one-per-station", action="store_true", help="only the latest record of each place")  # fmt: skip
+        p.add_argument("--limit", type=int)
+        p.add_argument("--max-gb", type=float)
+        p.add_argument("--min-free-gb", type=float, default=20.0)
+        p.add_argument("--dry-run", action="store_true")
+    p = add("examples", cmd_examples, "plots of a few sea-surface records")
+    p.add_argument("--days", type=float, default=7)
     args = parser.parse_args(argv)
     args.function(args)
 

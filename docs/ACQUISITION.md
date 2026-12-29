@@ -117,6 +117,82 @@ Trial of 29 December 2026: 30 random gauges, 2 days each, 1.2 GB: 26 kept, 4 ref
 peak at a wrong level (XT.MHTO and XT.PINA, 100 dB too low; 9P.ATL at 70 m, low at long periods). The first version of the test
 (28 December) kept ZV.OBS03. `compy-pressure-atlas native` ran on all the kept FDSN gauges. The trial data are not in the archive.
 
+## Outside the FDSN centres: coastal gauges and the sea surface
+
+Search of 29 December 2026 ([brief](acquisition/PROMPT_WAVES.md)). Two lists that are never mixed:
+[seafloor pressure](../compy_pressure/reference_data/seafloor_pressure_other_2026-12.csv) and
+[sea surface](../compy_pressure/reference_data/sea_surface_2026-12.csv). Nothing has been downloaded into the archive.
+
+```bash
+compy-pressure-acquire others --out $WORK                                   # lists, sizes, map; downloads nothing
+compy-pressure-acquire fetch --out $WORK/others --one-per-station --dry-run # seafloor, latest record of each place, 14 days
+compy-pressure-acquire fetch --out $WORK/others --one-per-station --max-gb 20
+compy-pressure-acquire fetch --out $WORK/others --kind surface --sources CDIP NDBC
+compy-pressure-acquire examples --out $WORK                                 # the four figures of the sea surface below
+```
+
+`fetch` can be stopped and started again. It opens at most two connections per server.
+
+| seafloor pressure | places | sensors | depth (m) | sampling | whole (GB) | by program |
+|---|---|---|---|---|---|---|
+| USGS moorings | 87 | 87 | 0.2-65 | 1-32 Hz, 18 places continuous, others in bursts | 17 | yes |
+| OOI coastal moorings | 7 | 7 | 22-552 | 1-2 Hz, bursts of 17 min | 1 | yes |
+| Duck pier (FRF) | 5 | 5 | 1-3.5 | spectra only | 55 | yes |
+| OOI cable, Axial Seamount (BOTPT) | 4 | 4 | 1519-1543 | 20 Hz, kept at 2 Hz | 1,593 (text) | yes |
+| USGS reefs and coasts | 17 | 143 | shallow, see each release | 1-4 Hz, some not checked | 51 | by hand |
+| Zenodo and SEANOE | 10 | 36 or more | 1-2505 | 2 Hz; Marmara 0.2 Hz | 16 | by hand |
+| EMSO Western Ionian Sea (3 on the SMART cable) | 6 | 6 | 1917-2072 | not checked | ? | not yet |
+| **all** | **136** | **288** | | | | **103 places** |
+
+| sea surface | places | what | whole (GB) | by program |
+|---|---|---|---|---|
+| CDIP (USA, Pacific islands), without the Great Lakes | 187 | displacement, 1.28 or 2.56 Hz | 443 | yes |
+| NDBC (NOAA), without the Great Lakes | 141 | hourly spectra, 0.02-0.485 Hz | 1.6 | yes |
+| Australian buoys (AODN) | 81 | displacement, 1.28 or 2.5 Hz | 214 | yes |
+| Duck pier (FRF) | 22 | spectra | 120 | yes |
+| OOI moorings | 11 | displacement | ? | by hand |
+| **all** | **442** | | | **431 places** |
+
+![Places outside the FDSN centres](acquisition/map_other_sources.png)
+
+Every record marked "by program" was opened and a short window of it read. What to know before use:
+
+- **These are mostly coastal gauges**: of the 103 places read by program, 64 are shallower than 10 m, 32 between 10 and 100 m,
+  7 deeper. They fill the shallow end; they add almost nothing to the deep set.
+- **Most are bursts of 3 to 137 minutes (often 17). The atlas needs 3-h windows without gaps, so `compy-pressure-atlas native` skips them.**
+  `fetch` therefore writes `spectra/<id>.csv` for each record: 5, 50 and 95 % over windows as long as the bursts. Column `lines` is
+  the number of frequencies averaged: with one or two, the spread is chance.
+- Seafloor files go to `SDS/` and `StationXML/` under network `XX` (no registered code: do not publish them so). The station codes
+  `P0001`... are those of the list: keep the code of a place when the list changes.
+- Pressure is absolute at some gauges and relative to the atmosphere at others. This changes the mean, not the spectrum.
+- Lagoons, estuaries and the surf zone (column `setting`) do not see the open-ocean swell: choose with `--settings shelf slope deep`.
+- The BOTPT gauges are also at EarthScope (OO.AXCC1, AXEC2, AXID1), where our samples were flat. The text files of OOI are
+  alive, but heavy: 102 MB per gauge and day. The two PREST gauges are in the catalogue above and are not repeated here.
+- USGS files whose pressure is missing or in a wrong unit (`10109advb`, `8474advb`) are left out.
+
+### What the sea surface is good for
+
+![Waves at three buoys](acquisition/surface_waveforms.png)
+![Spectra of five buoys](acquisition/surface_spectra.png)
+
+A buoy is not a pressure gauge, but linear theory carries its spectrum down to any depth: `S_p = (rho g / cosh kh)^2 S_eta`.
+Test on the Washington shelf, 1-7 June 2016: buoy CDIP 036 against the OOI gauge CE06ISSM at 30 m, 31 km apart. Between 7 and 20 s
+the median difference is 0.0 dB; single periods differ by up to about 2 dB. One week, one pair: more pairs are needed.
+
+![Buoy against seafloor gauge](acquisition/surface_against_seafloor.png)
+![The same spectra at four depths](acquisition/surface_to_seafloor.png)
+
+- Usable: the wind-wave and swell band, about 2.5-25 s, and only where the waves reach the seafloor (at 300 m: longer than about 10 s).
+- Not usable: infragravity waves (longer than about 25 s) and microseisms (second order). The buoys do not measure them.
+- At 30 m both the gauge and the buoy pass the shallow high limit of ComPy at 5-10 s. That limit comes from gauges down to 500 m and
+  is too low for the coast; the depth-dependent set is the one to use there.
+- Not yet used in the limits. It could give the wave term of the depth set (`S_eta` percentiles) many more sites.
+
+### Found, but not in the lists
+
+Recorders slower than one sample per minute, sites that publish only wave heights, login or commercial archives:
+[other_sources.csv](acquisition/other_sources.csv).
+
 ## Sources
 
 - Asked: RESIF, GFZ, UiB, AusPass, INGV, IPGP (GEOSCOPE), BGR, ETH, ORFEUS, NOA, KOERI, NIEP, LMU, ICGC, BGS, IGN, NRCan, GeoNet,

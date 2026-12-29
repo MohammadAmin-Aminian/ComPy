@@ -444,7 +444,8 @@ synthetic demonstration.
   inside the usable band of the sensor. Their percentiles across sites, propagated down to any depth and combined with
   the measured floor ("max" or "sum"), give depth-dependent limits. Method and caveats: [METHODS.md](METHODS.md).
 - `compy-pressure-acquire` (`compy_pressure.acquisition`): finds seafloor pressure gauges at all FDSN centres, compares them
-  with the archive, and downloads a few tested days of each. Numbers, maps and use: [docs/ACQUISITION.md](docs/ACQUISITION.md).
+  with the archive, and downloads a few tested days of each. It also lists and fetches
+  coastal gauges and wave buoys outside those centres (`others`, `fetch`, `examples`). Numbers, maps and use: [docs/ACQUISITION.md](docs/ACQUISITION.md).
 - `compy-pressure-dart` (`compy_pressure.dart`, `compy_pressure.dart_inventory`): inventory of the NOAA DART bottom
   pressure recorders (NCEI and NDBC), download, and conversion of the recovered 15-s records to miniSEED and
   StationXML (`DA.<WMO>.<deployment>.UDH`, gain-only response, tides kept). The recorder resolution (10-14 Pa steps on
