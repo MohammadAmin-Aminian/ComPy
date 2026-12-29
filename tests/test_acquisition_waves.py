@@ -118,6 +118,43 @@ def test_usgs_reader_scales_and_masks(monkeypatch):
     assert len(out) == 9  # ten bursts less the one on deck
 
 
+def test_whole_second_stamps_go_to_an_even_grid():
+    true = np.arange(0, 7200, 2.07)
+    keep = np.r_[0:1000, 1300 : len(true)]  # a long hole stays a hole
+    t = pd.Timestamp("2024-02-05") + pd.to_timedelta(np.round(true[keep]), "s")
+    x = 2e7 + 100 * np.sin(2 * np.pi * true[keep] / 300)
+    out = waves.regular(t, x, 0.5)
+    assert len(out) == 2 and out[0].fs == 0.5
+    for s in out:
+        seconds = (s.start - t[0]).total_seconds() + np.arange(len(s.data)) * 2
+        assert np.abs(s.data - 2e7 - 100 * np.sin(2 * np.pi * seconds / 300)).max() < 6
+
+
+def test_erddap_reader(monkeypatch):
+    urls = []
+
+    def http(url, timeout=0):
+        urls.append(url)
+        if len(urls) == 2:
+            return b""  # two days without data
+        first = pd.Timestamp(url.split("%3E=")[1][:19])
+        t = pd.date_range(first, periods=5760 * 2, freq="15s")
+        rows = "".join(f"{x:%Y-%m-%dT%H:%M:%SZ},{2067 + 1e-3 * (i % 7)}\n" for i, x in enumerate(t))  # fmt: skip
+        return ("time,PRES\nUTC,decibar\n" + rows).encode()
+
+    monkeypatch.setattr(waves, "http", http)
+    r = row(
+        reader="erddap",
+        variable="PRES",
+        fs=0.066667,
+        url="https://x.org/erddap/tabledap/a",
+    )
+    out = waves.read(r, 6, "2020-01-05")
+    assert len(urls) == 3 and len(out) == 2 and len(out[0].data) == 11520
+    assert out[1].start == pd.Timestamp("2020-01-09")
+    assert out[0].data.mean() == pytest.approx(2.067e7, rel=1e-5)
+
+
 def test_spectrum_has_the_variance_of_the_signal():
     rng = np.random.default_rng(1)
     s = [

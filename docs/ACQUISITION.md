@@ -140,9 +140,9 @@ compy-pressure-acquire examples --out $WORK                                 # th
 | Duck pier (FRF) | 5 | 5 | 1-3.5 | spectra only | 55 | yes |
 | OOI cable, Axial Seamount (BOTPT) | 4 | 4 | 1519-1543 | 20 Hz, kept at 2 Hz | 1,593 (text) | yes |
 | USGS reefs and coasts | 17 | 143 | shallow, see each release | 1-4 Hz, some not checked | 51 | by hand |
-| Zenodo and SEANOE | 10 | 36 or more | 1-2505 | 2 Hz; Marmara 0.2 Hz | 16 | by hand |
-| EMSO Western Ionian Sea (3 on the SMART cable) | 6 | 6 | 1917-2072 | not checked | ? | not yet |
-| **all** | **136** | **288** | | | | **103 places** |
+| Zenodo and SEANOE | 13 | 45 or more | 1-2505 | 2-16 Hz; Marmara 0.2 Hz | 18 | by hand |
+| EMSO Western Ionian Sea (3 on the SMART cable) | 6 | 6 | 1917-2072 | continuous: 4 at 15 s, 2 at 2 s | 1 (text) | yes |
+| **all** | **139** | **297** | | | | **109 places** |
 
 | sea surface | places | what | whole (GB) | by program |
 |---|---|---|---|---|
@@ -157,8 +157,8 @@ compy-pressure-acquire examples --out $WORK                                 # th
 
 Every record marked "by program" was opened and a short window of it read. What to know before use:
 
-- **These are mostly coastal gauges**: of the 103 places read by program, 64 are shallower than 10 m, 32 between 10 and 100 m,
-  7 deeper. They fill the shallow end; they add almost nothing to the deep set.
+- **These are mostly coastal gauges**: of the 109 places read by program, 64 are shallower than 10 m, 32 between 10 and 100 m,
+  13 deeper. They fill the shallow end; the deep set gains the 6 Ionian gauges and ASHES on Axial Seamount.
 - **Most are bursts of 3 to 137 minutes (often 17). The atlas needs 3-h windows without gaps, so `compy-pressure-atlas native` skips them.**
   `fetch` therefore writes `spectra/<id>.csv` for each record: 5, 50 and 95 % over windows as long as the bursts. Column `lines` is
   the number of frequencies averaged: with one or two, the spread is chance.
@@ -168,6 +168,9 @@ Every record marked "by program" was opened and a short window of it read. What 
 - Lagoons, estuaries and the surf zone (column `setting`) do not see the open-ocean swell: choose with `--settings shelf slope deep`.
 - The BOTPT gauges are also at EarthScope (OO.AXCC1, AXEC2, AXID1), where our samples were flat. The text files of OOI are
   alive, but heavy: 102 MB per gauge and day. The two PREST gauges are in the catalogue above and are not repeated here.
+- Ionian Sea, one test of 4 to 14 days per gauge: between 95 and 230 s all six go below the deep low limit of ComPy, by 3 dB (SMART
+  cable repeaters 2 and 3) to 13 dB (Dione). A quiet, half-closed sea or the sensors: not decided. At 20-35 s they are flat at
+  12-20 dB, which looks like instrument noise. Calipso has gaps of days to weeks, and the same position as Dione in the files.
 - USGS files whose pressure is missing or in a wrong unit (`10109advb`, `8474advb`) are left out.
 
 ### What the sea surface is good for

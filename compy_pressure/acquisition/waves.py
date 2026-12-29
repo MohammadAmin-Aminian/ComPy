@@ -434,8 +434,48 @@ def read_frf(row, days, start):
     return _cut(Spectra(t, dap(url, "waveFrequency", (0, n[1][1] - 1)).astype(float), p), days, start)  # fmt: skip
 
 
+def read_erddap(row, days, start):
+    """Pressure in decibar from an ERDDAP table (INGV: SMART cable, NEMO-SN1), asked for two days at a time."""
+    first, last = _window(row, days, start)
+    times, values = [], []
+    while first < last:
+        stop = min(first + pd.Timedelta(days=2), last)
+        span = f"&time%3E={first:%Y-%m-%dT%H:%M:%SZ}&time%3C={stop:%Y-%m-%dT%H:%M:%SZ}"
+        body = http(f"{row.url}.csv?time,{row.variable}{span}", timeout=300)
+        if body:
+            t = pd.read_csv(io.BytesIO(body), skiprows=[1])
+            times.append(pd.to_datetime(t.time, utc=True).dt.tz_localize(None))
+            values.append(pd.to_numeric(t[row.variable], errors="coerce"))
+        first = stop
+    if not times:
+        return []
+    fs = 1.0 / round(
+        1.0 / row.fs
+    )  # the list has it rounded: 0.0667 Hz drifts by a sample in some weeks
+    pressure = pd.concat(values).to_numpy(float) * DBAR
+    return under_water(regular(pd.concat(times), pressure, fs))
+
+
+def regular(times, x, fs, bridge=2):
+    """Samples with (whole-second) time stamps on an even grid; at most ``bridge`` missing samples are interpolated."""
+    times = pd.DatetimeIndex(times)
+    # floor(x + 0.5), not round(): a clock that slips by half a sample must not send two samples to the same place
+    i = np.floor((times - times[0]).total_seconds().to_numpy() * fs + 0.5).astype(int)
+    keep = i >= 0
+    grid = np.full(i[keep].max() + 1, np.nan)
+    grid[i[keep]] = x[keep]
+    hole = ~np.isfinite(grid)
+    edges = np.flatnonzero(np.diff(np.concatenate([[0], hole, [0]]))).reshape(-1, 2)
+    k = np.arange(len(grid))
+    filled = np.interp(k, k[~hole], grid[~hole])
+    for a, b in edges:
+        if b - a <= bridge:
+            grid[a:b] = filled[a:b]
+    return split(times[0], fs, grid, shortest=20 / fs)
+
+
 READERS = {"ooi_wb": read_ooi_wb, "ooi_botpt": read_ooi_botpt, "usgs": read_usgs,
-           "cdip": read_cdip, "aodn": read_aodn, "ndbc": read_ndbc, "frf": read_frf}  # fmt: skip
+           "cdip": read_cdip, "aodn": read_aodn, "ndbc": read_ndbc, "frf": read_frf, "erddap": read_erddap}  # fmt: skip
 
 
 def read(row, days=14.0, start=None):

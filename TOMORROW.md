@@ -479,7 +479,7 @@ valid (APG 62, DPG 142, hydrophone 55). Both runs kept (`outputs/run_notch`, `ou
 - Not done: no download into the archive; KIT, OSDC and IESDMC not reachable from the search machine; comparison with the real SDS
   and the table of the 418 gauges (`--sds`, `--gauges`): about 96 archive stations are in no list of the repository and may be
   counted as new.
-- 29 Dec: 136 seafloor and 442 sea-surface places outside the FDSN centres (lists, `others`, `fetch`, `examples`). Listed, not
-  downloaded. Open: sampling of the 6 EMSO Ionian gauges (server not reachable); 27 places by hand; whether coastal bursts and
-  buoy spectra go into the depth set; more buoy-gauge pairs than the one tested.
+- 29 Dec: 139 seafloor and 442 sea-surface places outside the FDSN centres (lists, `others`, `fetch`, `examples`). Listed, not
+  downloaded. Open: 30 places by hand; whether coastal bursts and buoy spectra go into the depth set; more buoy-gauge pairs than
+  the one tested; the 6 deep Ionian gauges (EMSO, SMART cable) lie below the deep low limit at 95-230 s: sea or sensor?
 - Next, at IPGP: `docs/acquisition/PROMPT.md`, then `docs/acquisition/run_ipgp.sh`. Not on `main`.
