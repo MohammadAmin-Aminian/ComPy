@@ -1,0 +1,424 @@
+kind,depth,places,period_s,p05_db,p50_db,p95_db
+"gauges, measured",Lagoons and estuaries,40,38.055,4.5,20.5,40.5
+"gauges, measured",Lagoons and estuaries,40,34.896,3.5,20.5,40.5
+"gauges, measured",Lagoons and estuaries,40,32.0,4.5,21.5,39.5
+"gauges, measured",Lagoons and estuaries,40,29.344,4.5,21.5,39.5
+"gauges, measured",Lagoons and estuaries,40,26.909,4.5,21.5,38.5
+"gauges, measured",Lagoons and estuaries,40,24.675,3.5,20.5,38.5
+"gauges, measured",Lagoons and estuaries,40,22.627,3.5,20.5,38.5
+"gauges, measured",Lagoons and estuaries,40,20.749,2.5,20.5,38.5
+"gauges, measured",Lagoons and estuaries,40,19.027,3.5,20.5,38.5
+"gauges, measured",Lagoons and estuaries,40,17.448,2.5,20.5,38.5
+"gauges, measured",Lagoons and estuaries,40,16.0,3.5,21.5,40.5
+"gauges, measured",Lagoons and estuaries,40,14.672,2.5,21.5,39.5
+"gauges, measured",Lagoons and estuaries,40,13.454,2.5,21.5,39.5
+"gauges, measured",Lagoons and estuaries,40,12.338,2.5,20.5,39.5
+"gauges, measured",Lagoons and estuaries,40,11.314,2.5,20.5,39.5
+"gauges, measured",Lagoons and estuaries,40,10.375,1.5,20.5,40.5
+"gauges, measured",Lagoons and estuaries,40,9.514,1.5,20.5,42.5
+"gauges, measured",Lagoons and estuaries,40,8.724,1.5,20.5,43.5
+"gauges, measured",Lagoons and estuaries,40,8.0,1.5,20.5,45.5
+"gauges, measured",Lagoons and estuaries,40,7.336,0.5,20.5,46.5
+"gauges, measured",Lagoons and estuaries,40,6.727,0.5,20.5,45.5
+"gauges, measured",Lagoons and estuaries,40,6.169,0.5,19.5,45.5
+"gauges, measured",Lagoons and estuaries,40,5.657,-0.5,19.5,44.5
+"gauges, measured",Lagoons and estuaries,40,5.187,-0.5,19.5,43.5
+"gauges, measured",Lagoons and estuaries,40,4.757,-0.5,19.5,43.5
+"gauges, measured",Lagoons and estuaries,40,4.362,-1.5,19.5,43.5
+"gauges, measured",Lagoons and estuaries,40,4.0,-1.5,19.5,45.5
+"gauges, measured",Lagoons and estuaries,40,3.668,-1.5,19.5,46.5
+"gauges, measured",Lagoons and estuaries,40,3.364,-1.5,20.5,50.5
+"gauges, measured",Lagoons and estuaries,40,3.084,-1.5,20.5,52.5
+"gauges, measured",Lagoons and estuaries,40,2.828,-1.5,21.5,52.5
+"gauges, measured",Lagoons and estuaries,40,2.594,-1.5,22.5,53.5
+"gauges, measured",Lagoons and estuaries,40,2.378,-1.5,22.5,53.5
+"gauges, measured",Lagoons and estuaries,40,2.181,-1.5,23.5,52.5
+"gauges, measured",Lagoons and estuaries,40,2.0,-0.5,23.5,51.5
+"gauges, measured",Lagoons and estuaries,40,1.834,-0.5,23.5,50.5
+"gauges, measured",Lagoons and estuaries,40,1.682,-1.5,22.5,48.5
+"gauges, measured",Lagoons and estuaries,40,1.542,-2.5,22.5,45.5
+"gauges, measured",Lagoons and estuaries,40,1.414,-3.5,21.5,43.5
+"gauges, measured",Lagoons and estuaries,40,1.297,-3.5,20.5,41.5
+"gauges, measured",Lagoons and estuaries,40,1.189,-4.5,14.5,40.5
+"gauges, measured",Lagoons and estuaries,40,1.091,-4.5,12.5,37.5
+"gauges, measured",Lagoons and estuaries,40,1.0,-5.5,9.5,34.5
+"gauges, measured",Lagoons and estuaries,40,0.917,-5.5,6.5,30.5
+"gauges, measured",Lagoons and estuaries,40,0.841,-5.5,4.5,27.5
+"gauges, measured",Lagoons and estuaries,40,0.771,-5.5,3.5,24.5
+"gauges, measured",Lagoons and estuaries,40,0.707,-5.5,2.5,22.5
+"gauges, measured",Lagoons and estuaries,40,0.648,-5.5,2.5,21.5
+"gauges, measured","Open coast, 0-5 m",13,107.635,34.5,61.5,72.5
+"gauges, measured","Open coast, 0-5 m",13,98.701,34.5,62.5,71.5
+"gauges, measured","Open coast, 0-5 m",13,90.51,33.5,64.5,72.5
+"gauges, measured","Open coast, 0-5 m",13,82.998,34.5,64.5,72.5
+"gauges, measured","Open coast, 0-5 m",13,76.109,35.5,64.5,72.5
+"gauges, measured","Open coast, 0-5 m",13,69.792,36.5,63.5,72.5
+"gauges, measured","Open coast, 0-5 m",13,64.0,36.5,63.5,72.5
+"gauges, measured","Open coast, 0-5 m",13,58.688,36.5,62.5,72.5
+"gauges, measured","Open coast, 0-5 m",13,53.817,36.5,61.5,71.5
+"gauges, measured","Open coast, 0-5 m",13,49.351,36.5,61.5,71.5
+"gauges, measured","Open coast, 0-5 m",13,45.255,36.5,59.5,71.5
+"gauges, measured","Open coast, 0-5 m",13,41.499,36.5,60.5,71.5
+"gauges, measured","Open coast, 0-5 m",13,38.055,36.5,61.5,72.5
+"gauges, measured","Open coast, 0-5 m",13,34.896,36.5,62.5,72.5
+"gauges, measured","Open coast, 0-5 m",13,32.0,36.5,63.5,72.5
+"gauges, measured","Open coast, 0-5 m",13,29.344,36.5,64.5,71.5
+"gauges, measured","Open coast, 0-5 m",13,26.909,36.5,63.5,71.5
+"gauges, measured","Open coast, 0-5 m",13,24.675,37.5,64.5,71.5
+"gauges, measured","Open coast, 0-5 m",13,22.627,37.5,64.5,71.5
+"gauges, measured","Open coast, 0-5 m",13,20.749,36.5,64.5,72.5
+"gauges, measured","Open coast, 0-5 m",13,19.027,37.5,64.5,73.5
+"gauges, measured","Open coast, 0-5 m",13,17.448,37.5,65.5,76.5
+"gauges, measured","Open coast, 0-5 m",13,16.0,38.5,66.5,78.5
+"gauges, measured","Open coast, 0-5 m",13,14.672,39.5,67.5,79.5
+"gauges, measured","Open coast, 0-5 m",13,13.454,41.5,67.5,80.5
+"gauges, measured","Open coast, 0-5 m",13,12.338,46.5,68.5,82.5
+"gauges, measured","Open coast, 0-5 m",13,11.314,50.5,69.5,82.5
+"gauges, measured","Open coast, 0-5 m",13,10.375,55.5,69.5,80.5
+"gauges, measured","Open coast, 0-5 m",13,9.514,57.5,69.5,79.5
+"gauges, measured","Open coast, 0-5 m",13,8.724,57.5,68.5,78.5
+"gauges, measured","Open coast, 0-5 m",13,8.0,56.5,67.5,77.5
+"gauges, measured","Open coast, 0-5 m",13,7.336,55.5,65.5,76.5
+"gauges, measured","Open coast, 0-5 m",13,6.727,53.5,64.5,76.5
+"gauges, measured","Open coast, 0-5 m",13,6.169,52.5,63.5,76.5
+"gauges, measured","Open coast, 0-5 m",13,5.657,50.5,62.5,75.5
+"gauges, measured","Open coast, 0-5 m",13,5.187,48.5,61.5,74.5
+"gauges, measured","Open coast, 0-5 m",13,4.757,47.5,60.5,72.5
+"gauges, measured","Open coast, 0-5 m",13,4.362,45.5,59.5,71.5
+"gauges, measured","Open coast, 0-5 m",13,4.0,43.5,59.5,70.5
+"gauges, measured","Open coast, 0-5 m",13,3.668,41.5,58.5,68.5
+"gauges, measured","Open coast, 0-5 m",13,3.364,39.5,56.5,66.5
+"gauges, measured","Open coast, 0-5 m",13,3.084,37.5,54.5,64.5
+"gauges, measured","Open coast, 0-5 m",13,2.828,35.5,52.5,62.5
+"gauges, measured","Open coast, 0-5 m",13,2.594,31.5,48.5,59.5
+"gauges, measured","Open coast, 0-5 m",13,2.378,26.5,44.5,56.5
+"gauges, measured","Open coast, 0-5 m",13,2.181,21.5,40.5,53.5
+"gauges, measured","Open coast, 0-5 m",13,2.0,16.5,32.5,48.5
+"gauges, measured","Open coast, 0-5 m",13,1.834,13.5,28.5,45.5
+"gauges, measured","Open coast, 0-5 m",13,1.682,11.5,26.5,43.5
+"gauges, measured","Open coast, 0-5 m",13,1.542,10.5,25.5,40.5
+"gauges, measured","Open coast, 0-5 m",13,1.414,10.5,25.5,38.5
+"gauges, measured","Open coast, 0-5 m",13,1.297,10.5,25.5,37.5
+"gauges, measured","Open coast, 5-15 m",19,128.0,32.5,59.5,69.5
+"gauges, measured","Open coast, 5-15 m",19,117.377,33.5,58.5,68.5
+"gauges, measured","Open coast, 5-15 m",19,107.635,34.5,53.5,66.5
+"gauges, measured","Open coast, 5-15 m",19,98.701,33.5,53.5,67.5
+"gauges, measured","Open coast, 5-15 m",19,90.51,33.5,53.5,69.5
+"gauges, measured","Open coast, 5-15 m",19,82.998,34.5,54.5,69.5
+"gauges, measured","Open coast, 5-15 m",19,76.109,33.5,54.5,69.5
+"gauges, measured","Open coast, 5-15 m",19,69.792,34.5,54.5,69.5
+"gauges, measured","Open coast, 5-15 m",19,64.0,34.5,55.5,69.5
+"gauges, measured","Open coast, 5-15 m",19,58.688,33.5,55.5,68.5
+"gauges, measured","Open coast, 5-15 m",19,53.817,34.5,55.5,69.5
+"gauges, measured","Open coast, 5-15 m",19,49.351,34.5,55.5,69.5
+"gauges, measured","Open coast, 5-15 m",19,45.255,33.5,55.5,69.5
+"gauges, measured","Open coast, 5-15 m",19,41.499,33.5,55.5,68.5
+"gauges, measured","Open coast, 5-15 m",19,38.055,33.5,54.5,68.5
+"gauges, measured","Open coast, 5-15 m",19,34.896,33.5,54.5,68.5
+"gauges, measured","Open coast, 5-15 m",19,32.0,33.5,53.5,68.5
+"gauges, measured","Open coast, 5-15 m",19,29.344,34.5,53.5,68.5
+"gauges, measured","Open coast, 5-15 m",19,26.909,34.5,53.5,67.5
+"gauges, measured","Open coast, 5-15 m",19,24.675,34.5,53.5,67.5
+"gauges, measured","Open coast, 5-15 m",19,22.627,34.5,53.5,67.5
+"gauges, measured","Open coast, 5-15 m",19,20.749,35.5,55.5,68.5
+"gauges, measured","Open coast, 5-15 m",19,19.027,35.5,56.5,70.5
+"gauges, measured","Open coast, 5-15 m",19,17.448,35.5,57.5,72.5
+"gauges, measured","Open coast, 5-15 m",19,16.0,36.5,59.5,74.5
+"gauges, measured","Open coast, 5-15 m",19,14.672,36.5,60.5,77.5
+"gauges, measured","Open coast, 5-15 m",19,13.454,37.5,62.5,79.5
+"gauges, measured","Open coast, 5-15 m",19,12.338,38.5,65.5,81.5
+"gauges, measured","Open coast, 5-15 m",19,11.314,39.5,66.5,81.5
+"gauges, measured","Open coast, 5-15 m",19,10.375,40.5,67.5,80.5
+"gauges, measured","Open coast, 5-15 m",19,9.514,42.5,67.5,78.5
+"gauges, measured","Open coast, 5-15 m",19,8.724,43.5,67.5,77.5
+"gauges, measured","Open coast, 5-15 m",19,8.0,46.5,66.5,76.5
+"gauges, measured","Open coast, 5-15 m",19,7.336,46.5,65.5,75.5
+"gauges, measured","Open coast, 5-15 m",19,6.727,46.5,64.5,74.5
+"gauges, measured","Open coast, 5-15 m",19,6.169,44.5,63.5,74.5
+"gauges, measured","Open coast, 5-15 m",19,5.657,43.5,61.5,72.5
+"gauges, measured","Open coast, 5-15 m",19,5.187,41.5,60.5,69.5
+"gauges, measured","Open coast, 5-15 m",19,4.757,39.5,57.5,66.5
+"gauges, measured","Open coast, 5-15 m",19,4.362,37.5,54.5,64.5
+"gauges, measured","Open coast, 5-15 m",19,4.0,33.5,50.5,62.5
+"gauges, measured","Open coast, 5-15 m",19,3.668,28.5,46.5,59.5
+"gauges, measured","Open coast, 5-15 m",19,3.364,24.5,41.5,57.5
+"gauges, measured","Open coast, 5-15 m",19,3.084,20.5,36.5,54.5
+"gauges, measured","Open coast, 5-15 m",19,2.828,15.5,34.5,50.5
+"gauges, measured","Open coast, 5-15 m",19,2.594,12.5,33.5,45.5
+"gauges, measured","Open coast, 5-15 m",19,2.378,8.5,31.5,40.5
+"gauges, measured","Open coast, 5-15 m",19,2.181,5.5,29.5,36.5
+"gauges, measured","Open coast, 5-15 m",19,2.0,5.5,26.5,35.5
+"gauges, measured","Open coast, 5-15 m",19,1.834,5.5,25.5,35.5
+"gauges, measured","Open coast, 5-15 m",19,1.682,5.5,24.5,35.5
+"gauges, measured","Open coast, 5-15 m",19,1.542,5.5,24.5,35.5
+"gauges, measured","Open coast, 5-15 m",19,1.414,6.5,24.5,35.5
+"gauges, measured","Open coast, 5-15 m",19,1.297,6.5,24.5,34.5
+"gauges, measured","Open coast, 5-15 m",19,1.189,3.5,23.5,35.5
+"gauges, measured","Open coast, 5-15 m",19,1.091,3.5,23.5,35.5
+"gauges, measured","Open coast, 5-15 m",19,1.0,3.5,23.5,34.5
+"gauges, measured","Open coast, 5-15 m",19,0.917,3.5,23.5,34.5
+"gauges, measured","Open coast, 5-15 m",19,0.841,2.5,23.5,34.5
+"gauges, measured","Open coast, 5-15 m",19,0.771,2.5,23.5,34.5
+"gauges, measured","Open coast, 5-15 m",19,0.707,2.5,23.5,34.5
+"gauges, measured","Open coast, 5-15 m",19,0.648,2.5,23.5,34.5
+"gauges, measured","Open coast, 5-15 m",19,0.595,2.5,23.5,34.5
+"gauges, measured","Open coast, 5-15 m",19,0.545,2.5,23.5,34.5
+"gauges, measured","Open coast, 5-15 m",19,0.5,2.5,23.5,34.5
+"gauges, measured","Open coast, 5-15 m",19,0.459,2.5,23.5,34.5
+"gauges, measured","Open coast, 5-15 m",19,0.42,2.5,23.5,34.5
+"gauges, measured","Open coast, 5-15 m",19,0.386,12.5,23.5,34.5
+"gauges, measured","Open coast, 5-15 m",19,0.354,12.5,23.5,34.5
+"gauges, measured","Open coast, 5-15 m",19,0.324,12.5,23.5,34.5
+"gauges, measured","Open coast, 15-100 m",23,64.0,30.5,51.5,64.5
+"gauges, measured","Open coast, 15-100 m",23,58.688,36.5,50.5,63.5
+"gauges, measured","Open coast, 15-100 m",23,53.817,36.5,50.5,62.5
+"gauges, measured","Open coast, 15-100 m",23,49.351,36.5,50.5,62.5
+"gauges, measured","Open coast, 15-100 m",23,45.255,37.5,50.5,61.5
+"gauges, measured","Open coast, 15-100 m",23,41.499,36.5,50.5,61.5
+"gauges, measured","Open coast, 15-100 m",23,38.055,37.5,50.5,61.5
+"gauges, measured","Open coast, 15-100 m",23,34.896,37.5,49.5,61.5
+"gauges, measured","Open coast, 15-100 m",23,32.0,37.5,49.5,60.5
+"gauges, measured","Open coast, 15-100 m",23,29.344,37.5,49.5,59.5
+"gauges, measured","Open coast, 15-100 m",23,26.909,37.5,49.5,59.5
+"gauges, measured","Open coast, 15-100 m",23,24.675,37.5,50.5,59.5
+"gauges, measured","Open coast, 15-100 m",23,22.627,36.5,51.5,62.5
+"gauges, measured","Open coast, 15-100 m",23,20.749,36.5,54.5,65.5
+"gauges, measured","Open coast, 15-100 m",23,19.027,38.5,57.5,70.5
+"gauges, measured","Open coast, 15-100 m",23,17.448,40.5,60.5,72.5
+"gauges, measured","Open coast, 15-100 m",23,16.0,45.5,62.5,73.5
+"gauges, measured","Open coast, 15-100 m",23,14.672,47.5,64.5,75.5
+"gauges, measured","Open coast, 15-100 m",23,13.454,47.5,65.5,76.5
+"gauges, measured","Open coast, 15-100 m",23,12.338,46.5,66.5,77.5
+"gauges, measured","Open coast, 15-100 m",23,11.314,45.5,66.5,77.5
+"gauges, measured","Open coast, 15-100 m",23,10.375,43.5,65.5,78.5
+"gauges, measured","Open coast, 15-100 m",23,9.514,41.5,64.5,78.5
+"gauges, measured","Open coast, 15-100 m",23,8.724,41.5,62.5,77.5
+"gauges, measured","Open coast, 15-100 m",23,8.0,39.5,60.5,75.5
+"gauges, measured","Open coast, 15-100 m",23,7.336,34.5,58.5,73.5
+"gauges, measured","Open coast, 15-100 m",23,6.727,27.5,55.5,71.5
+"gauges, measured","Open coast, 15-100 m",23,6.169,22.5,52.5,68.5
+"gauges, measured","Open coast, 15-100 m",23,5.657,21.5,48.5,65.5
+"gauges, measured","Open coast, 15-100 m",23,5.187,20.5,43.5,62.5
+"gauges, measured","Open coast, 15-100 m",23,4.757,18.5,38.5,58.5
+"gauges, measured","Open coast, 15-100 m",23,4.362,16.5,33.5,53.5
+"gauges, measured","Open coast, 15-100 m",23,4.0,14.5,30.5,47.5
+"gauges, measured","Open coast, 15-100 m",23,3.668,13.5,27.5,41.5
+"gauges, measured","Open coast, 15-100 m",23,3.364,13.5,24.5,37.5
+"gauges, measured","Open coast, 15-100 m",23,3.084,12.5,23.5,40.5
+"gauges, measured","Open coast, 15-100 m",23,2.828,12.5,22.5,40.5
+"gauges, measured","Open coast, 15-100 m",23,2.594,12.5,21.5,33.5
+"gauges, measured","Open coast, 15-100 m",23,2.378,12.5,21.5,33.5
+"gauges, measured","Open coast, 15-100 m",23,2.181,12.5,21.5,35.5
+"gauges, measured","Open coast, 15-100 m",23,2.0,11.5,20.5,34.5
+"gauges, measured","Open coast, 15-100 m",23,1.834,11.5,19.5,31.5
+"gauges, measured","Open coast, 15-100 m",23,1.682,11.5,19.5,29.5
+"gauges, measured","Open coast, 15-100 m",23,1.542,11.5,19.5,31.5
+"gauges, measured","Open coast, 15-100 m",23,1.414,11.5,18.5,31.5
+"gauges, measured","Open coast, 15-100 m",23,1.297,10.5,18.5,31.5
+"gauges, measured","Open coast, 15-100 m",23,1.189,13.5,21.5,33.5
+"gauges, measured","Open coast, 15-100 m",23,1.091,13.5,20.5,31.5
+"gauges, measured","Open coast, 15-100 m",23,1.0,13.5,20.5,35.5
+"gauges, measured","Open coast, 15-100 m",23,0.917,13.5,20.5,36.5
+"gauges, measured","Open coast, 15-100 m",23,0.841,14.5,20.5,33.5
+"gauges, measured","Open coast, 15-100 m",23,0.771,14.5,20.5,32.5
+"gauges, measured","Open coast, 15-100 m",23,0.707,13.5,20.5,38.5
+"gauges, measured","Open coast, 15-100 m",23,0.648,13.5,20.5,39.5
+"gauges, measured",100-1000 m,3,64.0,33.5,42.5,53.5
+"gauges, measured",100-1000 m,3,58.688,34.5,42.5,53.5
+"gauges, measured",100-1000 m,3,53.817,33.5,41.5,51.5
+"gauges, measured",100-1000 m,3,49.351,31.5,41.5,50.5
+"gauges, measured",100-1000 m,3,45.255,32.5,41.5,48.5
+"gauges, measured",100-1000 m,3,41.499,32.5,40.5,48.5
+"gauges, measured",100-1000 m,3,38.055,30.5,39.5,46.5
+"gauges, measured",100-1000 m,3,34.896,30.5,39.5,45.5
+"gauges, measured",100-1000 m,3,32.0,29.5,37.5,45.5
+"gauges, measured",100-1000 m,3,29.344,28.5,36.5,45.5
+"gauges, measured",100-1000 m,3,26.909,27.5,34.5,44.5
+"gauges, measured",100-1000 m,3,24.675,26.5,32.5,43.5
+"gauges, measured",100-1000 m,3,22.627,25.5,32.5,44.5
+"gauges, measured",100-1000 m,3,20.749,23.5,31.5,45.5
+"gauges, measured",100-1000 m,3,19.027,24.5,30.5,47.5
+"gauges, measured",100-1000 m,3,17.448,24.5,29.5,49.5
+"gauges, measured",100-1000 m,3,16.0,23.5,29.5,53.5
+"gauges, measured",100-1000 m,3,14.672,24.5,28.5,54.5
+"gauges, measured",100-1000 m,3,13.454,24.5,28.5,54.5
+"gauges, measured",100-1000 m,3,12.338,24.5,28.5,53.5
+"gauges, measured",100-1000 m,3,11.314,23.5,28.5,51.5
+"gauges, measured",100-1000 m,3,10.375,24.5,28.5,47.5
+"gauges, measured",100-1000 m,3,9.514,24.5,28.5,40.5
+"gauges, measured",100-1000 m,3,8.724,22.5,27.5,31.5
+"gauges, measured",100-1000 m,3,8.0,18.5,26.5,29.5
+"gauges, measured",100-1000 m,3,7.336,16.5,26.5,29.5
+"gauges, measured",100-1000 m,3,6.727,16.5,26.5,29.5
+"gauges, measured",100-1000 m,3,6.169,16.5,26.5,29.5
+"gauges, measured",100-1000 m,3,5.657,17.5,26.5,29.5
+"gauges, measured",100-1000 m,3,5.187,17.5,26.5,29.5
+"gauges, measured",100-1000 m,3,4.757,17.5,27.5,30.5
+"gauges, measured",100-1000 m,3,4.362,17.5,27.5,31.5
+"gauges, measured",100-1000 m,3,4.0,17.5,27.5,32.5
+"gauges, measured",100-1000 m,3,3.668,17.5,27.5,33.5
+"gauges, measured",100-1000 m,3,3.364,17.5,27.5,32.5
+"gauges, measured",100-1000 m,3,3.084,17.5,27.5,31.5
+"gauges, measured",100-1000 m,3,2.828,17.5,27.5,30.5
+"gauges, measured",100-1000 m,3,2.594,17.5,27.5,29.5
+"gauges, measured",1000-6000 m,10,724.077,28.5,37.5,44.5
+"gauges, measured",1000-6000 m,10,663.982,28.5,37.5,44.5
+"gauges, measured",1000-6000 m,10,608.874,29.5,37.5,44.5
+"gauges, measured",1000-6000 m,10,558.34,28.5,37.5,44.5
+"gauges, measured",1000-6000 m,10,512.0,26.5,35.5,44.5
+"gauges, measured",1000-6000 m,10,469.506,26.5,36.5,46.5
+"gauges, measured",1000-6000 m,10,430.539,25.5,35.5,47.5
+"gauges, measured",1000-6000 m,10,394.806,24.5,34.5,47.5
+"gauges, measured",1000-6000 m,10,362.039,22.5,34.5,48.5
+"gauges, measured",1000-6000 m,10,331.991,21.5,34.5,47.5
+"gauges, measured",1000-6000 m,10,304.437,20.5,33.5,47.5
+"gauges, measured",1000-6000 m,10,279.17,19.5,31.5,49.5
+"gauges, measured",1000-6000 m,10,256.0,18.5,31.5,50.5
+"gauges, measured",1000-6000 m,10,234.753,17.5,30.5,50.5
+"gauges, measured",1000-6000 m,10,215.269,17.5,31.5,50.5
+"gauges, measured",1000-6000 m,10,197.403,17.5,30.5,49.5
+"gauges, measured",1000-6000 m,10,181.019,17.5,31.5,50.5
+"gauges, measured",1000-6000 m,10,165.995,16.5,30.5,51.5
+"gauges, measured",1000-6000 m,10,152.219,17.5,31.5,51.5
+"gauges, measured",1000-6000 m,10,139.585,18.5,32.5,50.5
+"gauges, measured",1000-6000 m,10,128.0,18.5,32.5,50.5
+"gauges, measured",1000-6000 m,10,117.377,16.5,32.5,50.5
+"gauges, measured",1000-6000 m,10,107.635,16.5,32.5,49.5
+"gauges, measured",1000-6000 m,10,98.701,16.5,32.5,48.5
+"gauges, measured",1000-6000 m,10,90.51,16.5,32.5,48.5
+"gauges, measured",1000-6000 m,10,82.998,15.5,32.5,47.5
+"gauges, measured",1000-6000 m,10,76.109,15.5,31.5,46.5
+"gauges, measured",1000-6000 m,10,69.792,14.5,30.5,45.5
+"gauges, measured",1000-6000 m,10,64.0,14.5,29.5,44.5
+"gauges, measured",1000-6000 m,10,58.688,14.5,27.5,42.5
+"gauges, measured",1000-6000 m,10,53.817,14.5,25.5,40.5
+"gauges, measured",1000-6000 m,10,49.351,13.5,22.5,37.5
+"gauges, measured",1000-6000 m,10,45.255,12.5,20.5,33.5
+"gauges, measured",1000-6000 m,10,41.499,11.5,18.5,29.5
+"gauges, measured",1000-6000 m,10,38.055,11.5,15.5,23.5
+"gauges, measured",1000-6000 m,10,34.896,6.5,13.5,17.5
+"gauges, measured",1000-6000 m,10,32.0,1.5,8.5,15.5
+"gauges, measured",1000-6000 m,10,29.344,-1.5,3.5,15.5
+"gauges, measured",1000-6000 m,10,26.909,-4.5,0.5,15.5
+"gauges, measured",1000-6000 m,10,24.675,-5.5,-0.5,16.5
+"gauges, measured",1000-6000 m,10,22.627,-5.5,-1.5,16.5
+"gauges, measured",1000-6000 m,10,20.749,-4.5,-0.5,16.5
+"gauges, measured",1000-6000 m,10,19.027,-4.5,-1.5,18.5
+"gauges, measured",1000-6000 m,10,17.448,-5.5,-1.5,18.5
+"gauges, measured",1000-6000 m,10,16.0,-5.5,-1.5,18.5
+"gauges, measured",1000-6000 m,10,14.672,-4.5,-1.5,19.5
+"gauges, measured",1000-6000 m,10,13.454,-4.5,-1.5,19.5
+"gauges, measured",1000-6000 m,10,12.338,-4.5,-1.5,19.5
+"gauges, measured",1000-6000 m,10,11.314,-4.5,-1.5,20.5
+"gauges, measured",1000-6000 m,10,10.375,-4.5,-1.5,21.5
+"gauges, measured",1000-6000 m,10,9.514,-4.5,0.5,21.5
+"gauges, measured",1000-6000 m,10,8.724,-3.5,5.5,22.5
+"gauges, measured",1000-6000 m,10,8.0,-0.5,10.5,22.5
+"gauges, measured",1000-6000 m,10,7.336,2.5,16.5,23.5
+"gauges, measured",1000-6000 m,10,6.727,2.5,18.5,27.5
+"gauges, measured",1000-6000 m,10,6.169,6.5,21.5,30.5
+"gauges, measured",1000-6000 m,10,5.657,9.5,23.5,32.5
+"gauges, measured",1000-6000 m,10,5.187,10.5,23.5,32.5
+"buoys, sea surface",0 m,141,16.0,,-16.5,7.5
+"buoys, sea surface",0 m,141,14.672,,-11.5,9.5
+"buoys, sea surface",0 m,141,13.454,,-8.5,10.5
+"buoys, sea surface",0 m,141,12.338,,-7.5,10.5
+"buoys, sea surface",0 m,141,11.314,,-6.5,10.5
+"buoys, sea surface",0 m,141,10.375,,-4.5,10.5
+"buoys, sea surface",0 m,141,9.514,,-2.5,9.5
+"buoys, sea surface",0 m,141,8.724,,-1.5,9.5
+"buoys, sea surface",0 m,141,8.0,-23.5,-1.5,8.5
+"buoys, sea surface",0 m,141,7.336,-19.5,-1.5,7.5
+"buoys, sea surface",0 m,141,6.727,-19.5,-2.5,6.5
+"buoys, sea surface",0 m,141,6.169,-19.5,-2.5,5.5
+"buoys, sea surface",0 m,141,5.657,-19.5,-3.5,3.5
+"buoys, sea surface",0 m,141,5.187,-19.5,-4.5,2.5
+"buoys, sea surface",0 m,141,4.757,-19.5,-5.5,1.5
+"buoys, sea surface",0 m,141,4.362,-19.5,-6.5,-0.5
+"buoys, sea surface",0 m,141,4.0,-19.5,-7.5,-1.5
+"buoys, sea surface",0 m,141,3.668,-19.5,-8.5,-3.5
+"buoys, sea surface",0 m,141,3.364,-19.5,-9.5,-5.5
+"buoys, sea surface",0 m,141,3.084,-19.5,-11.5,-6.5
+"buoys, sea surface",0 m,141,2.828,-21.5,-12.5,-8.5
+"buoys, sea surface",0 m,141,2.594,,-15.5,-10.5
+"buoys, predicted",30 m,141,16.0,,60.5,85.5
+"buoys, predicted",30 m,141,14.672,,65.5,86.5
+"buoys, predicted",30 m,141,13.454,,67.5,86.5
+"buoys, predicted",30 m,141,12.338,,68.5,86.5
+"buoys, predicted",30 m,141,11.314,,69.5,85.5
+"buoys, predicted",30 m,141,10.375,,69.5,84.5
+"buoys, predicted",30 m,141,9.514,,70.5,82.5
+"buoys, predicted",30 m,141,8.724,,69.5,80.5
+"buoys, predicted",30 m,141,8.0,45.5,67.5,77.5
+"buoys, predicted",30 m,141,7.336,46.5,64.5,73.5
+"buoys, predicted",30 m,141,6.727,42.5,60.5,69.5
+"buoys, predicted",30 m,141,6.169,38.5,55.5,63.5
+"buoys, predicted",30 m,141,5.657,33.5,49.5,57.5
+"buoys, predicted",30 m,141,5.187,27.5,42.5,49.5
+"buoys, predicted",30 m,141,4.757,19.5,34.5,40.5
+"buoys, predicted",30 m,141,4.362,10.5,24.5,30.5
+"buoys, predicted",30 m,141,4.0,0.5,13.5,18.5
+"buoys, predicted",30 m,141,3.668,-11.5,-0.5,4.5
+"buoys, predicted",30 m,141,3.364,-26.5,-16.5,-11.5
+"buoys, predicted",30 m,141,3.084,-44.5,-35.5,-31.5
+"buoys, predicted",30 m,141,2.828,-66.5,-57.5,-53.5
+"buoys, predicted",50 m,141,16.0,,59.5,83.5
+"buoys, predicted",50 m,141,14.672,,63.5,84.5
+"buoys, predicted",50 m,141,13.454,,65.5,84.5
+"buoys, predicted",50 m,141,12.338,,65.5,83.5
+"buoys, predicted",50 m,141,11.314,,64.5,81.5
+"buoys, predicted",50 m,141,10.375,,64.5,79.5
+"buoys, predicted",50 m,141,9.514,,63.5,75.5
+"buoys, predicted",50 m,141,8.724,,61.5,72.5
+"buoys, predicted",50 m,141,8.0,35.5,57.5,67.5
+"buoys, predicted",50 m,141,7.336,33.5,51.5,61.5
+"buoys, predicted",50 m,141,6.727,27.5,45.5,53.5
+"buoys, predicted",50 m,141,6.169,20.5,37.5,45.5
+"buoys, predicted",50 m,141,5.657,11.5,28.5,35.5
+"buoys, predicted",50 m,141,5.187,1.5,16.5,23.5
+"buoys, predicted",50 m,141,4.757,-11.5,3.5,9.5
+"buoys, predicted",50 m,141,4.362,-25.5,-12.5,-6.5
+"buoys, predicted",50 m,141,4.0,-43.5,-30.5,-25.5
+"buoys, predicted",50 m,141,3.668,-63.5,-52.5,-47.5
+"buoys, predicted",50 m,141,3.364,,-78.5,-73.5
+"buoys, predicted",100 m,141,16.0,,54.5,78.5
+"buoys, predicted",100 m,141,14.672,,57.5,78.5
+"buoys, predicted",100 m,141,13.454,,57.5,76.5
+"buoys, predicted",100 m,141,12.338,,55.5,73.5
+"buoys, predicted",100 m,141,11.314,,52.5,68.5
+"buoys, predicted",100 m,141,10.375,,49.5,63.5
+"buoys, predicted",100 m,141,9.514,,44.5,57.5
+"buoys, predicted",100 m,141,8.724,,38.5,49.5
+"buoys, predicted",100 m,141,8.0,8.5,29.5,39.5
+"buoys, predicted",100 m,141,7.336,1.5,19.5,28.5
+"buoys, predicted",100 m,141,6.727,-11.5,6.5,15.5
+"buoys, predicted",100 m,141,6.169,-25.5,-8.5,-0.5
+"buoys, predicted",100 m,141,5.657,-43.5,-26.5,-19.5
+"buoys, predicted",100 m,141,5.187,-63.5,-47.5,-41.5
+"buoys, predicted",100 m,141,4.757,,-73.5,-67.5
+"buoys, predicted",200 m,141,16.0,,41.5,65.5
+"buoys, predicted",200 m,141,14.672,,41.5,62.5
+"buoys, predicted",200 m,141,13.454,,38.5,57.5
+"buoys, predicted",200 m,141,12.338,,32.5,50.5
+"buoys, predicted",200 m,141,11.314,,25.5,41.5
+"buoys, predicted",200 m,141,10.375,,16.5,31.5
+"buoys, predicted",200 m,141,9.514,,6.5,18.5
+"buoys, predicted",200 m,141,8.724,,-7.5,3.5
+"buoys, predicted",200 m,141,8.0,-46.5,-24.5,-14.5
+"buoys, predicted",200 m,141,7.336,-63.5,-45.5,-36.5
+"buoys, predicted",200 m,141,6.727,,-70.5,-61.5
+"buoys, predicted",300 m,141,16.0,,28.5,52.5
+"buoys, predicted",300 m,141,14.672,,25.5,46.5
+"buoys, predicted",300 m,141,13.454,,19.5,38.5
+"buoys, predicted",300 m,141,12.338,,9.5,27.5
+"buoys, predicted",300 m,141,11.314,,-2.5,14.5
+"buoys, predicted",300 m,141,10.375,,-15.5,-1.5
+"buoys, predicted",300 m,141,9.514,,-32.5,-20.5
+"buoys, predicted",300 m,141,8.724,,-53.5,-42.5
+"buoys, predicted",300 m,141,8.0,,-79.5,-69.5
+"buoys, predicted",500 m,141,16.0,,0.5,25.5
+"buoys, predicted",500 m,141,14.672,,-6.5,14.5
+"buoys, predicted",500 m,141,13.454,,-19.5,-0.5
+"buoys, predicted",500 m,141,12.338,,-36.5,-18.5
+"buoys, predicted",500 m,141,11.314,,-56.5,-40.5
+"buoys, predicted",1000 m,141,16.0,,-67.5,-43.5

@@ -191,6 +191,32 @@ the median difference is 0.0 dB; single periods differ by up to about 2 dB. One 
   is too low for the coast; the depth-dependent set is the one to use there.
 - Not yet used in the limits. It could give the wave term of the depth set (`S_eta` percentiles) many more sites.
 
+### PPSDs of the new places, and of the buoys at depth
+
+`compy-pressure-acquire ppsd --out $WORK` reads a short piece of every place (7 days; 30 for the OOI moorings, 14 for the Ionian
+Sea, 2 for Axial Seamount), keeps only the spectra, and draws the figures ([percentiles](acquisition/ppsd_percentiles.csv)). Every
+place has the same weight. Averages are over a quarter of an octave, not one octave: the wave band is too steep for that.
+
+![New places by depth](acquisition/ppsd_new_by_depth.png)
+![Single new gauges](acquisition/ppsd_new_gauges.png)
+
+- 108 of the 109 places (FRF_xp150m has one spectrum only). A week is not a climate: seasons are missing.
+- Lagoons and estuaries are apart: no swell gets there, and they lie far below the limits.
+- Below about 5 s in 15-100 m, and below 20 s at 450-541 m, the flat curves are instrument noise, not the sea.
+- Each curve ends where fewer than half of its places have bursts long enough. The dashed limits have a hole
+  where the wave term of the depth set is not defined.
+- The Axial gauges emit single pulses of 32 kPa and 0.4 s, all of one shape. The reader removes them.
+
+![141 buoys at eight depths](acquisition/ppsd_buoys_at_depths.png)
+![Three buoys at five depths](acquisition/ppsd_single_buoys.png)
+
+- 141 NDBC buoys, one year of hourly spectra each, sent down with linear theory (2.5-25 s only). No refraction, shoaling or breaking:
+  "30 m" means the open-sea waves above a flat bottom at 30 m.
+- NDBC writes 0.00 below 0.005 m2/Hz. These hours count, but have no level: the 5 % line stops where they are more than 5 %.
+- The limits and the 5-95 % range are not the same thing: the limits come from the gauges of the atlas, the range from the hours of
+  the buoys. Between 10 and 20 s the 95 % line of the buoys is 2-9 dB above the high
+  limit at 30-200 m. This is not proof of an error, but it is worth a test with more gauges.
+
 ### Found, but not in the lists
 
 Recorders slower than one sample per minute, sites that publish only wave heights, login or commercial archives:

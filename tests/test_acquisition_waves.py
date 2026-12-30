@@ -55,6 +55,31 @@ def test_botpt_text_across_midnight_with_a_short_hole():
     assert np.allclose(out[0].data, 2252.885 * waves.PSI)
 
 
+def test_no_ringing_at_the_ends_of_a_file():
+    t = np.arange(20 * 1200) / 20
+    x = 1.55e7 + 2.0 * t + 50 * np.sin(2 * np.pi * t / 12)  # tide and swell
+    y = waves.slower(x, 10)
+    assert len(y) == 2400 and np.abs(y - x[::10]).max() < 5
+
+
+def test_glitches_go_and_earthquakes_stay():
+    t = np.arange(20 * 600) / 20
+    clean = 1.55e7 + 50 * np.sin(2 * np.pi * t / 12)
+    x = clean.copy()
+    x[4000:4007] += [
+        11811,
+        31766,
+        26539,
+        13784,
+        5519,
+        1871,
+        559,
+    ]  # as recorded at ASHES
+    quake = 5000 * np.exp(-(((t - 400) / 5) ** 2)) * np.sin(2 * np.pi * 3 * t)
+    y = waves.without_glitches(x + quake, 20.0)
+    assert np.abs(y - clean - quake).max() < 10
+
+
 def dods(kind, values, dims):
     head = f"Dataset {{\n    {kind} v{dims};\n}} x;\n\nData:\n".encode()
     a = np.asarray(values, dtype=waves.XDR[kind])

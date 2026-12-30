@@ -9,6 +9,7 @@
   others    gauges and sea-surface sensors outside the FDSN centres: list, sizes, map          -> others.csv
   fetch     partly download that list (seafloor -> SDS/, sea surface -> surface/) and spectra  -> fetch_log.csv
   examples  a few sea-surface records, their spectra and what they predict at the seafloor    -> figures/
+  ppsd      PPSD of the gauges of that list, and of the buoys carried down to several depths    -> figures/, ppsd/
 
 ``--sds`` (the archive on disk) or ``--gauges`` (a gauge table) make "what we have" exact; without them the table shipped
 with ComPy is used (archive of November-December 2026).
@@ -249,6 +250,13 @@ def cmd_examples(args):
     print(f"-> {folder}")
 
 
+def cmd_ppsd(args):
+    from . import wave_ppsd
+
+    wave_ppsd.run(args.out, args.days)
+    print(f"-> {Path(args.out) / 'figures'}")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="compy-pressure-acquire", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)  # fmt: skip
     sub = parser.add_subparsers(dest="command", required=True)
@@ -304,6 +312,8 @@ def main(argv=None):
         p.add_argument("--dry-run", action="store_true")
     p = add("examples", cmd_examples, "plots of a few sea-surface records")
     p.add_argument("--days", type=float, default=7)
+    p = add("ppsd", cmd_ppsd, "PPSD of the new coastal gauges and of the buoys at several depths")  # fmt: skip
+    p.add_argument("--days", type=float, help="days per gauge (default: 7; OOI moorings 30, Ionian Sea 14, Axial 2)")  # fmt: skip
     args = parser.parse_args(argv)
     args.function(args)
 

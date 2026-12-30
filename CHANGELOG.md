@@ -13,7 +13,7 @@
 - Sources outside the FDSN centres (`others`, `fetch`, `examples`; `acquisition.waves`, `acquisition.wave_figures`): 139 places
   with seafloor pressure and, in a separate list, 442 places with sea-surface records (USGS, OOI, FRF, CDIP, NDBC, AODN, EMSO,
   Zenodo). Readers without netCDF4, SDS and StationXML output, percentile spectra for records in short bursts, figures of the
-  sea surface and of what it predicts at the seafloor. Tests: `tests/test_acquisition_waves.py`.
+  sea surface and of what it predicts at the seafloor. `ppsd`: PPSDs of these gauges and of 141 buoys at eight depths. Tests: `tests/test_acquisition_waves.py`.
 
 ### Noise limits as coefficient tables (Peterson form)
 

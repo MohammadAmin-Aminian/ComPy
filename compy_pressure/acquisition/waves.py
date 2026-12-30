@@ -270,10 +270,43 @@ def _even(times_s, x, fs, origin, bridge_s=0.0):
     return split(origin + pd.Timedelta(times_s[0], "s"), fs, grid, shortest=60.0)
 
 
-def parse_nano(text, keep=10):
-    """BOTPT: ``NANO,P,2020/03/04 23:59:58.700,<psi>,<degC>`` at 20 Hz; averaged by ``keep`` after an anti-alias filter."""
+def slower(x, keep, pad=20):
+    """Every ``keep``-th sample after an anti-alias filter. The ends are mirrored: the filter would ring there by kPa."""
     from scipy.signal import decimate
 
+    n = min(pad * keep, (len(x) - 1) // keep * keep)
+    long = np.pad(x, n, mode="reflect", reflect_type="odd")
+    level = long.mean()
+    y = decimate(long - level, keep, ftype="fir") + level
+    return y[n // keep : n // keep + -(-len(x) // keep)]
+
+
+def without_glitches(x, fs, limit=1000.0):
+    """BOTPT gauges emit single pulses of about 32 kPa that die out in 0.4 s, all of one shape: bridged by a line.
+
+    A pulse is a run above ``limit`` (Pa, from the running median) shorter than half a second with nothing else within
+    2 s; an earthquake shakes longer and is kept.
+    """
+    from scipy.ndimage import median_filter
+
+    hit = np.flatnonzero(
+        np.abs(x - median_filter(x, int(2 * fs) + 1, mode="nearest")) > limit
+    )
+    if not len(hit):
+        return x
+    x = x.copy()
+    k = np.arange(len(x))
+    bad = np.zeros(len(x), dtype=bool)
+    for group in np.split(hit, np.flatnonzero(np.diff(hit) > 2 * fs) + 1):
+        if group[-1] - group[0] < fs / 2:
+            bad[max(0, group[0] - 3) : group[-1] + int(0.8 * fs)] = True
+    if bad.any() and not bad.all():
+        x[bad] = np.interp(k[bad], k[~bad], x[~bad])
+    return x
+
+
+def parse_nano(text, keep=10):
+    """BOTPT: ``NANO,P,2020/03/04 23:59:58.700,<psi>,<degC>`` at 20 Hz; averaged by ``keep`` after an anti-alias filter."""
     found = re.findall(r"^NANO,[PV],(\d{4})/(\d\d)/(\d\d) (\d\d):(\d\d):(\d\d\.\d+),([\d.]+),", text, re.M)  # fmt: skip
     if not found:
         return []
@@ -281,7 +314,7 @@ def parse_nano(text, keep=10):
     day = pd.Timestamp(int(a[0, 0]), int(a[0, 1]), int(a[0, 2]))
     days = (a[:, 2] != a[0, 2]) * 1.0
     seconds = days * 86400 + a[:, 3] * 3600 + a[:, 4] * 60 + a[:, 5]
-    return [Segment(s.start, s.fs / keep, decimate(s.data - s.data.mean(), keep, ftype="fir") + s.data.mean())
+    return [Segment(s.start, s.fs / keep, slower(without_glitches(s.data, s.fs), keep))
             for s in _even(seconds, a[:, 6] * PSI, 20.0, day, bridge_s=1.0)]  # fmt: skip
 
 
