@@ -1,7 +1,7 @@
 # New seafloor pressure gauges: search, partial download, maps
 
 Command `compy-pressure-acquire` (`compy_pressure.acquisition`). Search of 28 December 2026; nothing has been downloaded into
-the archive yet. The brief to start from at IPGP is [acquisition/PROMPT.md](acquisition/PROMPT.md).
+the archive yet. The brief to start from at IPGP is [acquisition/PROMPT.md](acquisition/PROMPT.md); all steps: [IPGP.md](IPGP.md).
 
 ## Run it
 
@@ -222,7 +222,7 @@ place has the same weight. Averages are over a quarter of an octave, not one oct
   limit at 30-200 m. This is not proof of an error, but it is worth a test with more gauges.
 - **The swell limits describe the Pacific.** At 12 s and 30 m the median of 61 of the 73 buoys on the Atlantic side of America is below
   the low limit, against 6 of 68 in the Pacific; of the open-coast gauges at 5-100 m, 26 of 32 against 1 of 9. The swell of the depth
-  set comes from 50 Pacific gauges. See the [report of 31 December](reports/seafloor_pressure_2026-12-31.pdf).
+  set comes from 50 Pacific gauges. There is now [one set per ocean](OCEAN_LIMITS.md). See the [report of 31 December](reports/seafloor_pressure_2026-12-31.pdf).
 
 ### Found, but not in the lists
 

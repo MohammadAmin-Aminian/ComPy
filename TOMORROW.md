@@ -479,10 +479,12 @@ valid (APG 62, DPG 142, hydrophone 55). Both runs kept (`outputs/run_notch`, `ou
 - Not done: no download into the archive; KIT, OSDC and IESDMC not reachable from the search machine; comparison with the real SDS
   and the table of the 418 gauges (`--sds`, `--gauges`).
 - 31 Dec: 113 stations of the whole-archive audit were missing from the list of the archive: added (2,604 new gauges became 2,497).
-- 31 Dec: report `docs/reports/seafloor_pressure_2026-12-31.pdf`. **To decide:** the swell of the depth limits comes from 50 Pacific gauges
-  and its low limit is too high for the Atlantic side (61 of 73 buoys, 26 of 32 coastal gauges below it at 12 s): one wider set, or one set
-  per ocean?
+- 31 Dec: report `docs/reports/seafloor_pressure_2026-12-31.pdf`. The swell of the depth limits comes from 50 Pacific gauges
+  and its low limit is too high for the Atlantic side (61 of 73 buoys, 26 of 32 coastal gauges below it at 12 s).
+  **Decided (M.-A. Aminian, 31 Dec): one set per ocean.** Done: `atlas.ocean_limits`, `docs/OCEAN_LIMITS.md` (29 of 31 new Atlantic gauges
+  inside at 12 s, 7 with the global set). Open: infragravity waves per ocean (`docs/ocean_limits/run_ipgp.sh`, needs the inputs of the 418
+  gauges), buoys off Europe and Africa, 18-25 s.
 - 29 Dec: 139 seafloor and 442 sea-surface places outside the FDSN centres (lists, `others`, `fetch`, `examples`). Listed, not
   downloaded. Open: 30 places by hand; whether coastal bursts and buoy spectra go into the depth set; more buoy-gauge pairs than
   the one tested; the 6 deep Ionian gauges (EMSO, SMART cable) lie below the deep low limit at 95-230 s: sea or sensor?
-- Next, at IPGP: `docs/acquisition/PROMPT.md`, then `docs/acquisition/run_ipgp.sh`. Not on `main`.
+- Next, at IPGP: start with `docs/IPGP.md`; `docs/acquisition/PROMPT.md`, then `docs/acquisition/run_ipgp.sh`. Not on `main`.

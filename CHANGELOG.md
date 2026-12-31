@@ -9,6 +9,10 @@
   a few days spread over each record are downloaded, tested and kept if they pass; resumable, with disk limits.
 - `compy_pressure/reference_data`: catalogue of 3,392 gauges (2,497 new ones with data) and the stations of the archive.
   Corrected on 31 December: 113 archive stations of the whole-archive audit were missing (2,604 new gauges became 2,497).
+- **Depth limits per ocean** (Pacific, Atlantic, Gulf of Mexico and Caribbean, Indian): `pressure_noise_limits(..., set="depth", ocean="Atlantic")`,
+  `compy_pressure.atlas.ocean_limits`. The swell comes from 293 wave buoys; the global set is unchanged and stays the default.
+  [docs/OCEAN_LIMITS.md](docs/OCEAN_LIMITS.md). Tests: `tests/test_ocean_limits.py`.
+- Guide for the work at IPGP (what, why, what to run): [docs/IPGP.md](docs/IPGP.md).
 - Report of all this with the models and limits: [docs/reports](docs/reports/seafloor_pressure_2026-12-31.pdf).
 - [docs/ACQUISITION.md](docs/ACQUISITION.md): numbers, sizes, maps now and after, number of days; `docs/acquisition`: brief,
   one-command script, networks, other sources. Tests: `tests/test_acquisition.py`.

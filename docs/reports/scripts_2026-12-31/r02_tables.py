@@ -64,8 +64,17 @@ def oceans():
     return lines([f"{r.depth_m:.0f} m, {r.period_s:.0f} s", r.ocean, str(r.buoys), "$<$" if r.median_db < -900 else num(r.median_db, 1), f"{r.low_limit} / {r.high_limit}", str(r.below), str(r.above)] for r in t.itertuples())  # fmt: skip
 
 
+def per_ocean():
+    t = pd.read_csv(DOCS / "ocean_limits" / "limits_by_ocean.csv")
+    t = t[t.depth_m.isin([30, 100, 250]) & t.period_s.isin([8, 12, 16])]
+    out = []
+    for i, r in enumerate(t.itertuples(index=False)):
+        out.append(lines([[f"{r[0]:.0f} m, {r[1]:.0f} s" if i % 2 == 0 else "", r[2], *(num(v, 0) for v in r[3:])]]) + (r"\addlinespace[2pt]" if i % 2 else ""))  # fmt: skip
+    return "\n".join(out)
+
+
 text = (HERE / "template.tex").read_text()
-for mark, value in dict(LIMITS=limits(), SIZES=sizes(), GROUPS=levels("gauges, measured"), BUOYS=levels("buoys, predicted"), INSIDE=inside(), OCEANS=oceans()).items():  # fmt: skip
+for mark, value in dict(LIMITS=limits(), SIZES=sizes(), GROUPS=levels("gauges, measured"), BUOYS=levels("buoys, predicted"), INSIDE=inside(), OCEANS=oceans(), PEROCEAN=per_ocean()).items():  # fmt: skip
     assert text.count(f"@@{mark}@@") == 1, mark
     text = text.replace(f"@@{mark}@@", value)
 (HERE.parent / "seafloor_pressure_2026-12-31.tex").write_text(text)

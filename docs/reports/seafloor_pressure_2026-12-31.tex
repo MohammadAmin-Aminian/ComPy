@@ -10,6 +10,7 @@
 \newcommand{\src}[1]{{\footnotesize\color{mut}#1}}
 \newcommand{\dB}{dB re 1\,Pa$^2$/Hz}
 \newcommand{\new}[1]{../figures/report_2026-12-31/#1}
+\newcommand{\oce}[1]{../ocean_limits/#1}
 \newcommand{\acq}[1]{../acquisition/#1}
 \usepackage{titlesec}
 \titleformat{\section}{\large\bfseries\color{acc}}{\thesection}{0.6em}{}
@@ -41,14 +42,16 @@ New places outside the seismological centres & 139 & mostly coast; 109 are read 
 Places that measure the sea surface & 442 & wave buoys and spectra \\\midrule
 First download to do (DPG and APG, 14 days) & \textbf{205 GB} & 758 gauges, about 6 hours at 10 MB/s \\
 All new gauges, 14 days & 978 GB & about 27 hours \\
-All new gauges, whole records & 8.9 TB & about 10 days \\\bottomrule
+All new gauges, whole records & 8.9 TB & about 10 days \\\midrule
+\textbf{New limits per ocean} & \textbf{4 sets} & from 293 wave buoys (Section~\ref{sec:ocean}) \\\bottomrule
 \end{tabular}
 \end{table}
 \begin{itemize}
-\item \textbf{Main result: the swell part of the limits describes the Pacific.} At 12 s and 30 m, the median of 61 of the 73 buoys on
+\item \textbf{Main result: the swell part of the global limits describes the Pacific.} At 12 s and 30 m, the median of 61 of the 73 buoys on
 the Atlantic side of America is \emph{below} our low limit, against 6 of 68 in the Pacific. The new coastal gauges say the same:
 26 of 32 below on the Atlantic side, 1 of 9 in the Pacific (Section~\ref{sec:check}).
 \item \textbf{Why}: the swell of the limits comes from 50 gauges only, all on the Pacific shelf (Cascadia and Alaska).
+\item \textbf{Answer: one set of limits per ocean.} With the Atlantic set, 29 of 31 new Atlantic gauges are inside at 12 s; with the global set, 7.
 \item \textbf{The infragravity part holds better.} At 60 s, 26 of the 39 open-coast places at 5--100 m have their median inside the
 limits. In less than 10 m of water many are above.
 \item \textbf{Correction.} The first count of new gauges (2,604) was too high: 113 stations of our archive were missing from the lists
@@ -327,6 +330,55 @@ Depth, period & Side & Buoys & Median (dB) & Low / high limit & Below low & Abov
 \caption{The median of each buoy against the depth limits. ``$<$'': the median is below the resolution of the buoys (0.01\,m$^2$/Hz).}
 \end{table}
 
+\section{New: one set of limits per ocean}\label{sec:ocean}
+The swell (3--18 s) of each ocean now comes from its own wave buoys: 5 and 95\,\% across buoys of the median spectrum of each buoy. It is sent down like
+before. The infragravity part (above 25 s) and the floor are still those of the global set. So only water shallower than about 1000 m changes.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.95\linewidth]{\oce{O3_test.png}}
+\caption{Test at 12 s with new seafloor gauges that were not used to make the limits.}\label{fig:octest}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.92\linewidth]{\oce{O2_limits_by_ocean.png}}
+\caption{Limits per ocean (colour) and global depth limits (dashed) at 30, 100, 250 and 4000 m.}\label{fig:perocean}
+\end{figure}
+
+\begin{table}[H]\centering\small
+\begin{tabular}{llrrrrr}\toprule
+Depth, period & & Global & Pacific & Atlantic & Gulf, Caribbean & Indian \\\midrule
+30 m, 8 s & low & -- & 59 & 46 & 46 & 49 \\
+ & high & -- & 74 & 72 & 69 & 71 \\\addlinespace[2pt]
+30 m, 12 s & low & 67 & 69 & 49 & 41 & 58 \\
+ & high & 83 & 80 & 74 & 64 & 83 \\\addlinespace[2pt]
+30 m, 16 s & low & 62 & 62 & 48 & 42 & 62 \\
+ & high & 76 & 79 & 64 & 57 & 81 \\\addlinespace[2pt]
+100 m, 8 s & low & $-$11 & 22 & 9 & 9 & 12 \\
+ & high & 32 & 37 & 35 & 32 & 34 \\\addlinespace[2pt]
+100 m, 12 s & low & 53 & 55 & 35 & 27 & 44 \\
+ & high & 69 & 65 & 59 & 49 & 69 \\\addlinespace[2pt]
+100 m, 16 s & low & 55 & 55 & 42 & 35 & 55 \\
+ & high & 70 & 72 & 57 & 50 & 74 \\\addlinespace[2pt]
+250 m, 8 s & low & $-$11 & $-$11 & $-$11 & $-$11 & $-$11 \\
+ & high & 32 & 32 & 32 & 32 & 32 \\\addlinespace[2pt]
+250 m, 12 s & low & 17 & 19 & $-$1 & $-$10 & 8 \\
+ & high & 33 & 29 & 23 & 13 & 33 \\\addlinespace[2pt]
+250 m, 16 s & low & 36 & 36 & 22 & 16 & 36 \\
+ & high & 50 & 53 & 38 & 31 & 55 \\\addlinespace[2pt]
+\bottomrule
+\end{tabular}
+\caption{Limits in dB re 1\,Pa$^2$/Hz. Buoys: Pacific 165, Atlantic 73, Gulf of Mexico and Caribbean 26, Indian Ocean 29.}
+\end{table}
+
+\begin{itemize}
+\item \textbf{Two independent checks.} The Pacific buoys give again the low limit of the 50 Pacific gauges within 2 dB at 12 s (the high one within 4 dB).
+The new Atlantic gauges are inside the Atlantic set: 29 of 31 at 12 s, 30 of 32 at 8 s, 22 of 31 at 16 s (7 above).
+\item \textbf{The Atlantic is its western side} (72 buoys off North America and the Antilles, one off Brazil). \textbf{The Indian Ocean is Australia only}, and no
+new gauge tests it. The two gauges of the Gulf are at one place, 10--12 dB below the Gulf set.
+\item \textbf{How sure:} the low limit of the Atlantic is known to about 4 dB (one standard error), the high one to 1 dB. 18--25 s is a straight line, not measured.
+\item In Python: \texttt{pressure\_noise\_limits(12.0, depth=100, kind="low", set="depth", ocean="Atlantic")}.
+\end{itemize}
+
 \section{What was wrong and is corrected}\label{sec:corr}
 \begin{itemize}
 \item \textbf{113 stations of the archive counted as absent.} The whole-archive audit of November has pressure data for them (44 of network XO,
@@ -343,7 +395,8 @@ low limit, by less than 5 dB for 14 of them.
 \item Whether other stations of the archive are missing from the lists. Only the disk at IPGP can tell (option \texttt{-{}-sds}).
 \item How many new gauges will pass the tests of the atlas.
 \item Whether the swell estimate from buoys is good at other places: only one pair was compared.
-\item The Atlantic side here means the waters off North and Central America. The European and African coasts have no buoy in this test.
+\item The swell off Europe and Africa and in the Mediterranean: no open buoy spectra were found there.
+\item The infragravity limits of each ocean. They need the spectra of the 418 gauges, which are at IPGP.
 \item Japan (S-net, N-net, DONET) and Ocean Networks Canada need a registration. They are the largest group still missing.
 \item Distributed acoustic sensing (DAS) measures strain, not pressure. It is listed, not used.
 \end{itemize}
@@ -361,11 +414,10 @@ GO=1 bash docs/acquisition/run_ipgp.sh             # DPG and APG, 14 days
 \end{verbatim}
 \begin{enumerate}[nosep,leftmargin=1.6em,start=2]
 \item \textbf{Run the atlas} on the new gauges and make the limits again.
-\item \textbf{Decide on the swell limits}: one set for all oceans with a lower low limit, or one set per ocean. The buoys can give $L_\eta$ at 141 places instead of 50 gauges.
-\item \textbf{Compare more pairs} of buoy and gauge before the buoys enter the limits.
+\item \textbf{Infragravity waves per ocean}: \texttt{docs/ocean\_limits/run\_ipgp.sh}, one command with the inputs of the 418 gauges.
+\item \textbf{Compare more pairs} of buoy and gauge.
 \end{enumerate}
-\src{Figures and numbers of Sections 5 and 9: \texttt{docs/reports/scripts\_2026-12-31}. Tables: \texttt{docs/figures/report\_2026-12-31}. Guide:
-\texttt{docs/ACQUISITION.md}. Earlier reports: \texttt{docs/reports}.}
+\src{Figures and numbers of Sections 5 and 9: \texttt{docs/reports/scripts\_2026-12-31}. Limits per ocean: \texttt{docs/OCEAN\_LIMITS.md}. \textbf{Start at IPGP with \texttt{docs/IPGP.md}}. Earlier reports: \texttt{docs/reports}.}
 
 \FloatBarrier
 \appendix\setlength{\extrarowheight}{1pt}\setlength{\textfloatsep}{8pt}\setlength{\floatsep}{6pt}\setlength{\intextsep}{6pt}\captionsetup{skip=2pt}\renewcommand{\topfraction}{1}\renewcommand{\textfraction}{0}\setcounter{topnumber}{9}\setcounter{totalnumber}{9}\setcounter{bottomnumber}{9}\renewcommand{\small}{\footnotesize}

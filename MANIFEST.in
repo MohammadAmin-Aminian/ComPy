@@ -1,5 +1,5 @@
 include CHANGELOG.md CONTRIBUTING.md CITATION.cff environment.yml Licence.txt THIRD_PARTY_NOTICES.md
-recursive-include docs *.md *.json *.svg
+recursive-include docs *.md *.json *.svg *.sh
 recursive-include examples *.py *.md *.ipynb *.csv
 recursive-include pipeline *.py *.md
 recursive-include pressure *.py *.sh *.md *.json *.csv *.xml

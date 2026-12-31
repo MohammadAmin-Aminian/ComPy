@@ -484,6 +484,8 @@ from compy_pressure import pressure_noise_limits
 
 # dB re 1 Pa^2/Hz at 5 s and 100 s, 3000 m of water
 pressure_noise_limits([5.0, 100.0], depth=3000.0, kind="high", set="depth")
+# swell of one ocean instead of the global set (see docs/OCEAN_LIMITS.md)
+pressure_noise_limits(12.0, depth=100.0, kind="low", set="depth", ocean="Atlantic")
 ```
 
 ### RHUM-RUM (YV), Indian Ocean

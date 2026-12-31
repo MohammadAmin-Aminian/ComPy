@@ -1,0 +1,128 @@
+id,ocean,depth_m,period_s,median_db,global_low,global_high,ocean_low,ocean_high,in_global,in_ocean
+OOI_CE06ISSM_R00021,Pacific,28.8,8.0,71.13,,,59.91,74.66,no limit,inside
+OOI_CE06ISSM_R00021,Pacific,28.8,12.0,71.48,67.43,83.3,69.38,79.75,inside,inside
+OOI_CE06ISSM_R00021,Pacific,28.8,16.0,70.82,61.94,76.37,62.22,78.7,inside,inside
+OOI_CE01ISSM_R00022,Pacific,24.0,8.0,71.73,,,62.1,76.86,no limit,inside
+OOI_CE01ISSM_R00022,Pacific,24.0,12.0,71.55,68.18,84.06,70.13,80.51,inside,inside
+OOI_CE01ISSM_R00022,Pacific,24.0,16.0,71.11,62.31,76.74,62.6,79.07,inside,inside
+OOI_CE07SHSM_R00020,Pacific,86.8,8.0,43.5,-11.13,31.66,29.26,44.01,above,inside
+OOI_CE07SHSM_R00020,Pacific,86.8,12.0,62.26,55.89,71.77,57.85,68.22,inside,inside
+OOI_CE07SHSM_R00020,Pacific,86.8,16.0,66.48,56.49,70.92,56.78,73.25,inside,inside
+USGS_11751sigb,Atlantic,21.0,8.0,66.3,,,50.16,76.22,no limit,inside
+USGS_11751sigb,Atlantic,21.0,12.0,68.01,68.63,84.51,50.67,74.89,below,inside
+USGS_11751sigb,Atlantic,21.0,16.0,59.01,62.54,76.97,49.17,64.61,below,inside
+USGS_MB220230504Pcont,Gulf-Caribbean,5.6,8.0,46.75,,,56.07,79.01,no limit,below
+USGS_MB220230504Pcont,Gulf-Caribbean,5.6,12.0,34.31,70.74,86.62,44.51,67.07,below,below
+USGS_MB220230504Pcont,Gulf-Caribbean,5.6,16.0,33.5,63.65,78.08,43.4,58.81,below,below
+USGS_MB120230504Pcont,Gulf-Caribbean,21.0,8.0,41.74,,,50.43,73.37,no limit,below
+USGS_MB120230504Pcont,Gulf-Caribbean,21.0,12.0,30.58,68.63,84.51,42.41,64.97,below,below
+USGS_MB120230504Pcont,Gulf-Caribbean,21.0,16.0,28.71,62.54,76.97,42.29,57.7,below,below
+USGS_DOTS20230324Pcont,Atlantic,17.7,8.0,65.55,,,51.53,77.58,no limit,inside
+USGS_DOTS20230324Pcont,Atlantic,17.7,12.0,74.45,69.12,85.0,51.15,75.37,inside,inside
+USGS_DOTS20230324Pcont,Atlantic,17.7,16.0,68.6,62.79,77.22,49.42,64.85,inside,above
+USGS_DOE120221024Pcont,Atlantic,5.1,8.0,66.03,,,55.95,82.01,no limit,inside
+USGS_DOE120221024Pcont,Atlantic,5.1,12.0,69.01,70.8,86.68,52.84,77.06,below,inside
+USGS_DOE120221024Pcont,Atlantic,5.1,16.0,68.89,63.68,78.11,50.32,65.75,inside,above
+USGS_DOT720221023Pcont,Atlantic,5.3,8.0,64.52,,,55.89,81.95,no limit,inside
+USGS_DOT720221023Pcont,Atlantic,5.3,12.0,67.08,70.78,86.65,52.81,77.03,below,inside
+USGS_DOT720221023Pcont,Atlantic,5.3,16.0,66.33,63.67,78.1,50.3,65.74,inside,above
+USGS_DOT620221023Pcont,Atlantic,5.8,8.0,68.89,,,55.74,81.8,no limit,inside
+USGS_DOT620221023Pcont,Atlantic,5.8,12.0,70.54,70.71,86.59,52.75,76.97,below,inside
+USGS_DOT620221023Pcont,Atlantic,5.8,16.0,69.81,63.64,78.07,50.27,65.7,inside,above
+USGS_DOW120221023Pcont,Atlantic,6.5,8.0,69.88,,,55.52,81.58,no limit,inside
+USGS_DOW120221023Pcont,Atlantic,6.5,12.0,72.9,70.62,86.5,52.66,76.88,inside,inside
+USGS_DOW120221023Pcont,Atlantic,6.5,16.0,72.72,63.59,78.02,50.22,65.65,inside,above
+USGS_DOC120221022Pcont,Atlantic,15.7,8.0,60.36,,,52.31,78.37,no limit,inside
+USGS_DOC120221022Pcont,Atlantic,15.7,12.0,69.84,69.4,85.28,51.43,75.65,inside,inside
+USGS_DOC120221022Pcont,Atlantic,15.7,16.0,66.55,62.93,77.36,49.57,65.0,inside,above
+USGS_DOT220221021Pcont,Atlantic,7.7,8.0,74.96,,,55.15,81.2,no limit,inside
+USGS_DOT220221021Pcont,Atlantic,7.7,12.0,82.7,70.47,86.35,52.51,76.73,inside,above
+USGS_DOT220221021Pcont,Atlantic,7.7,16.0,78.14,63.5,77.93,50.14,65.57,above,above
+OOI_CE02SHSM_R00012,Pacific,81.2,8.0,44.4,,,32.31,47.07,no limit,inside
+OOI_CE02SHSM_R00012,Pacific,81.2,12.0,64.06,57.15,73.02,59.1,69.47,inside,inside
+OOI_CE02SHSM_R00012,Pacific,81.2,16.0,70.15,57.09,71.52,57.37,73.85,inside,inside
+USGS_11268vecb,Atlantic,8.9,8.0,52.44,,,54.75,80.81,no limit,below
+USGS_11268vecb,Atlantic,8.9,12.0,48.9,70.32,86.2,52.35,76.57,below,below
+USGS_11268vecb,Atlantic,8.9,16.0,46.77,63.42,77.85,50.05,65.49,below,below
+OOI_CP01CNSM_R00014,Atlantic,134.0,8.0,20.53,-11.13,31.66,-9.76,31.66,inside,inside
+OOI_CP01CNSM_R00014,Atlantic,134.0,12.0,47.53,44.84,60.72,26.88,51.1,inside,inside
+OOI_CP01CNSM_R00014,Atlantic,134.0,16.0,45.94,51.03,65.46,37.67,53.1,below,inside
+USGS_W2b,Pacific,5.3,8.0,58.23,,,69.14,83.89,no limit,below
+USGS_W2b,Pacific,5.3,12.0,57.82,70.78,86.65,72.73,83.1,below,below
+USGS_W2b,Pacific,5.3,16.0,46.35,63.67,78.1,63.96,80.43,below,below
+USGS_11109vecb,Atlantic,8.6,8.0,70.16,,,54.85,80.91,no limit,inside
+USGS_11109vecb,Atlantic,8.6,12.0,69.69,70.36,86.23,52.39,76.61,below,inside
+USGS_11109vecb,Atlantic,8.6,16.0,56.99,63.44,77.87,50.07,65.51,below,inside
+USGS_11128vecb,Atlantic,14.9,8.0,67.9,,,52.62,78.68,no limit,inside
+USGS_11128vecb,Atlantic,14.9,12.0,68.3,69.51,85.39,51.55,75.77,below,inside
+USGS_11128vecb,Atlantic,14.9,16.0,55.48,62.99,77.42,49.62,65.06,below,inside
+USGS_10634dwb,Atlantic,13.0,8.0,54.29,,,53.33,79.38,no limit,inside
+USGS_10634dwb,Atlantic,13.0,12.0,55.7,69.77,85.65,51.81,76.03,below,inside
+USGS_10634dwb,Atlantic,13.0,16.0,45.65,63.13,77.56,49.76,65.2,below,below
+USGS_10577vecb,Atlantic,13.9,8.0,68.2,,,53.0,79.05,no limit,inside
+USGS_10577vecb,Atlantic,13.9,12.0,71.42,69.65,85.53,51.68,75.9,inside,inside
+USGS_10577vecb,Atlantic,13.9,16.0,62.72,63.06,77.49,49.7,65.13,below,inside
+USGS_10581vecb,Atlantic,13.7,8.0,68.28,,,53.07,79.13,no limit,inside
+USGS_10581vecb,Atlantic,13.7,12.0,70.49,69.68,85.56,51.71,75.93,inside,inside
+USGS_10581vecb,Atlantic,13.7,16.0,62.44,63.08,77.51,49.71,65.15,below,inside
+USGS_10382Avecb,Atlantic,17.0,8.0,64.6,,,51.8,77.86,no limit,inside
+USGS_10382Avecb,Atlantic,17.0,12.0,60.69,69.22,85.1,51.25,75.47,below,inside
+USGS_10382Avecb,Atlantic,17.0,16.0,59.78,62.84,77.27,49.47,64.91,below,inside
+USGS_103612Bvecb,Atlantic,15.0,8.0,60.81,,,52.58,78.64,no limit,inside
+USGS_103612Bvecb,Atlantic,15.0,12.0,62.46,69.5,85.38,51.53,75.75,below,inside
+USGS_103612Bvecb,Atlantic,15.0,16.0,55.55,62.98,77.41,49.62,65.05,below,inside
+USGS_10371Cvecb,Atlantic,9.0,8.0,58.23,,,54.72,80.78,no limit,inside
+USGS_10371Cvecb,Atlantic,9.0,12.0,64.91,70.3,86.18,52.34,76.56,below,inside
+USGS_10371Cvecb,Atlantic,9.0,16.0,59.08,63.41,77.84,50.04,65.48,below,inside
+USGS_10359advb,Atlantic,21.0,8.0,70.71,,,50.16,76.22,no limit,inside
+USGS_10359advb,Atlantic,21.0,12.0,65.11,68.63,84.51,50.67,74.89,below,inside
+USGS_10359advb,Atlantic,21.0,16.0,60.29,62.54,76.97,49.17,64.61,below,inside
+USGS_10321vecb,Atlantic,14.0,8.0,59.54,,,52.96,79.01,no limit,inside
+USGS_10321vecb,Atlantic,14.0,12.0,58.78,69.64,85.51,51.67,75.89,below,inside
+USGS_10321vecb,Atlantic,14.0,16.0,56.89,63.06,77.49,49.69,65.12,below,inside
+USGS_10332vecb,Atlantic,14.0,8.0,60.4,,,52.96,79.01,no limit,inside
+USGS_10332vecb,Atlantic,14.0,12.0,60.78,69.64,85.51,51.67,75.89,below,inside
+USGS_10332vecb,Atlantic,14.0,16.0,58.44,63.06,77.49,49.69,65.12,below,inside
+USGS_101112Bvecb,Atlantic,15.0,8.0,70.42,,,52.58,78.64,no limit,inside
+USGS_101112Bvecb,Atlantic,15.0,12.0,65.6,69.5,85.38,51.53,75.75,below,inside
+USGS_101112Bvecb,Atlantic,15.0,16.0,64.89,62.98,77.41,49.62,65.05,inside,inside
+USGS_10131Avecb,Atlantic,10.0,8.0,68.42,,,54.39,80.44,no limit,inside
+USGS_10131Avecb,Atlantic,10.0,12.0,62.57,70.17,86.05,52.21,76.43,below,inside
+USGS_10131Avecb,Atlantic,10.0,16.0,57.69,63.34,77.77,49.97,65.41,below,inside
+USGS_9917advb,Atlantic,15.1,8.0,69.99,,,52.54,78.6,no limit,inside
+USGS_9917advb,Atlantic,15.1,12.0,65.29,69.48,85.36,51.52,75.74,below,inside
+USGS_9917advb,Atlantic,15.1,16.0,59.11,62.98,77.41,49.61,65.04,below,inside
+USGS_9205advb,Atlantic,19.1,8.0,63.28,,,50.96,77.01,no limit,inside
+USGS_9205advb,Atlantic,19.1,12.0,64.75,68.91,84.79,50.95,75.17,below,inside
+USGS_9205advb,Atlantic,19.1,16.0,57.84,62.68,77.11,49.31,64.75,below,inside
+USGS_9235advb,Atlantic,23.5,8.0,48.74,,,49.08,75.13,no limit,below
+USGS_9235advb,Atlantic,23.5,12.0,53.67,68.26,84.14,50.29,74.51,below,inside
+USGS_9235advb,Atlantic,23.5,16.0,50.29,62.35,76.78,48.98,64.42,below,inside
+USGS_9105advrawb,Atlantic,12.0,8.0,58.24,,,53.69,79.74,no limit,inside
+USGS_9105advrawb,Atlantic,12.0,12.0,56.03,69.91,85.79,51.94,76.16,below,inside
+USGS_9105advrawb,Atlantic,12.0,16.0,52.64,63.2,77.63,49.83,65.27,below,inside
+USGS_8576advb,Atlantic,15.4,8.0,70.61,,,52.43,78.48,no limit,inside
+USGS_8576advb,Atlantic,15.4,12.0,69.32,69.44,85.32,51.48,75.7,below,inside
+USGS_8576advb,Atlantic,15.4,16.0,62.37,62.95,77.38,49.59,65.02,below,inside
+USGS_8545advb,Atlantic,14.7,8.0,72.49,,,52.7,78.75,no limit,inside
+USGS_8545advb,Atlantic,14.7,12.0,68.8,69.54,85.42,51.57,75.79,below,inside
+USGS_8545advb,Atlantic,14.7,16.0,62.41,63.01,77.44,49.64,65.07,below,inside
+USGS_8425advb,Pacific,54.0,8.0,49.43,,,47.05,61.8,no limit,inside
+USGS_8425advb,Pacific,54.0,12.0,70.26,62.88,78.76,64.83,75.21,inside,inside
+USGS_8425advb,Pacific,54.0,16.0,68.3,59.78,74.21,60.06,76.53,inside,inside
+USGS_8475advb,Pacific,57.0,8.0,51.66,,,45.44,60.2,no limit,inside
+USGS_8475advb,Pacific,57.0,12.0,70.46,62.28,78.16,64.24,74.61,inside,inside
+USGS_8475advb,Pacific,57.0,16.0,66.76,59.5,73.93,59.78,76.26,inside,inside
+USGS_8523advb,Pacific,28.7,8.0,63.95,,,59.95,74.71,no limit,inside
+USGS_8523advb,Pacific,28.7,12.0,74.58,67.44,83.32,69.39,79.77,inside,inside
+USGS_8523advb,Pacific,28.7,16.0,69.97,61.95,76.37,62.23,78.7,inside,inside
+USGS_8447advb,Pacific,65.0,8.0,47.9,,,41.12,55.88,no limit,inside
+USGS_8447advb,Pacific,65.0,12.0,69.96,60.64,76.52,62.6,72.97,inside,inside
+USGS_8447advb,Pacific,65.0,16.0,66.49,58.73,73.16,59.02,75.49,inside,inside
+USGS_8164adv_2b,Atlantic,39.0,8.0,55.73,,,41.65,67.71,no limit,inside
+USGS_8164adv_2b,Atlantic,39.0,12.0,62.13,65.7,81.58,47.73,71.95,below,inside
+USGS_8164adv_2b,Atlantic,39.0,16.0,57.62,61.1,75.53,47.73,63.17,below,inside
+USGS_7864advb,Atlantic,33.9,8.0,56.99,,,44.21,70.26,no limit,inside
+USGS_7864advb,Atlantic,33.9,12.0,64.49,66.58,82.46,48.62,72.84,below,inside
+USGS_7864advb,Atlantic,33.9,16.0,58.1,61.53,75.96,48.16,63.59,below,inside
+USGS_7674advb,Atlantic,30.8,8.0,57.6,,,45.71,71.77,no limit,inside

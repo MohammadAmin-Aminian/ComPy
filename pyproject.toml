@@ -62,7 +62,7 @@ py-modules = ["inv_compy", "ffplot", "compy_numerics", "compy_streams", "compy_p
 packages = ["compy", "compy.inversion", "compy.plotting", "compy_pressure", "compy_pressure.atlas", "compy_pressure.acquisition", "compy_pressure.reference_data"]
 
 [tool.setuptools.package-data]
-"compy_pressure.reference_data" = ["*.csv", "*.json"]
+"compy_pressure.reference_data" = ["*.csv", "*.json", "ocean_limits/*/*"]
 
 [tool.pytest.ini_options]
 # pressure/ is PressureQC's project folder: its tests import its scripts/.

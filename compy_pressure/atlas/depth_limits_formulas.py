@@ -1400,7 +1400,7 @@ def load_formulas(source=None) -> LimitFormulas:
 
 
 def pressure_noise_limits(period, depth=None, kind: str = "low", set: str = "deep", *, rule: str | None = None,  # noqa: A002
-                          coefficients=None, return_terms: bool = False):  # fmt: skip
+                          coefficients=None, return_terms: bool = False, ocean: str | None = None):  # fmt: skip
     """Seafloor pressure-noise limit (dB re 1 Pa^2/Hz) from the Peterson-style coefficient tables.
 
     Parameters
@@ -1422,6 +1422,9 @@ def pressure_noise_limits(period, depth=None, kind: str = "low", set: str = "dee
         ``compy_pressure/reference_data``, see their ``provenance``).
     return_terms : bool
         Also return the wave and floor terms (depth set) as a dict.
+    ocean : str, optional
+        ``"Pacific"``, ``"Atlantic"``, ``"Gulf-Caribbean"`` or ``"Indian"``: the depth set with the swell of that ocean
+        (:mod:`ocean_limits`; ``ocean_limits.ocean_of(lat, lon)`` gives the name). Default: the global set.
 
     Returns
     -------
@@ -1431,6 +1434,12 @@ def pressure_noise_limits(period, depth=None, kind: str = "low", set: str = "dee
     --------
     >>> pressure_noise_limits([10.0, 100.0], depth=3000.0, kind="high", set="depth")  # doctest: +SKIP
     """
+    if ocean is not None:
+        from .ocean_limits import folder
+
+        if set != "depth" or coefficients is not None:
+            raise ValueError("ocean= needs set='depth' and no coefficients=")
+        coefficients = folder(ocean)
     formulas = load_formulas(coefficients)
     out = formulas.evaluate(
         period, depth, kind, set, rule=rule, return_terms=return_terms
