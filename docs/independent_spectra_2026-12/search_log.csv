@@ -1,0 +1,12 @@
+where,searched_for,outcome
+"Zenodo API, 17 queries","seafloor / bottom pressure, hydrophone, OBS, infragravity, PPSD, noise spectra",Tristan da Cunha PPSD files and SAC headers; Marmara BPR; DONET APG (no absolute PSD); UPFLOW (held)
+"arXiv API, 12 queries","ocean bottom pressure spectrum, hydrophone noise, microseism, infragravity",MARS (No. 1); others in relative or arbitrary units
+SEANOE pages,"bottom pressure recorders, hydrophones, EMSO","ALOHA, Marmara, Lucky Strike, Southeast Indian Ridge; KASEAOPE-3 embargoed"
+Web search,"Mediterranean, South China Sea, Philippine Sea, Arctic, Antarctic, Indian Ocean, New Zealand, Gulf of Cadiz, Black Sea, Baltic, Lofoten",Antarctic M2 and M4; Webb et al. 1991 reprint; Ligurian Sea (held); many above 10 Hz only
+Web search,"DONET, S-net, EMSO, H2O, OHASISBIO, IMS levels, DAS against pressure",no further readable absolute spectra
+Web search,"theses, shelf data, OBS hydrophone channels, HDH PPSD",SEA-SEIS and Jotul (already in); North Sea paper not reachable
+"Web search restricted to par.nsf.gov, osti.gov, noaa.gov, frontiersin.org, PMC, dtic.mil",seafloor pressure noise spectrum,Frontiers and OSTI: nothing usable; DTIC reports refused (403)
+EarthScope station service,"all seafloor pressure and hydrophone channels (?DH ?DG ?DO ?DF ?DN ?DP), 15 660 channel records",about 60 deployments outside the network codes of the gauges behind the models; up to 5 stations of each computed
+EarthScope MUSTANG,ready-made PPSDs for 222 pressure channels,none stored
+"Crossref, 7 queries","seafloor pressure noise, DPG, S-net, Andaman, South China Sea, North Sea",no new readable spectrum
+"Ifremer library, VLIZ, Oxford Academic, Springer",papers that could not be opened before,North Sea paper opened (no spectra); Oxford 403; Springer still unavailable

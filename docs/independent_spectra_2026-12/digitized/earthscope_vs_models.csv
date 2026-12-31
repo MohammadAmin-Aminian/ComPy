@@ -1,0 +1,198 @@
+no,name,station,depth,sensor,days,inside_pct,0.05-0.3s,0.3-2s,2-10s,10-30s,30-200s
+21,Alaska Peninsula (ALEUT),ZF.319,75,hydrophone,3,0,10.8,25.3,17.3,17.7,19.6
+21,Alaska Peninsula (ALEUT),ZF.517,117,hydrophone,3,0,16.3,30.0,23.9,24.5,18.8
+21,Alaska Peninsula (ALEUT),ZF.310,1771,hydrophone,4,51,0.0,0.9,0.0,12.5,16.5
+21,Alaska Peninsula (ALEUT),ZF.501,4696,hydrophone,3,61,0.0,0.0,0.0,7.8,24.6
+21,Alaska Peninsula (ALEUT),ZF.307,5509,hydrophone,4,79,0.0,0.0,0.0,4.2,17.1
+22,"Andreanof, Aleutians",YM.D111,100,hydrophone,8,99,0.0,0.0,0.0,0.0,0.0
+22,"Andreanof, Aleutians",YM.S101,163,hydrophone,8,90,0.0,0.0,0.0,0.0,0.0
+22,"Andreanof, Aleutians",YM.S102,532,hydrophone,8,41,0.1,6.9,0.0,14.5,0.0
+22,"Andreanof, Aleutians",YM.D108,2363,hydrophone,14,98,0.0,0.0,0.0,0.0,0.0
+22,"Andreanof, Aleutians",YM.D116,4674,hydrophone,3,85,0.0,0.0,0.0,-0.1,0.0
+23,Atlantis II Seamounts,3A.OBS3,5031,hydrophone,67,90,0.0,0.0,0.0,0.0,0.1
+23,Atlantis II Seamounts,3A.OBS2,5046,hydrophone,65,86,0.0,0.0,0.0,0.0,3.5
+24,"Augustine volcano, Alaska",ZV.OBS02,25,hydrophone,46,15,13.8,15.9,12.1,-3.3,0.0
+24,"Augustine volcano, Alaska",ZV.OBS04,32,hydrophone,47,27,2.5,11.4,8.1,-1.5,0.0
+24,"Augustine volcano, Alaska",ZV.OBS01,47,hydrophone,46,37,0.0,8.7,6.1,-1.0,0.0
+24,"Augustine volcano, Alaska",ZV.OBS05,49,hydrophone,46,55,0.0,4.7,3.4,-1.7,0.0
+25,Bering Sea,2B.OBS07,3777,hydrophone,8,90,0.0,0.0,0.0,0.0,0.0
+25,Bering Sea,2B.OBS04,3786,hydrophone,7,90,0.0,0.0,0.0,0.0,0.0
+25,Bering Sea,2B.OBS02,3797,hydrophone,8,90,0.0,0.0,0.0,0.0,0.0
+25,Bering Sea,2B.OBS16,3815,hydrophone,7,92,0.0,0.0,0.0,0.0,0.0
+25,Bering Sea,2B.OBS01,3840,hydrophone,8,91,0.0,0.0,0.0,0.0,0.0
+26,Blanco transform,X9.BB140,2151,DPG,378,22,18.4,11.9,5.7,0.0,5.5
+26,Blanco transform,X9.BS050,2720,DPG,379,100,0.0,0.0,0.0,0.0,0.0
+26,Blanco transform,X9.BS220,2977,DPG,366,100,0.0,0.0,0.0,0.0,0.0
+26,Blanco transform,X9.BS430,3210,DPG,367,100,0.0,0.0,0.0,0.0,0.0
+26,Blanco transform,X9.BB480,4787,DPG,366,34,17.7,7.3,1.1,0.0,0.9
+27,"Buoy test, NW Atlantic",ZT.ALST0,2645,DPG,61,72,0.0,9.0,0.0,0.0,0.0
+28,"Carolina Trough, Blake Plateau",1V.102,43,hydrophone,5,73,0.0,0.0,0.0,-46.0,-11.0
+28,"Carolina Trough, Blake Plateau",1V.212,817,hydrophone,9,89,0.0,0.0,0.0,2.4,0.0
+28,"Carolina Trough, Blake Plateau",1V.314,873,hydrophone,6,86,0.0,0.0,0.0,0.0,-0.7
+28,"Carolina Trough, Blake Plateau",1V.114,2855,hydrophone,6,89,0.0,0.0,0.0,0.0,0.0
+28,"Carolina Trough, Blake Plateau",1V.132,4412,hydrophone,11,90,0.0,0.0,0.0,0.0,0.0
+29,Cascadia CASIE21,YR.S071,66,hydrophone,9,16,24.0,29.3,4.0,0.0,0.0
+29,Cascadia CASIE21,YR.S041,548,hydrophone,28,98,0.0,0.0,0.0,0.0,0.0
+29,Cascadia CASIE21,YR.S092,1659,hydrophone,11,99,0.0,0.0,0.0,0.0,0.0
+29,Cascadia CASIE21,YR.S103,2545,hydrophone,8,82,0.0,0.0,0.0,0.0,0.0
+29,Cascadia CASIE21,YR.S034,3089,hydrophone,30,89,0.0,0.0,0.0,-0.6,0.0
+30,Cascadia–Keck,7A.W06,1001,DPG,345,100,0.0,0.0,0.0,0.0,0.0
+30,Cascadia–Keck,7A.W10,1070,DPG,349,97,0.0,0.0,0.0,0.0,0.0
+30,Cascadia–Keck,7A.W09,1156,DPG,348,100,0.0,0.0,0.0,0.0,0.0
+30,Cascadia–Keck,7A.W02,2133,DPG,347,100,0.0,0.0,0.0,0.0,0.0
+30,Cascadia–Keck,7A.W03,2489,DPG,347,100,0.0,0.0,0.0,0.0,0.0
+31,Central Pacific (NoMelt),ZA.B11,4890,DPG,397,76,-3.5,0.0,0.0,0.0,0.0
+31,Central Pacific (NoMelt),ZA.A02,5115,hydrophone,22,90,0.0,0.0,0.0,0.0,0.0
+31,Central Pacific (NoMelt),ZA.A14,5171,hydrophone,21,85,0.0,0.0,0.0,0.0,3.3
+31,Central Pacific (NoMelt),ZA.A04,5264,hydrophone,21,78,-0.3,0.0,0.0,0.0,0.0
+31,Central Pacific (NoMelt),ZA.A06,5342,hydrophone,21,94,0.0,0.0,0.0,0.0,0.0
+32,Costa Rica,XB.NRT6,34,hydrophone,19,41,0.0,2.4,3.3,-6.9,0.0
+32,Costa Rica,XB.ANT01,1675,hydrophone,10,81,0.0,0.0,0.0,2.6,1.3
+32,Costa Rica,XB.1ET7,1888,hydrophone,16,100,0.0,0.0,0.0,0.0,0.0
+32,Costa Rica,XB.1WT8,2973,hydrophone,8,76,0.0,-2.6,0.0,0.0,0.0
+32,Costa Rica,XB.ST14,4068,hydrophone,13,78,0.0,0.0,-1.1,0.0,0.0
+35,East Pacific Rise 9°50'N,12.OBS20,2512,hydrophone,360,19,-10.6,-13.6,0.0,-8.8,-2.6
+35,East Pacific Rise 9°50'N,12.OBS19,2523,hydrophone,361,30,-8.4,-15.3,0.0,-2.8,0.0
+35,East Pacific Rise 9°50'N,12.OBS21,2524,hydrophone,366,40,-11.2,-14.6,0.0,0.0,0.0
+36,Endeavour ridge,YN.OBS46,2102,hydrophone,20,57,0.0,0.0,8.0,0.0,18.6
+36,Endeavour ridge,YN.OBS38,2391,hydrophone,22,48,0.0,0.0,10.3,7.0,18.8
+36,Endeavour ridge,YN.OBS14,2502,hydrophone,20,56,0.0,0.0,10.4,0.0,11.5
+36,Endeavour ridge,YN.OBS04,2583,hydrophone,24,100,0.0,0.0,0.0,0.0,0.0
+36,Endeavour ridge,YN.OBS15,2756,hydrophone,20,57,0.0,0.0,9.1,0.0,12.5
+37,Equatorial Mid-Atlantic (PI-LAB),XS.S11D,2905,DPG,376,97,0.0,0.0,0.0,0.0,0.0
+37,Equatorial Mid-Atlantic (PI-LAB),XS.I28D,3711,DPG,363,94,0.0,0.0,0.0,0.0,0.0
+37,Equatorial Mid-Atlantic (PI-LAB),XS.S17D,5205,DPG,371,87,0.0,0.0,0.0,0.0,0.0
+38,Galápagos ridge,3H.G07,1642,DPG,442,100,0.0,0.0,0.0,0.0,0.0
+38,Galápagos ridge,3H.G23,2414,DPG,443,100,0.0,0.0,0.0,0.0,0.0
+38,Galápagos ridge,3H.G26,2945,DPG,452,97,0.0,0.0,0.0,0.0,0.0
+38,Galápagos ridge,3H.G48,3306,DPG,465,100,0.0,0.0,0.0,0.0,0.0
+38,Galápagos ridge,3H.G59,3606,DPG,467,100,0.0,0.0,0.0,0.0,0.0
+39,Gofar transform,8A.G17,2723,DPG,424,100,,,0.0,0.0,0.0
+39,Gofar transform,8A.G01,3155,DPG,436,100,0.0,0.0,0.0,0.0,0.0
+39,Gofar transform,8A.A207,3303,hydrophone,440,89,0.0,0.0,0.0,-0.9,0.0
+39,Gofar transform,8A.A306,3354,DPG,434,100,0.0,0.0,0.0,0.0,0.0
+39,Gofar transform,8A.G15,3695,DPG,430,100,0.0,0.0,0.0,0.0,0.0
+39,Gofar transform,8A.A113,2911,hydrophone,348,95,0.0,0.0,0.0,0.0,0.0
+39,Gofar transform,8A.G35,3065,DPG,370,100,0.0,0.0,0.0,0.0,0.0
+39,Gofar transform,8A.A119,3157,hydrophone,347,94,0.0,0.0,0.0,0.0,0.0
+39,Gofar transform,8A.G43,3357,DPG,389,100,0.0,0.0,0.0,0.0,0.0
+39,Gofar transform,8A.G33,3688,DPG,360,100,0.0,0.0,0.0,0.0,0.0
+40,"Guerrero, Mexico",X4.3S01,150,hydrophone,2,79,0.0,0.0,0.0,3.5,5.0
+40,"Guerrero, Mexico",X4.3S04,2583,hydrophone,1,95,0.0,0.0,0.0,0.0,0.0
+40,"Guerrero, Mexico",X4.2S04,3548,hydrophone,3,92,0.0,0.0,0.0,0.0,0.0
+40,"Guerrero, Mexico",X4.3S10,4037,hydrophone,2,92,0.0,0.0,0.0,0.0,0.0
+40,"Guerrero, Mexico",X4.2S25,5506,hydrophone,5,68,0.0,-2.3,0.0,0.0,1.3
+41,Gulf of Alaska,1B.204,3478,hydrophone,4,82,0.0,0.0,0.0,0.0,6.5
+41,Gulf of Alaska,1B.101,3550,hydrophone,4,65,0.0,0.0,0.0,12.7,15.2
+41,Gulf of Alaska,1B.107,3727,hydrophone,4,71,1.3,0.0,0.0,0.0,3.2
+42,Gulf of California,ZL.I01,1331,DPG,356,41,0.0,-2.1,-4.8,0.0,-7.5
+42,Gulf of California,ZL.N03,1791,DPG,356,32,0.0,-8.5,-7.6,0.0,-13.6
+42,Gulf of California,ZL.I02,2376,DPG,355,35,0.0,-4.1,-10.5,0.0,-2.8
+42,Gulf of California,ZL.S05,2564,DPG,356,67,0.0,-4.8,0.0,0.0,0.0
+42,Gulf of California,ZL.S02,2785,DPG,355,48,0.0,-2.8,-1.1,0.0,0.0
+43,Gulf of Mexico MC118,XJ.OBS15,863,hydrophone,4,72,0.0,0.0,0.0,6.5,0.0
+43,Gulf of Mexico MC118,XJ.OBS02,882,hydrophone,4,81,0.0,0.0,0.0,1.2,0.0
+43,Gulf of Mexico MC118,XJ.OBS06,884,hydrophone,5,92,0.0,0.0,0.0,0.0,0.0
+43,Gulf of Mexico MC118,XJ.OBS08,885,hydrophone,5,85,0.0,0.0,0.0,0.0,0.0
+43,Gulf of Mexico MC118,XJ.OBS13,910,hydrophone,5,78,0.0,0.0,0.0,2.7,0.0
+44,Gulf of Mexico hydrates,XZ.WR012,1976,hydrophone,3,75,6.4,0.0,0.0,0.0,0.0
+44,Gulf of Mexico hydrates,XZ.WR023,1976,hydrophone,5,74,4.7,0.0,0.0,0.0,0.0
+44,Gulf of Mexico hydrates,XZ.GC010,2000,hydrophone,5,66,0.3,0.0,0.0,2.9,2.6
+45,Hawaii (PLUME),YS.PL07,4912,DPG,372,100,0.0,0.0,0.0,0.0,0.0
+45,Hawaii (PLUME),YS.PL27,5099,DPG,371,100,0.0,0.0,0.0,0.0,0.0
+45,Hawaii (PLUME),YS.PL17,5184,DPG,373,99,0.0,0.0,0.0,0.0,0.0
+45,Hawaii (PLUME),YS.PL01,5580,DPG,375,100,0.0,0.0,0.0,0.0,0.0
+45,Hawaii (PLUME),YS.PL46,4428,DPG,394,90,0.0,0.0,0.0,0.0,0.0
+45,Hawaii (PLUME),YS.PL40,4691,DPG,392,84,-0.9,0.0,0.0,0.0,0.0
+45,Hawaii (PLUME),YS.PL36,4762,DPG,398,100,0.0,0.0,0.0,0.0,0.0
+45,Hawaii (PLUME),YS.PL55,5076,DPG,392,78,9.7,0.0,0.0,0.0,0.0
+45,Hawaii (PLUME),YS.PL44,5420,DPG,395,100,0.0,0.0,0.0,0.0,0.0
+45,Hawaii (PLUME),YS.PL62,5765,DPG,393,100,0.0,0.0,0.0,0.0,0.0
+46,Hawaii-2 Observatory (H2O),H2.H2O,4947,hydrophone,476,55,-16.3,-0.6,0.0,0.0,0.0
+47,"Iquique, Chile",XW.SS45,729,hydrophone,37,74,0.0,0.0,0.0,18.8,18.9
+47,"Iquique, Chile",XW.SS54,1177,hydrophone,36,68,0.0,0.0,1.8,2.3,17.8
+47,"Iquique, Chile",XW.SS04,1827,hydrophone,31,65,0.0,0.0,1.4,2.3,17.9
+47,"Iquique, Chile",XW.SS38,3634,hydrophone,38,74,0.0,0.0,0.0,0.3,14.2
+47,"Iquique, Chile",XW.SS29,5244,hydrophone,41,80,0.0,0.0,0.0,0.0,5.1
+48,Juan de Fuca plate 2012,X6.27,81,hydrophone,12,0,25.6,38.9,29.6,20.3,29.8
+48,Juan de Fuca plate 2012,X6.S25,2315,hydrophone,16,100,0.0,0.0,0.0,0.0,0.0
+48,Juan de Fuca plate 2012,X6.S14,2622,hydrophone,17,99,0.0,0.0,0.0,0.0,0.0
+48,Juan de Fuca plate 2012,X6.62,2828,hydrophone,13,68,0.0,1.7,0.0,0.0,11.3
+48,Juan de Fuca plate 2012,X6.01,2990,hydrophone,32,60,0.0,2.2,0.0,0.0,15.9
+49,Kilauea south flank,Z6.KSFL,700,hydrophone,66,94,0.0,0.0,0.0,0.0,-0.6
+49,Kilauea south flank,Z6.KSFB,1811,hydrophone,67,98,0.0,0.0,0.0,0.0,0.0
+49,Kilauea south flank,Z6.KSFD,2200,hydrophone,68,98,0.0,0.0,0.0,0.0,0.0
+49,Kilauea south flank,Z6.KSFG,3800,hydrophone,68,91,0.0,0.0,0.0,0.0,0.0
+49,Kilauea south flank,Z6.KSFI,5000,hydrophone,67,98,0.0,0.0,0.0,0.0,0.0
+50,Lau Basin,YL.A14W,884,DPG,373,79,0.0,0.0,0.0,1.7,0.0
+50,Lau Basin,YL.LBA78,2445,hydrophone,17,99,0.0,0.0,0.0,0.0,0.0
+50,Lau Basin,YL.F01,3852,DPG,368,60,0.0,-1.4,0.0,0.0,-8.3
+51,Loihi,9A.PISC,999,hydrophone,316,95,0.0,0.0,0.0,0.0,0.0
+51,Loihi,9A.NRFT,1373,hydrophone,313,80,0.0,0.0,0.0,11.4,0.7
+51,Loihi,9A.WFLK,2962,hydrophone,318,99,0.0,0.0,0.0,0.0,0.0
+51,Loihi,9A.STPF,3288,hydrophone,317,96,0.0,0.0,0.0,0.0,0.2
+51,Loihi,9A.LOSW,4693,hydrophone,317,98,0.0,0.0,0.0,0.0,0.0
+53,Mariana Trench,XF.S01,3132,hydrophone,46,99,0.0,0.0,0.0,0.0,0.0
+53,Mariana Trench,XF.W07,3935,hydrophone,42,36,0.0,1.2,7.4,6.3,19.5
+53,Mariana Trench,XF.E12,4982,hydrophone,38,61,0.0,0.0,2.7,0.8,16.3
+53,Mariana Trench,XF.S15,5161,hydrophone,38,40,0.0,0.9,7.4,5.7,18.8
+53,Mariana Trench,XF.B19,5949,DPG,370,90,0.0,0.0,0.0,0.0,0.0
+54,Mid-Cayman ridge,9R.OBS16,2161,hydrophone,200,94,0.0,0.0,0.0,0.0,-1.4
+54,Mid-Cayman ridge,9R.OBS26,3359,hydrophone,200,85,0.0,0.0,0.0,-0.9,0.0
+54,Mid-Cayman ridge,9R.OBS34,4504,hydrophone,200,82,0.0,0.0,0.0,-0.5,0.0
+54,Mid-Cayman ridge,9R.OBS06,4824,hydrophone,200,78,0.0,0.0,0.0,-1.5,0.0
+54,Mid-Cayman ridge,9R.OBS15,5159,hydrophone,199,89,0.0,0.0,0.0,0.0,0.0
+55,NE Pacific 28°N,8Q.P20,4691,DPG,441,93,0.0,0.0,0.0,0.0,0.0
+55,NE Pacific 28°N,8Q.P02,4820,DPG,439,100,0.0,0.0,0.0,0.0,0.0
+55,NE Pacific 28°N,8Q.P01,4918,DPG,444,100,0.0,0.0,0.0,0.0,0.0
+55,NE Pacific 28°N,8Q.P06,4974,DPG,437,98,0.0,0.0,0.0,0.0,0.0
+55,NE Pacific 28°N,8Q.P05,5053,DPG,439,89,-0.0,0.0,0.0,0.0,0.0
+57,Nootka test buoy,X1.NKF01,2362,DPG,415,50,0.0,5.1,0.0,8.5,0.0
+58,"Pressure test sites, US shelf",9P.ATL,70,pressure sensor,12,31,0.0,-1.8,-10.5,-25.6,-32.3
+59,Puerto Rico Trench 2023,3B.S13,675,hydrophone,9,89,0.0,0.0,0.0,1.0,0.0
+59,Puerto Rico Trench 2023,3B.S19,3731,hydrophone,9,98,0.0,0.0,0.0,0.0,0.0
+59,Puerto Rico Trench 2023,3B.S04,5062,hydrophone,7,74,0.0,0.0,-3.6,0.0,0.0
+59,Puerto Rico Trench 2023,3B.S84,5348,hydrophone,6,79,0.0,0.0,0.0,0.0,1.1
+59,Puerto Rico Trench 2023,3B.S31,5496,hydrophone,10,70,0.0,0.0,-3.5,0.0,0.0
+60,Quebrada–Discovery–Gofar,ZD.D08,2681,DPG,389,100,0.0,0.0,0.0,0.0,0.0
+60,Quebrada–Discovery–Gofar,ZD.D04,3124,DPG,389,100,0.0,0.0,0.0,0.0,0.0
+60,Quebrada–Discovery–Gofar,ZD.D06,3241,DPG,391,100,0.0,0.0,0.0,0.0,0.0
+60,Quebrada–Discovery–Gofar,ZD.Q01,3391,hydrophone,385,98,0.0,0.0,0.0,0.0,0.0
+60,Quebrada–Discovery–Gofar,ZD.G14,3926,DPG,396,100,0.0,0.0,0.0,0.0,0.0
+60,Quebrada–Discovery–Gofar,ZD.L2Q8,3534,hydrophone,4,85,0.5,0.0,0.0,0.0,0.0
+60,Quebrada–Discovery–Gofar,ZD.L1Q5,4191,hydrophone,4,56,0.4,0.0,0.0,13.0,14.3
+61,"Rainbow, Mid-Atlantic Ridge",X3.OBS01,1503,hydrophone,15,45,0.0,1.4,12.9,7.2,13.0
+61,"Rainbow, Mid-Atlantic Ridge",X3.OBS58,2296,hydrophone,243,55,0.0,0.0,12.5,2.5,14.7
+61,"Rainbow, Mid-Atlantic Ridge",X3.OBS51,2550,hydrophone,240,66,0.0,0.0,6.4,0.0,10.2
+61,"Rainbow, Mid-Atlantic Ridge",X3.OBS20,3219,hydrophone,27,29,0.5,0.7,12.7,5.9,27.6
+62,Ross Sea,KP.KPDR,741,hydrophone,347,59,0.0,0.0,-5.4,0.0,0.0
+63,SE Caribbean (BOLIVAR),XT.ST331,20,hydrophone,8,37,0.0,7.5,12.8,-1.5,0.0
+63,SE Caribbean (BOLIVAR),XT.ST417,428,hydrophone,6,66,0.0,0.0,0.0,7.1,0.0
+63,SE Caribbean (BOLIVAR),XT.ST416,1870,hydrophone,6,99,0.0,0.0,0.0,0.0,0.0
+63,SE Caribbean (BOLIVAR),XT.ST201,5020,hydrophone,4,86,0.0,0.0,-4.9,0.0,0.0
+64,Santorini,1E.OS180,22,hydrophone,19,38,0.0,2.1,0.7,-16.3,0.0
+64,Santorini,1E.OS137,327,hydrophone,18,70,0.0,0.6,0.0,0.0,0.9
+64,Santorini,1E.OS171,445,hydrophone,18,69,0.0,0.0,0.0,0.0,4.3
+64,Santorini,1E.OS150,520,hydrophone,20,64,2.9,0.0,-0.1,0.0,0.0
+64,Santorini,1E.OS172,885,hydrophone,20,88,0.0,0.0,0.0,0.0,0.0
+65,Shatsky Rise,ZL.A10,2113,hydrophone,34,98,0.0,0.0,0.0,0.0,0.0
+65,Shatsky Rise,ZL.B05,2659,hydrophone,36,100,0.0,0.0,0.0,0.0,0.0
+65,Shatsky Rise,ZL.A08,3438,hydrophone,34,96,0.0,0.0,0.0,0.0,0.8
+65,Shatsky Rise,ZL.A18,4494,hydrophone,37,84,0.0,0.0,0.0,0.0,5.0
+65,Shatsky Rise,ZL.A01,5420,hydrophone,33,89,0.0,0.0,0.0,0.0,0.0
+66,South Atlantic 30°S,YB.CR106,2934,hydrophone,1,70,0.0,0.0,0.0,1.0,6.8
+66,South Atlantic 30°S,YB.CR207,3666,hydrophone,1,100,0.0,0.0,0.0,0.0,
+66,South Atlantic 30°S,YB.CR303,4232,hydrophone,1,100,0.0,0.0,0.0,0.0,
+66,South Atlantic 30°S,YB.CR506,4781,hydrophone,1,54,0.2,0.0,0.0,11.1,13.0
+66,South Atlantic 30°S,YB.CR504,5012,hydrophone,1,82,0.0,0.0,0.0,0.0,0.2
+67,"São Jorge, Azores",4U.SJO06,1126,pressure sensor,156,37,0.0,3.7,15.1,8.4,3.9
+67,"São Jorge, Azores",4U.SJO04,1155,pressure sensor,156,36,0.0,5.6,15.1,6.0,3.8
+67,"São Jorge, Azores",4U.SJO05,1155,pressure sensor,156,32,0.0,4.0,15.8,10.6,5.4
+67,"São Jorge, Azores",4U.SJO03,1242,pressure sensor,156,42,0.0,4.3,16.8,2.8,2.5
+67,"São Jorge, Azores",4U.SJO02,1360,pressure sensor,157,30,0.0,5.0,17.0,10.5,5.1
+68,Taiwan (TAIGER),YM.06,2219,DPG,176,49,0.0,0.0,-8.5,0.0,-17.4
+68,Taiwan (TAIGER),YM.10,3175,DPG,175,66,0.0,0.0,-0.6,0.0,-12.5
+68,Taiwan (TAIGER),YM.26,4376,DPG,175,70,0.0,0.0,0.0,0.0,-11.9
+68,Taiwan (TAIGER),YM.22,4677,DPG,174,77,0.0,0.0,0.0,0.0,-9.5
+68,Taiwan (TAIGER),YM.38,2738,DPG,384,40,0.0,-0.7,-6.5,0.0,-20.1
+68,Taiwan (TAIGER),YM.11,3352,DPG,385,47,0.0,-0.0,-4.0,0.0,-13.9

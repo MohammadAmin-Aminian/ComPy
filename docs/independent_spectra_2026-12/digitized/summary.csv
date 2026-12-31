@@ -1,0 +1,94 @@
+no,site,curve,letter,region,depth_m,tmin_s,tmax_s,db_1s,db_5s,db_15s,db_100s,inside_pct,inside_ge1s_pct,largest_db,at_s,use
+1,"MARS, Monterey Bay",MARS Oct 2010,a,NE Pacific,900,3.15,79.6,,13.5,4.7,,74.0,74.0,5.8,26.62,yes
+1,"MARS, Monterey Bay",MARS Mar 2011,b,NE Pacific,900,2.501,79.6,,17.2,6.3,,74.0,74.0,6.3,26.62,yes
+2,MERMAID P0023,2018-09,a,South Pacific,deep,0.081,9.5,-8.7,19.1,,,100.0,100.0,0.0,0.08,yes
+2,MERMAID P0023,2018-10,b,South Pacific,deep,0.081,9.5,-13.1,18.7,,,100.0,100.0,0.0,0.08,yes
+2,MERMAID P0023,2018-11,c,South Pacific,deep,0.081,9.5,-14.1,16.3,,,91.0,100.0,-0.4,0.65,yes
+2,MERMAID P0023,2018-12,d,South Pacific,deep,0.081,9.5,-12.9,17.7,,,100.0,100.0,0.0,0.08,yes
+2,MERMAID P0023,2019-01,e,South Pacific,deep,0.081,9.5,-11.9,16.2,,,100.0,100.0,0.0,0.08,yes
+2,MERMAID P0023,2019-02,f,South Pacific,deep,0.081,9.5,-12.9,19.2,,,100.0,100.0,0.0,0.08,yes
+2,MERMAID P0023,2019-03,g,South Pacific,deep,0.081,9.5,-10.6,18.0,,,100.0,100.0,0.0,0.08,yes
+2,MERMAID P0023,2019-04,h,South Pacific,deep,0.081,9.5,-12.6,18.8,,,100.0,100.0,0.0,0.08,yes
+2,MERMAID P0023,2019-05,i,South Pacific,deep,0.081,9.5,-14.0,17.4,,,100.0,100.0,0.0,0.08,yes
+2,MERMAID P0023,2019-06,j,South Pacific,deep,0.081,9.5,-12.2,19.3,,,100.0,100.0,0.0,0.08,yes
+2,MERMAID P0023,2019-07,k,South Pacific,deep,0.081,9.5,-11.9,18.7,,,100.0,100.0,0.0,0.08,yes
+2,MERMAID P0023,2019-08,l,South Pacific,deep,0.081,9.5,-16.7,19.2,,,79.0,93.0,-1.5,0.92,yes
+3,Muroto cable OBS51,OBS51,a,NW Pacific,852,0.386,6.2,3.6,18.7,,,81.0,71.0,0.8,1.68,yes
+4,DONET2 MRA04,MRA04,a,NW Pacific,1372,0.029,6.7,3.0,31.2,,,100.0,100.0,0.0,0.05,yes
+5,"ULF-P, off Oregon",ULF-P,a,NE Pacific,600,2.105,28.6,,2.5,-5.8,,100.0,100.0,0.0,2.11,yes
+6,SEA-SEIS,BRIAN,a,NE Atlantic,3930,0.01,166.0,-1.3,23.7,-3.0,25.4,88.0,82.0,-3.7,98.7,yes
+6,SEA-SEIS,DUDE,b,NE Atlantic,2387,0.012,166.0,-1.0,37.0,-3.2,36.1,99.0,98.0,2.3,41.5,yes
+6,SEA-SEIS,EVE,c,NE Atlantic,2157,0.01,166.0,3.2,29.4,-5.7,39.3,77.0,97.0,10.9,0.35,yes
+6,SEA-SEIS,GILL,d,NE Atlantic,1050,0.01,166.0,2.1,27.2,-9.1,39.6,100.0,100.0,0.0,0.06,yes
+6,SEA-SEIS,GRAIN,e,NE Atlantic,2750,0.01,166.0,1.0,27.6,-7.0,33.0,100.0,100.0,0.0,0.05,yes
+6,SEA-SEIS,LIGEA,f,NE Atlantic,2670,0.057,166.0,5.5,38.2,4.4,40.0,71.0,87.0,8.5,41.5,yes
+6,SEA-SEIS,LOCH,g,NE Atlantic,2070,0.013,166.0,0.4,29.4,-9.4,35.8,100.0,100.0,0.0,0.06,yes
+6,SEA-SEIS,LUIGI,h,NE Atlantic,2818,0.012,166.0,-0.7,36.5,-7.1,35.1,99.0,98.0,1.1,45.25,yes
+6,SEA-SEIS,MAUDE,i,NE Atlantic,3810,0.011,166.0,0.1,26.3,-6.9,28.7,94.0,92.0,-0.8,98.7,yes
+6,SEA-SEIS,NAMOR,j,NE Atlantic,1794,0.01,166.0,0.4,33.5,-2.0,38.5,99.0,98.0,2.2,34.9,yes
+6,SEA-SEIS,QUAKY,k,NE Atlantic,2840,0.011,166.0,1.3,28.5,-2.9,32.3,99.0,99.0,-0.1,64.0,yes
+6,SEA-SEIS,TOM,l,NE Atlantic,1359,0.01,166.0,1.3,26.4,-4.7,40.6,100.0,100.0,0.0,0.05,yes
+6,SEA-SEIS,WILSN,m,NE Atlantic,3105,0.026,166.0,1.0,31.9,-4.9,33.9,98.0,97.0,3.0,45.25,yes
+7,Jøtul vent field,JOT01,a,Norwegian-Greenland Sea,3467,0.022,139.6,-33.2,-25.4,-18.0,6.9,48.0,33.0,-32.1,2.83,failed_sensor
+7,Jøtul vent field,JOT02,b,Norwegian-Greenland Sea,3006,0.022,139.6,-20.5,-5.1,-19.7,4.1,44.0,33.0,-27.4,76.11,doubtful
+7,Jøtul vent field,JOT03,c,Norwegian-Greenland Sea,2323,0.044,139.6,-28.1,-16.9,-23.9,-5.7,34.0,25.0,-39.1,76.11,doubtful
+7,Jøtul vent field,JOT04,d,Norwegian-Greenland Sea,2634,0.022,139.6,-15.8,1.1,-13.7,8.5,61.0,40.0,-24.9,76.11,yes
+7,Jøtul vent field,JOT05,e,Norwegian-Greenland Sea,3598,0.022,139.6,-14.4,2.2,-13.2,23.5,80.0,69.0,-7.2,76.11,yes
+7,Jøtul vent field,JOT06,f,Norwegian-Greenland Sea,2768,0.022,139.6,-15.9,-0.3,-11.0,13.9,67.0,48.0,-18.1,76.11,yes
+7,Jøtul vent field,JOT07,g,Norwegian-Greenland Sea,2653,0.022,139.6,-17.6,-1.1,-28.1,6.9,30.0,21.0,-26.2,76.11,doubtful
+7,Jøtul vent field,JOT08,h,Norwegian-Greenland Sea,2585,0.022,139.6,-36.0,-29.9,-25.8,-2.7,34.0,23.0,-36.7,76.11,failed_sensor
+7,Jøtul vent field,JOT09,i,Norwegian-Greenland Sea,2676,0.022,139.6,-17.3,-4.2,-8.9,16.7,56.0,35.0,-16.5,76.11,doubtful
+7,Jøtul vent field,JOT10,j,Norwegian-Greenland Sea,1965,0.022,139.6,-32.2,-22.8,-16.6,0.2,45.0,29.0,-35.7,76.11,failed_sensor
+7,Jøtul vent field,JOT11,k,Norwegian-Greenland Sea,3155,0.022,139.6,-16.9,-3.1,-8.3,16.6,56.0,35.0,-14.6,117.38,yes
+7,Jøtul vent field,JOT12,l,Norwegian-Greenland Sea,2119,0.022,139.6,-30.5,-18.7,-14.9,5.0,46.0,33.0,-29.7,76.11,failed_sensor
+7,Jøtul vent field,JOT13,m,Norwegian-Greenland Sea,2310,0.022,139.6,-18.0,-1.0,-15.9,20.5,59.0,35.0,-14.9,76.11,yes
+7,Jøtul vent field,JOT14,n,Norwegian-Greenland Sea,2626,0.022,139.6,-0.6,-5.8,-3.4,10.9,33.0,46.0,-21.5,117.38,failed_sensor
+7,Jøtul vent field,JOT15,o,Norwegian-Greenland Sea,3456,0.044,139.6,-23.7,-13.0,-19.2,-2.1,46.0,33.0,-33.0,117.38,doubtful
+8,Tristan da Cunha,TDC01,a,South Atlantic,3942,0.073,150.2,-4.5,29.1,-11.9,29.6,96.0,93.0,-0.4,75.12,yes
+8,Tristan da Cunha,TDC02,b,South Atlantic,3636,0.073,150.2,-9.7,25.8,-9.3,28.6,89.0,83.0,-2.0,106.24,doubtful
+8,Tristan da Cunha,TDC03,c,South Atlantic,3358,0.073,150.2,-4.3,30.2,-14.0,31.0,96.0,93.0,1.3,48.71,yes
+8,Tristan da Cunha,TDC04,d,South Atlantic,3534,0.037,150.2,-5.0,29.9,-10.3,28.9,89.0,83.0,-2.4,75.12,yes
+8,Tristan da Cunha,TDC05,e,South Atlantic,3164,0.073,150.2,-4.6,29.8,2.1,30.6,88.0,82.0,-1.9,75.12,yes
+8,Tristan da Cunha,TDC06,f,South Atlantic,3562,0.073,150.2,-5.1,29.8,-12.2,30.0,96.0,93.0,-1.5,75.12,yes
+8,Tristan da Cunha,TDC07,g,South Atlantic,3791,0.073,150.2,-5.0,29.8,-4.4,31.0,96.0,93.0,4.7,48.71,yes
+8,Tristan da Cunha,TDC08,h,South Atlantic,deep,0.073,150.2,-5.4,28.8,-15.1,29.7,100.0,100.0,0.0,0.07,yes
+8,Tristan da Cunha,TDC09,i,South Atlantic,4169,0.073,150.2,-4.8,30.7,-1.8,29.0,94.0,92.0,5.4,53.12,yes
+8,Tristan da Cunha,TDC10,j,South Atlantic,3713,0.073,150.2,-5.0,30.5,9.4,30.6,84.0,77.0,10.5,48.71,yes
+8,Tristan da Cunha,TDC11,k,South Atlantic,3570,0.037,150.2,-6.5,28.4,-14.4,29.4,87.0,83.0,-1.9,75.12,yes
+8,Tristan da Cunha,TDC12,l,South Atlantic,3674,0.073,150.2,-5.7,31.6,-4.0,49.6,81.0,72.0,16.4,48.71,yes
+8,Tristan da Cunha,TDC14,m,South Atlantic,3308,0.073,150.2,-4.0,31.0,-8.3,31.1,96.0,93.0,1.4,48.71,yes
+8,Tristan da Cunha,TDC15,n,South Atlantic,3184,0.073,150.2,-3.1,33.0,-1.4,33.7,97.0,95.0,3.4,44.67,yes
+8,Tristan da Cunha,TDC16,o,South Atlantic,3099,0.073,150.2,-3.2,32.5,-13.2,32.0,98.0,97.0,-1.0,75.12,yes
+8,Tristan da Cunha,TDC18,p,South Atlantic,3160,0.073,150.2,-5.6,31.9,-10.1,30.8,87.0,85.0,-1.7,75.12,yes
+8,Tristan da Cunha,TDC19,q,South Atlantic,3580,0.073,150.2,-12.1,29.6,-12.6,45.2,71.0,88.0,11.7,48.71,doubtful
+8,Tristan da Cunha,TDC22,r,South Atlantic,3342,0.073,150.2,-4.1,31.4,14.1,37.5,78.0,67.0,17.4,48.71,yes
+8,Tristan da Cunha,TDC23,s,South Atlantic,3672,0.073,150.2,-2.8,30.3,9.1,24.3,76.0,63.0,7.1,48.71,yes
+8,Tristan da Cunha,TDC26,t,South Atlantic,3503,0.073,150.2,-4.0,29.8,17.2,38.9,78.0,67.0,20.8,48.71,yes
+9,Faroes (SINDRI),FR1,a,NE Atlantic,1380,1.957,1000.0,,52.4,23.1,46.8,42.0,42.0,20.4,1.96,yes
+9,Faroes (SINDRI),FR4,b,NE Atlantic,1380,1.957,1000.0,,38.4,8.8,43.2,70.0,70.0,11.0,1.96,yes
+9,Faroes (SINDRI),FR6,c,NE Atlantic,890,1.957,1000.0,,40.4,27.2,35.6,30.0,30.0,22.1,12.12,yes
+10,ALOHA observatory,ACO,a,Central Pacific,4720,0.0,21.8,-5.7,23.5,-21.2,,71.0,100.0,-18.3,0.1,yes
+11,Webb & Constable 1986,north,a,NE Pacific,deep,1.778,908.5,,31.1,11.5,35.1,86.0,86.0,1.6,28.73,yes
+11,Webb & Constable 1986,south,b,NE Pacific,deep,2.61,562.3,,31.1,8.1,33.3,100.0,100.0,0.0,2.61,yes
+12,Iroise Sea,SBE26,a,NE Atlantic shelf,111,3.444,50.0,,35.2,59.4,,74.0,74.0,23.1,8.66,yes
+13,"WKER-3, Kerguelen",WKER-3,a,South Indian Ocean,deep,1.257,6.2,,43.6,,,0.0,0.0,14.3,1.53,yes
+14,IMS stations,H01W,a,Indian and SE Pacific,deep,0.01,1.0,-16.3,,,,92.0,0.0,-0.3,1.0,yes
+14,IMS stations,H03N,b,Indian and SE Pacific,deep,0.01,1.0,-15.8,,,,94.0,100.0,-0.0,0.68,yes
+14,IMS stations,H03S,c,Indian and SE Pacific,deep,0.01,1.0,-15.0,,,,100.0,100.0,0.0,0.05,yes
+14,IMS stations,H08N,d,Indian and SE Pacific,deep,0.01,1.0,-15.5,,,,92.0,100.0,-1.1,0.05,yes
+14,IMS stations,H08S,e,Indian and SE Pacific,deep,0.01,1.0,-19.4,,,,92.0,0.0,-3.5,1.0,yes
+15,"NRS-01, Beaufort Sea",melt,a,Arctic,deep,0.01,1.0,-19.6,,,,86.0,0.0,-3.6,1.0,yes
+15,"NRS-01, Beaufort Sea",low_ice,b,Arctic,deep,0.01,1.0,-6.3,,,,100.0,100.0,0.0,0.05,yes
+15,"NRS-01, Beaufort Sea",freeze_up,c,Arctic,deep,0.01,1.0,-12.9,,,,100.0,100.0,0.0,0.05,yes
+15,"NRS-01, Beaufort Sea",full_ice,d,Arctic,deep,0.01,0.9,,,,,74.0,,-5.6,0.93,yes
+16,Webb et al. 1991,Pacific,a,Atlantic and Pacific,deep,1.0,2048.0,8.0,41.3,-3.0,45.5,70.0,70.0,9.5,2.38,yes
+16,Webb et al. 1991,Atlantic,b,Atlantic and Pacific,deep,0.5,1024.0,1.5,19.3,-3.0,37.5,100.0,100.0,0.0,0.5,yes
+17,Sea of Marmara,BPR1,a,Marmara,805,38.055,861.1,,,,15.2,0.0,0.0,-24.0,53.82,yes
+17,Sea of Marmara,BPR2,b,Marmara,1225,49.351,861.1,,,,16.3,0.0,0.0,-20.9,69.79,yes
+17,Sea of Marmara,BPR3,c,Marmara,1184,45.255,861.1,,,,12.9,0.0,0.0,-24.0,69.79,yes
+17,Sea of Marmara,BPR4,d,Marmara,406,22.627,861.1,,,,21.3,0.0,0.0,-18.3,53.82,yes
+18,"Lucky Strike, EMSO-Azores",West,a,North Atlantic,1729,,,,,,,,,,,no_unflagged_points
+18,"Lucky Strike, EMSO-Azores",East,b,North Atlantic,1984,,,,,,,,,,,no_unflagged_points
+19,Southeast Indian Ridge,BPR,a,South Indian Ocean,2071,256.0,1448.2,,,,,100.0,100.0,0.0,256.0,yes
+20,Antarctic hydrophones,M2,a,Southern Ocean,deep,0.009,0.3,,,,,100.0,,0.0,0.05,yes
+20,Antarctic hydrophones,M4,b,Southern Ocean,deep,0.009,0.3,,,,,0.0,,10.5,0.3,yes

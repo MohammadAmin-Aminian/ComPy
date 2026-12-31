@@ -16,6 +16,7 @@
 | [Alternative inversions](ALTERNATIVE_INVERSIONS.md) | The Moho rule, published Monte Carlo setups, Crawford's minimum-structure inversion |
 | [Pressure tools](PRESSURE.md) | `compy_pressure`: QC tests, three calibration methods, noise models |
 | [New gauges](ACQUISITION.md) | `compy-pressure-acquire`: search of all data centres, partial download, maps now and after; coastal gauges and wave buoys outside them |
+| [Independent spectra](independent_spectra_2026-12/README.md) | Published and open pressure spectra from 20 papers and 244 stations that the limits have not seen: curves, heat maps, atlas, test of the limits |
 | [Pressure atlas](PRESSURE_ATLAS.md) | `compy-pressure-atlas`: native-rate spectra, screens and global noise models of seafloor pressure gauges |
 | [Dependence analysis](PRESSURE_DEPENDENCE.md) | What controls the noise of the gauges: dependence matrix, tests on networks left out, depth limits, wave theory as a model |
 | [Compliance band](COMPLIANCE_BAND.md) | Why the band ends at 0.8 f_c (kH = 4): papers, data, effect |

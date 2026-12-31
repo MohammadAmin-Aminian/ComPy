@@ -486,3 +486,10 @@ valid (APG 62, DPG 142, hydrophone 55). Both runs kept (`outputs/run_notch`, `ou
   downloaded. Open: 30 places by hand; whether coastal bursts and buoy spectra go into the depth set; more buoy-gauge pairs than
   the one tested; the 6 deep Ionian gauges (EMSO, SMART cable) lie below the deep low limit at 95-230 s: sea or sensor?
 - Next, at IPGP: `docs/acquisition/PROMPT.md`, then `docs/acquisition/run_ipgp.sh`. Not on `main`.
+
+### Independent spectra (31 Dec 2026, branch `feature/independent-spectra`, from `feature/data-acquisition`)
+
+- Done: `docs/independent_spectra_2026-12` (curves, heat maps, atlas, scripts, results, what and why). Start with its README.
+- Against the shipped limits (418 gauges). For other models: `PRESSURE_MODELS=/path/to/models_private.py`; never commit that file.
+- **To decide:** keep the 197 sound stations as a separate test, or add them to the limits. **To do:** repeat the deep limits at 0.25-4 s with a
+  level gate wider than 20 dB; check the gain of Taiwan and São Jorge. Not on `main`.

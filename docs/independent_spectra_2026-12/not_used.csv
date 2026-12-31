@@ -1,0 +1,30 @@
+group,item,why
+Not usable,"DONET M.KMD14 gauge, Aug 2023 (Zenodo 17366673)","spectral amplitude in Pa; the normalisation is not given, so no absolute PSD"
+Not usable,Taiwan S002 and S004 (Mar. Geophys. Res.),axis says Pa²/Hz but levels are about 10⁷ too low: not calibrated
+Not usable,"MOBB, Dolenc 2007",DPG in counts²/Hz
+Not usable,"PI-LAB, Bogiatzis 2020",amplitudes normalised
+Not usable,"Infragravity waves across the oceans, Rawat 2014","time series of wave height only, no pressure spectra; mostly DART"
+Not usable,"DONET2 Mra01 and others (Frontiers 2021, 661337)","ratios of spectra during earthquakes, normalised"
+Not usable,"MARS A-0-A test, Wilcock 2021 (Frontiers 2020, 600671)",same site as No. 1; Fig. 4A was not digitized
+Not usable,"Dziak, Lucky Strike hydrophones (Archimer 7768)",digital units
+Not usable,New England seamounts (PMC11070428),flow noise
+Not usable,"Taiwan, arXiv:1910.04470; arXiv:2607.28973; PMC8228194; PMC8639723; PMC10255841; PMC4317493; arXiv:1303.7284","relative or arbitrary units, air guns, or no pressure spectrum"
+Not usable,"Laurentian Fan, Gakkel Ridge, Ross Ice Shelf, CORELA, Seismica main text",seismometer spectra only
+Already held,"Ligurian Sea, Wolf et al. 2021, Suppl. Fig. S1",network Z3
+Already held,UPFLOW data report (Zenodo 14288127),"network 8J, under embargo"
+Already held,RHUM-RUM,network YV
+Outside the band,"Spectra that start at 10 Hz or above: New Zealand (Warren 2021), Challenger Deep, NOAA reference stations, neutrino telescopes",rule used: the spectrum must reach 5 Hz or lower
+Could not be opened,"Webb & Schultz 1992 (under Arctic ice), Dahm 2006, Guerin 2018, Webb & Crawford 2010, Webb 1998, Godin 2014",no open copy found; the Ifremer library was closed for maintenance on the first tries
+Could not be opened,"Tono 2014 (DONET), Hino 2022 (S-net), Otsuka 2023, Sugioka 2010","Springer and Nature servers, application unavailable"
+Could not be opened,"Crawford 1994 thesis, Crawford 2004, infragravity-wave page",IPGP server resets the connection
+Could not be opened,"Cox 1984, Webb & Nooner 2016","AMS, error 403"
+Could not be opened,"Aucan 2013, Godin 2013, Doran & Laske 2016","Wiley, error 403"
+Could not be opened,"Sutton & Barstow, Point Arena; Nichols 1981 (13, 300 and 1200 m); WHOI OBSAPS report","DTIC, error 403"
+Could not be opened,"McCreery thesis, Wake Island",browser check
+Not usable,"North Sea free infragravity waves, Rijnsdorp et al. 2021 (JGR, 10.1029/2021JC017368)","opened: wave heights only, no pressure spectra"
+Could not be opened,"GEOSTAR, Gulf of Cadiz (moist.it, 15 s pressure)",host not allowed in this session
+Could not be opened,"South China Sea OBS (GJI 230, 684), Andaman Sea OBS (BSSA 2018), INGV OBS/H",publisher refuses automated reading (403) or paywalled
+Could not be opened,"New Caledonia BPR, KASEAOPE-3 (SEANOE 112154)",open data from Nov 2027
+Outside the band,"IMS stations H08S, H10, H11, Cape Leeuwin (EarthScope networks IM, AU)","sound-channel hydrophones, 1-100 Hz; not on the seafloor, not computed"
+No open data,"Archive networks 2P 2024, 3J 2023, 2F 2022 and 2023 and others in earthscope_failed.csv",the archive returns no data: probably still restricted
+Not usable,EarthScope MUSTANG ready-made PPSDs,"listed for 222 pressure channels outside the networks of the models, but none is stored; we computed from raw data instead"

@@ -1,0 +1,75 @@
+no,station,latitude,longitude,sensor_depth_m,position_from
+1,MARS,36.7125,-122.1869,900,observatory position in Wilcock et al. 2021
+2,P0023 start,-24.15,-141.1,1500,track figure (float drifts)
+2,P0023 end,-23.8,-143.5,1500,track figure (float drifts)
+3,OBS51,33.178,134.308,852,read from the map in the paper (about 0.1 deg)
+4,MRA04,33.323,134.67,1372,read from the map in the paper (about 0.1 deg)
+5,ULF-P,44.7,-125.0,600,"only ""off Oregon"": approximate"
+6,BRIAN,49.84528,-13.972,3930,table in the paper
+6,DUDE,61.445,-16.67,2387,table in the paper
+6,EVE,50.89926,-13.09902,2157,table in the paper
+6,GILL,51.90051,-12.75105,1050,table in the paper
+6,GRAIN,54.47039,-14.78921,2750,table in the paper
+6,LIGEA,58.93944,-23.86983,2670,table in the paper
+6,LOCH,56.01132,-10.04166,2070,table in the paper
+6,LUIGI,59.525,-20.4,2818,table in the paper
+6,MAUDE,52.475,-17.133,3810,table in the paper
+6,NAMOR,61.5002,-22.05353,1794,table in the paper
+6,QUAKY,55.4199,-12.55907,2840,table in the paper
+6,TOM,51.09948,-11.90448,1359,table in the paper
+6,WILSN,56.34345,-25.49841,3105,table in the paper
+7,JOT01,77.5508,7.5454,3467,table in the paper
+7,JOT02,77.5067,7.8521,3006,table in the paper; longitude from the supplement (main table repeats JOT01)
+7,JOT03,77.4313,8.0629,2323,table in the paper
+7,JOT04,77.363,7.8467,2634,table in the paper
+7,JOT05,77.3906,7.5609,3598,table in the paper
+7,JOT06,77.472,7.1697,2768,table in the paper
+7,JOT07,77.3817,6.9896,2653,table in the paper
+7,JOT08,77.281,6.8886,2585,table in the paper
+7,JOT09,77.2508,7.9123,2676,table in the paper
+7,JOT10,77.5506,6.4199,1965,table in the paper
+7,JOT11,77.459,7.6591,3155,table in the paper
+7,JOT12,77.3818,8.1302,2119,table in the paper
+7,JOT13,77.5092,8.1928,2310,table in the paper
+7,JOT14,77.6349,8.0465,2626,table in the paper
+7,JOT15,77.6632,7.51,3456,table in the paper
+8,TDC01,-35.9246,-9.6875,3942,headers of the authors' SAC files
+8,TDC02,-36.6687,-9.9938,3636,headers of the authors' SAC files
+8,TDC03,-37.5922,-10.309,3358,headers of the authors' SAC files
+8,TDC04,-38.3635,-10.7821,3534,headers of the authors' SAC files
+8,TDC05,-38.5811,-11.9621,3164,headers of the authors' SAC files
+8,TDC06,-37.7472,-11.3744,3562,headers of the authors' SAC files
+8,TDC07,-36.9082,-11.2062,3791,headers of the authors' SAC files
+8,TDC09,-35.6429,-11.4946,4169,headers of the authors' SAC files
+8,TDC10,-36.2762,-11.9398,3713,headers of the authors' SAC files
+8,TDC11,-36.878,-12.1223,3570,headers of the authors' SAC files
+8,TDC12,-37.3607,-11.902,3674,headers of the authors' SAC files
+8,TDC14,-37.9298,-12.4518,3308,headers of the authors' SAC files
+8,TDC15,-38.7528,-13.0818,3184,headers of the authors' SAC files
+8,TDC16,-38.9018,-14.0116,3099,headers of the authors' SAC files
+8,TDC18,-37.5974,-12.9129,3160,headers of the authors' SAC files
+8,TDC19,-37.2571,-13.4182,3580,headers of the authors' SAC files
+8,TDC20,-38.2744,-14.7217,3224,headers of the authors' SAC files
+8,TDC22,-37.4812,-14.5486,3342,headers of the authors' SAC files
+8,TDC23,-36.6469,-14.2836,3672,headers of the authors' SAC files
+8,TDC26,-36.9952,-12.6794,3503,headers of the authors' SAC files
+9,FR1,61.47,-3.42,1380,read from the map in the paper (about 0.1 deg)
+9,FR4,60.67,-4.6,,read from the map in the paper (about 0.1 deg); depth not given
+9,FR6,60.79,-5.08,890,read from the map in the paper (about 0.1 deg)
+10,ACO,22.7387,-158.0062,4720,text of Ardhuin et al. 2013
+11,two sites,28.6,-122.2,,"read from the map (about 0.3 deg), 32 km apart"
+12,SBE26,48.208,-5.173,111,read from the map in the paper (about 0.1 deg)
+13,WKER-3,-46.8167,60.4,550,"text; moored, water about 4400 m"
+14,H01W,-34.3,115.2,,table in the paper (station centre)
+14,H03N/S,-33.6,-78.8,,table in the paper (station centre)
+14,H08N/S,-7.3,72.4,,table in the paper (station centre)
+15,NRS-01,72.5,-156.6,400-500,"text; moored, water 900-1000 m"
+17,BPR1,40.8703,28.5244,805,archive
+17,BPR2,40.7934,29.0312,1225,archive
+17,BPR3,40.8568,28.1523,1184,archive
+17,BPR4,40.6035,28.6521,406,archive
+18,West,37.29265,-32.28142,1729,archive
+18,East,37.2831,-32.24755,1984,archive text (32 14.853 W); the CSV column says 32.081 W
+19,BPR,-37.1048,78.302,2071,archive
+20,M2,-62.55,-58.95,,read from the map (about 0.3 deg); moored
+20,M4,-57.0,-41.5,,read from the map (about 1 deg); moored

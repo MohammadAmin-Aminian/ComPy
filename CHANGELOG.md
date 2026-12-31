@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Independent spectra of seafloor pressure
+
+- [docs/independent_spectra_2026-12](docs/independent_spectra_2026-12/README.md): 81 usable curves from 20 papers and data sets and the
+  spectra of 244 open stations (197 sound), none used for the noise limits; tables, scripts, a 32-page atlas and a test of the limits.
+  In deep water they agree at 100-300 s without Taiwan and São Jorge; at 0.25-2 s the limits are too narrow (about 10 dB low, 7 dB high).
+- 22 of the 244 stations were already on the archive disk; 222 are new (187 sound). Tests: `tests/test_independent_spectra.py`.
+
 ### New pressure gauges: search and partial download
 
 - `compy_pressure.acquisition` and the command `compy-pressure-acquire` (`search`, `probe`, `plan`, `download`, `maps`): seafloor
