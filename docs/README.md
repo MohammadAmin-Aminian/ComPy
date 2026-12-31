@@ -17,6 +17,7 @@
 | [Pressure tools](PRESSURE.md) | `compy_pressure`: QC tests, three calibration methods, noise models |
 | [New gauges](ACQUISITION.md) | `compy-pressure-acquire`: search of all data centres, partial download, maps now and after; coastal gauges and wave buoys outside them |
 | **[Guide for IPGP](IPGP.md)** | What was done in December 2026, why, station numbers, and the commands to run |
+| [Latest PPSDs and maps](ppsd_latest/README.md) | PPSDs of 326 gauges and of the wave buoys turned into pressure, maps of what we have and will have, numbers |
 | [Limits per ocean](OCEAN_LIMITS.md) | Depth-dependent pressure limits for the Pacific, the Atlantic, the Gulf of Mexico and Caribbean, the Indian Ocean |
 | [Pressure atlas](PRESSURE_ATLAS.md) | `compy-pressure-atlas`: native-rate spectra, screens and global noise models of seafloor pressure gauges |
 | [Dependence analysis](PRESSURE_DEPENDENCE.md) | What controls the noise of the gauges: dependence matrix, tests on networks left out, depth limits, wave theory as a model |

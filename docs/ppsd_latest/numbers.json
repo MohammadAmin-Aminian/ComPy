@@ -1,0 +1,30 @@
+{
+ "rows": {
+  "now": 862,
+  "new": 2497,
+  "other": 139,
+  "papers": 38,
+  "buoys": 293
+ },
+ "with_position": {
+  "now": 841,
+  "new": 2497,
+  "other": 139,
+  "papers": 38,
+  "buoys": 293
+ },
+ "ppsd_groups": {
+  "archive": 1,
+  "archive, not in the limits": 10,
+  "buoy, as pressure": 215,
+  "new, coast and other": 68,
+  "new, data centres": 209,
+  "new, papers": 38
+ },
+ "ppsd_types": {
+  "APG or other": 78,
+  "DPG": 67,
+  "Hydrophone": 181,
+  "Wave buoy": 215
+ }
+}

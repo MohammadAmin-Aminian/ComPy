@@ -12,6 +12,8 @@
 - **Depth limits per ocean** (Pacific, Atlantic, Gulf of Mexico and Caribbean, Indian): `pressure_noise_limits(..., set="depth", ocean="Atlantic")`,
   `compy_pressure.atlas.ocean_limits`. The swell comes from 293 wave buoys; the global set is unchanged and stays the default.
   [docs/OCEAN_LIMITS.md](docs/OCEAN_LIMITS.md). Tests: `tests/test_ocean_limits.py`.
+- **Latest PPSDs and maps**, [docs/ppsd_latest](docs/ppsd_latest/README.md): one PPSD on a common grid for 326 gauges (with those of the branch
+  `feature/independent-spectra`) and 215 wave buoys at their own water depth; all 293 buoys at 30-500 m; maps now and later. Tests: `tests/test_ppsd_latest.py`.
 - Guide for the work at IPGP (what, why, what to run): [docs/IPGP.md](docs/IPGP.md).
 - Report of all this with the models and limits: [docs/reports](docs/reports/seafloor_pressure_2026-12-31.pdf).
 - [docs/ACQUISITION.md](docs/ACQUISITION.md): numbers, sizes, maps now and after, number of days; `docs/acquisition`: brief,

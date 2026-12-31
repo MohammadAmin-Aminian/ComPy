@@ -1,0 +1,620 @@
+id,group,type,lat,lon,depth_m,windows,ocean,ppsd
+12.OBS20,"new, data centres",Hydrophone,9.8439,-104.2833,2511.9,29,Pacific,True
+1T.MAH3A,"new, data centres",Hydrophone,-12.77,46.156,1366.0,29,Indian,True
+1V.122,"new, data centres",Hydrophone,30.9089,-75.3962,3659.0,18,Atlantic,True
+3H.G59,"new, data centres",DPG,-1.4702,-90.9698,3606.0,29,Pacific,True
+3J.D04,"new, data centres",Hydrophone,38.4549,-18.3959,5018.0,29,Atlantic,True
+4G.LSVWA,"new, data centres",Hydrophone,37.3048,-32.3337,2074.0,29,Atlantic,True
+7D.FS42D,"new, data centres",APG or other,40.7151,-124.4631,95.0,29,Pacific,True
+8A.A103,"new, data centres",Hydrophone,-4.5977,-105.8944,3151.0,29,Pacific,True
+8A.G06,"new, data centres",DPG,-4.4607,-104.9134,3267.0,29,Pacific,True
+8A.G14,"new, data centres",DPG,-4.6191,-106.011,3006.4,29,Pacific,True
+XO.LA39,archive,APG or other,56.8827,-151.0011,1628.0,29,Pacific,True
+XT.ST107,"new, data centres",Hydrophone,14.1308,-69.912,4402.0,29,Gulf-Caribbean,True
+XT.ST122,"new, data centres",Hydrophone,13.1319,-69.7911,2069.0,29,Gulf-Caribbean,True
+XT.ST128,"new, data centres",Hydrophone,12.7321,-69.7435,1295.0,29,Gulf-Caribbean,True
+XT.ST132,"new, data centres",Hydrophone,12.4658,-69.7118,866.0,29,Gulf-Caribbean,True
+XT.ST324,"new, data centres",Hydrophone,11.5641,-63.8917,175.0,26,Gulf-Caribbean,True
+XT.ST334,"new, data centres",Hydrophone,10.788,-63.7157,23.0,29,Gulf-Caribbean,True
+XT.ST407,"new, data centres",Hydrophone,12.5459,-63.3277,1551.0,29,Gulf-Caribbean,True
+YL.B06,"new, data centres",DPG,-19.792,-175.8414,2201.0,29,Pacific,True
+YN.OBS51,"new, data centres",Hydrophone,48.2038,-128.9681,2682.0,29,Pacific,True
+YS.PL21,"new, data centres",DPG,17.1801,-154.6913,4993.0,29,Pacific,True
+YV.RR33,"new, data centres",Hydrophone,-31.117,50.6835,4904.0,29,Indian,True
+Z5.GB171,"new, data centres",DPG,41.597,-127.4254,3469.0,29,Pacific,True
+Z5.GS020,"new, data centres",DPG,42.5735,-125.448,3105.0,29,Pacific,True
+ZU.229,"new, data centres",Hydrophone,22.9383,-158.0667,4677.0,29,Pacific,True
+ZF.319,"new, data centres",Hydrophone,55.9526,-157.6557,75.0,16,Pacific,True
+ZF.517,"new, data centres",Hydrophone,54.6209,-160.5068,117.0,16,Pacific,True
+ZF.310,"new, data centres",Hydrophone,54.8311,-156.562,1771.0,16,Pacific,True
+ZF.501,"new, data centres",Hydrophone,52.6344,-159.5607,4696.0,16,Pacific,True
+ZF.307,"new, data centres",Hydrophone,54.4523,-156.2078,5509.0,16,Pacific,True
+YM.D111,"new, data centres",Hydrophone,51.9504,-174.6483,100.0,47,Pacific,True
+YM.S101,"new, data centres",Hydrophone,52.4507,-172.4633,163.0,50,Pacific,True
+YM.S102,"new, data centres",Hydrophone,52.4298,-172.6811,532.0,50,Pacific,True
+YM.D108,"new, data centres",Hydrophone,52.414,-174.8247,2363.0,95,Pacific,True
+YM.D116,"new, data centres",Hydrophone,51.3897,-174.4413,4674.0,16,Pacific,True
+3A.OBS3,"new, data centres",Hydrophone,38.2713,-63.5494,5031.0,320,Atlantic,True
+3A.OBS2,"new, data centres",Hydrophone,38.6438,-62.8906,5046.0,319,Atlantic,True
+ZV.OBS02,"new, data centres",Hydrophone,59.4682,-153.4014,25.0,320,Pacific,True
+ZV.OBS04,"new, data centres",Hydrophone,59.2734,-153.5469,32.0,226,Pacific,True
+ZV.OBS01,"new, data centres",Hydrophone,59.3682,-153.2636,47.0,320,Pacific,True
+ZV.OBS05,"new, data centres",Hydrophone,59.2297,-153.3958,49.0,305,Pacific,True
+2B.OBS07,"new, data centres",Hydrophone,57.6473,176.1114,3777.0,54,Pacific,True
+2B.OBS04,"new, data centres",Hydrophone,57.2337,175.4606,3786.0,50,Pacific,True
+2B.OBS02,"new, data centres",Hydrophone,56.9563,175.0309,3797.0,54,Pacific,True
+2B.OBS16,"new, data centres",Hydrophone,57.0708,177.863,3815.0,44,Pacific,True
+2B.OBS01,"new, data centres",Hydrophone,56.8177,174.8173,3840.0,55,Pacific,True
+X9.BB140,"new, data centres",DPG,43.4236,-127.6894,2151.0,320,Pacific,True
+X9.BS050,"new, data centres",DPG,42.7943,-126.527,2720.0,14,Pacific,True
+X9.BS220,"new, data centres",DPG,43.7366,-128.0211,2977.0,13,Pacific,True
+X9.BS430,"new, data centres",DPG,44.1003,-130.2077,3210.0,16,Pacific,True
+X9.BB480,"new, data centres",DPG,44.3489,-130.0212,4787.0,320,Pacific,True
+ZT.ALST0,"new, data centres",DPG,39.2726,-70.0552,2645.0,320,Atlantic,True
+1V.102,"new, data centres",Hydrophone,32.6212,-77.6825,43.0,16,Atlantic,True
+1V.212,"new, data centres",Hydrophone,30.0436,-77.9851,817.0,64,Atlantic,True
+1V.314,"new, data centres",Hydrophone,29.4152,-77.7043,873.0,16,Atlantic,True
+1V.114,"new, data centres",Hydrophone,31.4848,-76.149,2855.0,14,Atlantic,True
+1V.132,"new, data centres",Hydrophone,30.1482,-74.4215,4412.0,16,Atlantic,True
+YR.S071,"new, data centres",Hydrophone,49.914,-127.4509,66.0,16,Pacific,True
+YR.S041,"archive, not in the limits",Hydrophone,42.191,-124.7022,548.0,16,Pacific,True
+YR.S092,"new, data centres",Hydrophone,48.1765,-126.2143,1659.0,81,Pacific,True
+YR.S103,"new, data centres",Hydrophone,47.0347,-126.074,2545.0,16,Pacific,True
+YR.S034,"archive, not in the limits",Hydrophone,42.1958,-125.4138,3089.0,16,Pacific,True
+7A.W06,"new, data centres",DPG,48.1827,-126.0647,1001.0,240,Pacific,True
+7A.W10,"new, data centres",DPG,48.7879,-126.7022,1070.0,208,Pacific,True
+7A.W09,"new, data centres",DPG,48.688,-126.577,1156.0,240,Pacific,True
+7A.W02,"new, data centres",DPG,48.2593,-126.4968,2133.0,221,Pacific,True
+7A.W03,"new, data centres",DPG,48.3875,-126.7287,2489.0,240,Pacific,True
+ZA.B11,"new, data centres",DPG,9.1618,-146.0037,4890.0,64,Pacific,True
+ZA.A02,"new, data centres",Hydrophone,8.7872,-147.8218,5115.0,166,Pacific,True
+ZA.A14,"new, data centres",Hydrophone,9.2272,-145.6788,5171.0,158,Pacific,True
+ZA.A04,"new, data centres",Hydrophone,8.8614,-147.4658,5264.0,158,Pacific,True
+ZA.A06,"new, data centres",Hydrophone,8.9361,-147.111,5342.0,158,Pacific,True
+XB.NRT6,"new, data centres",Hydrophone,12.4478,-83.0008,34.0,138,Gulf-Caribbean,True
+XB.ANT01,"new, data centres",Hydrophone,11.2746,-87.3179,1675.0,74,Pacific,True
+XB.1ET7,"new, data centres",Hydrophone,11.0807,-83.0053,1888.0,117,Gulf-Caribbean,True
+XB.1WT8,"new, data centres",Hydrophone,8.8404,-85.2972,2973.0,57,Pacific,True
+XB.ST14,"new, data centres",Hydrophone,10.384,-87.0175,4068.0,96,Pacific,True
+12.OBS19,"new, data centres",Hydrophone,9.8342,-104.2794,2523.0,16,Pacific,True
+12.OBS21,"new, data centres",Hydrophone,9.8288,-104.2989,2524.0,16,Pacific,True
+YN.OBS46,"new, data centres",Hydrophone,47.9565,-129.0838,2102.0,16,Pacific,True
+YN.OBS38,"new, data centres",Hydrophone,47.9221,-129.0496,2391.0,16,Pacific,True
+YN.OBS14,"new, data centres",Hydrophone,48.2334,-128.8218,2502.0,16,Pacific,True
+YN.OBS04,"new, data centres",Hydrophone,47.8236,-128.7858,2583.0,182,Pacific,True
+YN.OBS15,"new, data centres",Hydrophone,47.7231,-129.3266,2756.0,16,Pacific,True
+XS.S11D,"new, data centres",DPG,-1.1691,-12.4602,2905.0,64,Atlantic,True
+XS.I28D,"new, data centres",DPG,-0.4918,-14.2684,3711.0,64,Atlantic,True
+XS.S17D,"new, data centres",DPG,0.7422,-8.5121,5205.0,64,Atlantic,True
+3H.G07,"new, data centres",DPG,1.2915,-90.2716,1642.0,320,Pacific,True
+3H.G23,"new, data centres",DPG,0.9001,-92.0216,2414.0,320,Pacific,True
+3H.G26,"new, data centres",DPG,0.0857,-92.6597,2945.0,320,Pacific,True
+3H.G48,"new, data centres",DPG,-1.3364,-91.8914,3306.0,320,Pacific,True
+8A.G17,"new, data centres",DPG,-4.4729,-105.0823,2723.0,40,Pacific,True
+8A.G01,"new, data centres",DPG,-4.4952,-104.8059,3155.0,320,Pacific,True
+8A.A207,"new, data centres",Hydrophone,-4.5426,-105.9622,3303.0,14,Pacific,True
+8A.A306,"new, data centres",DPG,-4.5952,-105.9515,3354.0,16,Pacific,True
+8A.G15,"new, data centres",DPG,-4.5693,-105.9488,3695.0,320,Pacific,True
+8A.A113,"new, data centres",Hydrophone,-4.598,-105.8947,2911.0,16,Pacific,True
+8A.G35,"new, data centres",DPG,-4.655,-105.301,3065.0,320,Pacific,True
+8A.A119,"new, data centres",Hydrophone,-4.587,-105.9055,3157.0,6,Pacific,True
+8A.G43,"new, data centres",DPG,-4.5522,-104.9037,3357.0,320,Pacific,True
+8A.G33,"new, data centres",DPG,-4.5696,-105.9484,3688.0,320,Pacific,True
+X4.3S01,"new, data centres",Hydrophone,16.6121,-99.5069,150.0,8,Pacific,True
+X4.3S04,"new, data centres",Hydrophone,16.3684,-99.6302,2583.0,7,Pacific,True
+X4.2S04,"new, data centres",Hydrophone,15.0,-101.7182,3548.0,16,Pacific,True
+X4.3S10,"new, data centres",Hydrophone,15.9648,-99.8353,4037.0,8,Pacific,True
+X4.2S25,"new, data centres",Hydrophone,16.4939,-100.6624,5506.0,32,Pacific,True
+1B.204,"new, data centres",Hydrophone,55.2344,-141.1872,3478.0,26,Pacific,True
+1B.101,"new, data centres",Hydrophone,53.7353,-139.3287,3550.0,24,Pacific,True
+1B.107,"new, data centres",Hydrophone,54.3135,-141.0269,3727.0,22,Pacific,True
+ZL.I01,"new, data centres",DPG,26.7139,-110.4672,1331.0,64,Pacific,True
+ZL.N03,"new, data centres",DPG,27.4579,-111.6129,1791.0,64,Pacific,True
+ZL.I02,"new, data centres",DPG,25.6843,-110.0996,2376.0,64,Pacific,True
+ZL.S05,"new, data centres",DPG,23.3478,-108.0943,2564.0,64,Pacific,True
+ZL.S02,"new, data centres",DPG,23.7045,-108.6125,2785.0,24,Pacific,True
+XJ.OBS15,"new, data centres",Hydrophone,28.8672,-88.4911,863.0,28,Gulf-Caribbean,True
+XJ.OBS02,"new, data centres",Hydrophone,28.8578,-88.4908,882.0,29,Gulf-Caribbean,True
+XJ.OBS06,"new, data centres",Hydrophone,28.857,-88.491,884.0,33,Gulf-Caribbean,True
+XJ.OBS08,"new, data centres",Hydrophone,28.8566,-88.4909,885.0,31,Gulf-Caribbean,True
+XJ.OBS13,"new, data centres",Hydrophone,28.8468,-88.4907,910.0,38,Gulf-Caribbean,True
+XZ.WR012,"new, data centres",Hydrophone,26.6671,-91.679,1976.0,16,Gulf-Caribbean,True
+XZ.WR023,"new, data centres",Hydrophone,26.6509,-91.6721,1976.0,34,Gulf-Caribbean,True
+XZ.GC010,"new, data centres",Hydrophone,27.0029,-90.4394,2000.0,30,Gulf-Caribbean,True
+YS.PL07,"new, data centres",DPG,21.5197,-153.9827,4912.0,319,Pacific,True
+YS.PL27,"new, data centres",DPG,18.0003,-155.715,5099.0,320,Pacific,True
+YS.PL17,"new, data centres",DPG,18.4814,-152.1324,5184.0,320,Pacific,True
+YS.PL01,"new, data centres",DPG,20.0889,-154.6178,5580.0,320,Pacific,True
+YS.PL46,"new, data centres",DPG,24.3121,-156.9646,4428.0,320,Pacific,True
+YS.PL40,"new, data centres",DPG,23.9972,-161.095,4691.0,64,Pacific,True
+YS.PL36,"new, data centres",DPG,21.2984,-158.903,4762.0,320,Pacific,True
+YS.PL55,"new, data centres",DPG,18.3018,-152.9812,5076.0,200,Pacific,True
+YS.PL44,"new, data centres",DPG,25.5928,-152.7658,5420.0,320,Pacific,True
+YS.PL62,"new, data centres",DPG,14.6891,-151.6866,5765.0,320,Pacific,True
+H2.H2O,"new, data centres",Hydrophone,27.8818,-141.9918,4947.0,314,Pacific,True
+XW.SS45,"archive, not in the limits",Hydrophone,-19.6054,-70.541,729.0,16,Pacific,True
+XW.SS54,"archive, not in the limits",Hydrophone,-19.9142,-70.4692,1177.0,16,Pacific,True
+XW.SS04,"archive, not in the limits",Hydrophone,-21.1239,-70.6226,1827.0,16,Pacific,True
+XW.SS38,"archive, not in the limits",Hydrophone,-19.5524,-71.1357,3634.0,16,Pacific,True
+XW.SS29,"archive, not in the limits",Hydrophone,-19.7588,-71.2242,5244.0,16,Pacific,True
+X6.27,"new, data centres",Hydrophone,47.1113,-124.5932,81.0,14,Pacific,True
+X6.S25,"new, data centres",Hydrophone,47.6813,-126.4284,2315.0,113,Pacific,True
+X6.S14,"new, data centres",Hydrophone,46.11,-125.9092,2622.0,125,Pacific,True
+X6.62,"new, data centres",Hydrophone,44.9303,-126.3791,2828.0,13,Pacific,True
+X6.01,"new, data centres",Hydrophone,44.2596,-125.3298,2990.0,15,Pacific,True
+Z6.KSFL,"new, data centres",Hydrophone,19.53,-154.7498,700.0,16,Pacific,True
+Z6.KSFB,"new, data centres",Hydrophone,19.1358,-155.1632,1811.0,16,Pacific,True
+Z6.KSFD,"new, data centres",Hydrophone,19.2632,-154.9797,2200.0,16,Pacific,True
+Z6.KSFG,"new, data centres",Hydrophone,19.2135,-154.8496,3800.0,16,Pacific,True
+Z6.KSFI,"new, data centres",Hydrophone,19.2522,-154.7067,5000.0,16,Pacific,True
+YL.A14W,"archive, not in the limits",DPG,-20.6658,-178.1553,884.0,280,Pacific,True
+YL.LBA78,"new, data centres",Hydrophone,-20.2737,-176.0699,2445.0,125,Pacific,True
+YL.F01,"new, data centres",DPG,-20.795,-173.9132,3852.0,64,Pacific,True
+9A.PISC,"new, data centres",Hydrophone,18.9178,-155.2632,999.0,200,Pacific,True
+9A.NRFT,"new, data centres",Hydrophone,18.9631,-155.2648,1373.0,205,Pacific,True
+9A.WFLK,"new, data centres",Hydrophone,18.9154,-155.3166,2962.0,221,Pacific,True
+9A.STPF,"new, data centres",Hydrophone,18.9251,-155.2023,3288.0,200,Pacific,True
+9A.LOSW,"new, data centres",Hydrophone,18.7529,-155.2862,4693.0,160,Pacific,True
+XF.S01,"new, data centres",Hydrophone,17.0833,146.45,3132.0,320,Pacific,True
+XF.W07,"new, data centres",Hydrophone,17.3645,146.9445,3935.0,16,Pacific,True
+XF.E12,"new, data centres",Hydrophone,16.3112,149.1162,4982.0,16,Pacific,True
+XF.S15,"new, data centres",Hydrophone,16.6989,148.9906,5161.0,16,Pacific,True
+XF.B19,"new, data centres",DPG,18.1025,148.5212,5949.0,16,Pacific,True
+9R.OBS16,"new, data centres",Hydrophone,18.3906,-81.8134,2161.0,16,Gulf-Caribbean,True
+9R.OBS26,"new, data centres",Hydrophone,18.35,-81.7689,3359.0,16,Gulf-Caribbean,True
+9R.OBS34,"new, data centres",Hydrophone,18.2963,-81.77,4504.0,16,Gulf-Caribbean,True
+9R.OBS06,"new, data centres",Hydrophone,18.4586,-81.741,4824.0,16,Gulf-Caribbean,True
+9R.OBS15,"new, data centres",Hydrophone,18.4025,-81.6847,5159.0,16,Gulf-Caribbean,True
+8Q.P20,"new, data centres",DPG,29.1583,-137.9428,4691.0,64,Pacific,True
+8Q.P02,"new, data centres",DPG,28.2872,-141.7205,4820.0,63,Pacific,True
+8Q.P01,"new, data centres",DPG,28.3037,-142.2841,4918.0,40,Pacific,True
+8Q.P06,"new, data centres",DPG,29.0468,-141.1821,4974.0,64,Pacific,True
+8Q.P05,"new, data centres",DPG,29.0223,-142.1199,5053.0,64,Pacific,True
+X1.NKF01,"new, data centres",DPG,49.3119,-127.721,2362.0,320,Pacific,True
+9P.ATL,"new, data centres",APG or other,40.5,-71.3,70.0,16,Atlantic,True
+3B.S13,"new, data centres",Hydrophone,18.5585,-66.4973,675.0,59,Atlantic,True
+3B.S19,"new, data centres",Hydrophone,18.8296,-66.4942,3731.0,60,Atlantic,True
+3B.S04,"new, data centres",Hydrophone,17.2254,-66.5044,5062.0,16,Gulf-Caribbean,True
+3B.S84,"new, data centres",Hydrophone,20.1938,-64.0627,5348.0,37,Atlantic,True
+3B.S31,"new, data centres",Hydrophone,20.5646,-66.4755,5496.0,67,Atlantic,True
+ZD.D08,"new, data centres",DPG,-3.9513,-104.3513,2681.0,320,Pacific,True
+ZD.D04,"new, data centres",DPG,-4.0596,-104.3515,3124.0,320,Pacific,True
+ZD.D06,"new, data centres",DPG,-3.9304,-104.1991,3241.0,320,Pacific,True
+ZD.Q01,"new, data centres",Hydrophone,-3.7982,-103.7495,3391.0,200,Pacific,True
+ZD.G14,"new, data centres",DPG,-4.6051,-105.7024,3926.0,320,Pacific,True
+ZD.L2Q8,"new, data centres",Hydrophone,-4.3767,-105.9049,3534.0,22,Pacific,True
+ZD.L1Q5,"new, data centres",Hydrophone,-3.7556,-102.878,4191.0,22,Pacific,True
+X3.OBS01,"new, data centres",Hydrophone,36.1178,-34.2104,1503.0,16,Atlantic,True
+X3.OBS58,"new, data centres",Hydrophone,36.2321,-33.902,2296.0,14,Atlantic,True
+X3.OBS51,"archive, not in the limits",Hydrophone,36.2035,-33.826,2550.0,14,Atlantic,True
+X3.OBS20,"new, data centres",Hydrophone,36.2255,-33.9432,3219.0,16,Atlantic,True
+KP.KPDR,"archive, not in the limits",Hydrophone,-77.6933,178.3436,741.0,16,none,True
+XT.ST331,"new, data centres",Hydrophone,11.0207,-63.768,20.0,58,Gulf-Caribbean,True
+XT.ST417,"new, data centres",Hydrophone,11.8118,-62.1499,428.0,46,Gulf-Caribbean,True
+XT.ST416,"new, data centres",Hydrophone,11.863,-62.232,1870.0,46,Gulf-Caribbean,True
+XT.ST201,"new, data centres",Hydrophone,14.1,-67.7002,5020.0,28,Gulf-Caribbean,True
+1E.OS180,"new, data centres",Hydrophone,36.3708,25.3389,22.0,141,none,True
+1E.OS137,"new, data centres",Hydrophone,36.5206,25.5891,327.0,16,none,True
+1E.OS171,"new, data centres",Hydrophone,36.2375,24.9225,445.0,16,none,True
+1E.OS150,"new, data centres",Hydrophone,36.2859,24.9859,520.0,150,none,True
+1E.OS172,"new, data centres",Hydrophone,36.218,24.8701,885.0,149,none,True
+ZL.A10,"new, data centres",Hydrophone,32.9207,158.2781,2113.0,256,Pacific,True
+ZL.B05,"new, data centres",Hydrophone,32.9425,158.7058,2659.0,272,Pacific,True
+ZL.A08,"new, data centres",Hydrophone,33.0721,157.925,3438.0,256,Pacific,True
+ZL.A18,"new, data centres",Hydrophone,32.272,159.7431,4494.0,280,Pacific,True
+ZL.A01,"new, data centres",Hydrophone,33.6295,156.598,5420.0,248,Pacific,True
+YB.CR106,"new, data centres",Hydrophone,-30.3882,-15.0239,2934.0,7,Atlantic,True
+YB.CR207,"new, data centres",Hydrophone,-30.6688,-16.9001,3666.0,15,Atlantic,True
+YB.CR303,"new, data centres",Hydrophone,-30.59,-20.4368,4232.0,15,Atlantic,True
+YB.CR506,"new, data centres",Hydrophone,-31.1216,-26.6852,4781.0,7,Atlantic,True
+YB.CR504,"new, data centres",Hydrophone,-30.9417,-26.6897,5012.0,6,Atlantic,True
+4U.SJO06,"new, data centres",APG or other,38.7942,-28.0978,1126.0,16,Atlantic,True
+4U.SJO04,"new, data centres",APG or other,38.8102,-28.2211,1155.0,16,Atlantic,True
+4U.SJO05,"new, data centres",APG or other,38.7228,-27.8887,1155.0,16,Atlantic,True
+4U.SJO03,"new, data centres",APG or other,38.7171,-28.4921,1242.0,16,Atlantic,True
+4U.SJO02,"new, data centres",APG or other,38.6205,-27.6088,1360.0,16,Atlantic,True
+YM.06,"new, data centres",DPG,23.7897,122.2103,2219.0,16,Pacific,True
+YM.10,"new, data centres",DPG,23.6177,122.1041,3175.0,64,Pacific,True
+YM.26,"new, data centres",DPG,22.7103,121.8549,4376.0,63,Pacific,True
+YM.22,"new, data centres",DPG,22.9616,121.9732,4677.0,63,Pacific,True
+YM.38,"new, data centres",DPG,21.6095,120.1288,2738.0,64,Pacific,True
+YM.11,"new, data centres",DPG,23.5065,122.4129,3352.0,64,Pacific,True
+ALOHA_ACO,"new, papers",Hydrophone,22.7387,-158.0062,4720.0,14367,Pacific,True
+IROISE_SBE26,"new, papers",APG or other,48.208,-5.173,111.0,0,Atlantic,True
+JOTUL_JOT04,"new, papers",Hydrophone,77.363,7.8467,2634.0,0,none,True
+JOTUL_JOT05,"new, papers",Hydrophone,77.3906,7.5609,3598.0,0,none,True
+JOTUL_JOT06,"new, papers",Hydrophone,77.472,7.1697,2768.0,0,none,True
+JOTUL_JOT11,"new, papers",Hydrophone,77.459,7.6591,3155.0,0,none,True
+JOTUL_JOT13,"new, papers",Hydrophone,77.5092,8.1928,2310.0,0,none,True
+SEASEIS_BRIAN,"new, papers",Hydrophone,49.8453,-13.972,3930.0,0,Atlantic,True
+SEASEIS_DUDE,"new, papers",Hydrophone,61.445,-16.67,2387.0,0,Atlantic,True
+SEASEIS_EVE,"new, papers",Hydrophone,50.8993,-13.099,2157.0,0,Atlantic,True
+SEASEIS_GILL,"new, papers",Hydrophone,51.9005,-12.751,1050.0,0,Atlantic,True
+SEASEIS_GRAIN,"new, papers",Hydrophone,54.4704,-14.7892,2750.0,0,Atlantic,True
+SEASEIS_LIGEA,"new, papers",Hydrophone,58.9394,-23.8698,2670.0,0,Atlantic,True
+SEASEIS_LOCH,"new, papers",Hydrophone,56.0113,-10.0417,2070.0,0,Atlantic,True
+SEASEIS_LUIGI,"new, papers",Hydrophone,59.525,-20.4,2818.0,0,Atlantic,True
+SEASEIS_MAUDE,"new, papers",Hydrophone,52.475,-17.133,3810.0,0,Atlantic,True
+SEASEIS_NAMOR,"new, papers",Hydrophone,61.5002,-22.0535,1794.0,0,Atlantic,True
+SEASEIS_QUAKY,"new, papers",Hydrophone,55.4199,-12.5591,2840.0,0,Atlantic,True
+SEASEIS_TOM,"new, papers",Hydrophone,51.0995,-11.9045,1359.0,0,Atlantic,True
+SEASEIS_WILSN,"new, papers",Hydrophone,56.3434,-25.4984,3105.0,0,Atlantic,True
+SEIR_BPR,"new, papers",APG or other,-37.1048,78.302,2071.0,2623,Indian,True
+TRISTAN_TDC01,"new, papers",Hydrophone,-35.9246,-9.6875,3942.0,33017,Atlantic,True
+TRISTAN_TDC03,"new, papers",Hydrophone,-37.5922,-10.309,3358.0,33017,Atlantic,True
+TRISTAN_TDC04,"new, papers",Hydrophone,-38.3635,-10.7821,3534.0,33064,Atlantic,True
+TRISTAN_TDC05,"new, papers",Hydrophone,-38.5811,-11.9621,3164.0,32766,Atlantic,True
+TRISTAN_TDC06,"new, papers",Hydrophone,-37.7472,-11.3744,3562.0,33103,Atlantic,True
+TRISTAN_TDC07,"new, papers",Hydrophone,-36.9082,-11.2062,3791.0,33035,Atlantic,True
+TRISTAN_TDC09,"new, papers",Hydrophone,-35.6429,-11.4946,4169.0,33126,Atlantic,True
+TRISTAN_TDC10,"new, papers",Hydrophone,-36.2762,-11.9398,3713.0,28295,Atlantic,True
+TRISTAN_TDC11,"new, papers",Hydrophone,-36.878,-12.1223,3570.0,32902,Atlantic,True
+TRISTAN_TDC12,"new, papers",Hydrophone,-37.3607,-11.902,3674.0,33122,Atlantic,True
+TRISTAN_TDC14,"new, papers",Hydrophone,-37.9298,-12.4518,3308.0,33204,Atlantic,True
+TRISTAN_TDC15,"new, papers",Hydrophone,-38.7528,-13.0818,3184.0,33704,Atlantic,True
+TRISTAN_TDC16,"new, papers",Hydrophone,-38.9018,-14.0116,3099.0,33660,Atlantic,True
+TRISTAN_TDC18,"new, papers",Hydrophone,-37.5974,-12.9129,3160.0,29271,Atlantic,True
+TRISTAN_TDC22,"new, papers",Hydrophone,-37.4812,-14.5486,3342.0,33328,Atlantic,True
+TRISTAN_TDC23,"new, papers",Hydrophone,-36.6469,-14.2836,3672.0,32123,Atlantic,True
+TRISTAN_TDC26,"new, papers",Hydrophone,-36.9952,-12.6794,3503.0,32235,Atlantic,True
+OOI_CE06ISSM_R00021,"new, coast and other",APG or other,47.1338,-124.2692,28.8,240,Pacific,True
+OOI_CE01ISSM_R00022,"new, coast and other",APG or other,44.6596,-124.0963,24.0,240,Pacific,True
+OOI_CE07SHSM_R00020,"new, coast and other",APG or other,46.9873,-124.5644,86.8,240,Pacific,True
+USGS_11751sigb,"new, coast and other",APG or other,41.8979,-69.9425,21.0,56,Atlantic,True
+OOI_CE09OSSM_R00019,"new, coast and other",APG or other,46.854,-124.9497,541.0,120,Pacific,True
+EMSO_INSEA-Dione,"new, coast and other",APG or other,37.5476,15.3975,2036.6,112,none,True
+EMSO_INSEA-Calipso,"new, coast and other",APG or other,37.5476,15.3975,2036.6,85,none,True
+EMSO_SMART-cable-repeater-1,"new, coast and other",APG or other,37.56,15.43,2033.0,112,none,True
+EMSO_SMART-cable-repeater-2,"new, coast and other",APG or other,37.57,15.5,1992.0,112,none,True
+EMSO_SMART-cable-repeater-3,"new, coast and other",APG or other,37.61,15.55,1917.0,112,none,True
+USGS_MB220230504Pcont,"new, coast and other",APG or other,27.789,-82.8123,5.6,56,Gulf-Caribbean,True
+USGS_MB120230504Pcont,"new, coast and other",APG or other,27.7165,-83.0953,21.0,56,Gulf-Caribbean,True
+USGS_DOTS20230324Pcont,"new, coast and other",APG or other,18.488,-66.2866,17.7,51,Atlantic,True
+USGS_DOT920221208Pcont,"new, coast and other",APG or other,18.4734,-66.2862,4.3,56,Atlantic,True
+USGS_DOE120221024Pcont,"new, coast and other",APG or other,18.4797,-66.2788,5.1,56,Atlantic,True
+USGS_DOT820221023Pcont,"new, coast and other",APG or other,18.4722,-66.2866,1.6,56,Atlantic,True
+USGS_DOT720221023Pcont,"new, coast and other",APG or other,18.4756,-66.2866,5.3,56,Atlantic,True
+USGS_DOT620221023Pcont,"new, coast and other",APG or other,18.4797,-66.2866,5.8,56,Atlantic,True
+USGS_DOW120221023Pcont,"new, coast and other",APG or other,18.4796,-66.2902,6.5,56,Atlantic,True
+USGS_DOC120221022Pcont,"new, coast and other",APG or other,18.4829,-66.2837,15.7,56,Atlantic,True
+USGS_DOT220221021Pcont,"new, coast and other",APG or other,18.4863,-66.2866,7.7,56,Atlantic,True
+USGS_DOT520221021Pcont,"new, coast and other",APG or other,18.482,-66.2866,4.4,56,Atlantic,True
+USGS_DOT420221020Pcont,"new, coast and other",APG or other,18.4835,-66.2866,4.0,56,Atlantic,True
+USGS_DOT320221020Pcont,"new, coast and other",APG or other,18.485,-66.2867,4.4,56,Atlantic,True
+OOI_CP04OSSM_R00015,"new, coast and other",APG or other,39.9375,-70.8868,450.0,120,Atlantic,True
+FRF_xp340m,"new, coast and other",APG or other,36.1866,-75.7493,3.5,53,Atlantic,True
+OOI_CE02SHSM_R00012,"new, coast and other",APG or other,44.6351,-124.3035,81.2,120,Pacific,True
+USGS_11268vecb,"new, coast and other",APG or other,41.7427,-70.3304,8.9,56,Atlantic,True
+OOI_CP01CNSM_R00014,"new, coast and other",APG or other,40.1332,-70.7783,134.0,120,Atlantic,True
+USGS_W7b,"new, coast and other",APG or other,48.274,-122.742,3.3,337,Pacific,True
+USGS_W8b,"new, coast and other",APG or other,48.2605,-122.754,3.7,333,Pacific,True
+USGS_W3b,"new, coast and other",APG or other,48.318,-122.7124,4.0,336,Pacific,True
+USGS_W5b,"new, coast and other",APG or other,48.2274,-122.7716,2.1,336,Pacific,True
+USGS_W2b,"new, coast and other",APG or other,48.2749,-122.7454,5.3,336,Pacific,True
+USGS_11109vecb,"new, coast and other",APG or other,29.7114,-81.2186,8.6,168,Atlantic,True
+USGS_11128vecb,"new, coast and other",APG or other,29.7133,-81.2146,14.9,168,Atlantic,True
+OOI_RS03ASHS_BOTPTA304,"new, coast and other",APG or other,45.9336,-130.0139,1543.0,14,Pacific,True
+USGS_10634dwb,"new, coast and other",APG or other,41.7731,-70.4758,13.0,337,Atlantic,True
+USGS_10577vecb,"new, coast and other",APG or other,41.3337,-70.5659,13.9,128,Atlantic,True
+USGS_10581vecb,"new, coast and other",APG or other,41.3336,-70.5641,13.7,128,Atlantic,True
+FRF_xp125m,"new, coast and other",APG or other,36.186,-75.7516,1.5,166,Atlantic,True
+FRF_xp200m,"new, coast and other",APG or other,36.1862,-75.7508,3.0,168,Atlantic,True
+FRF_xp100m,"new, coast and other",APG or other,36.1859,-75.7519,1.0,146,Atlantic,True
+USGS_10382Avecb,"new, coast and other",APG or other,41.2986,-70.5091,17.0,84,Atlantic,True
+USGS_103612Bvecb,"new, coast and other",APG or other,41.3211,-70.5242,15.0,88,Atlantic,True
+USGS_10371Cvecb,"new, coast and other",APG or other,41.3343,-70.501,9.0,48,Atlantic,True
+USGS_10359advb,"new, coast and other",APG or other,41.3018,-70.569,21.0,149,Atlantic,True
+USGS_10321vecb,"new, coast and other",APG or other,41.3297,-70.5485,14.0,332,Atlantic,True
+USGS_10332vecb,"new, coast and other",APG or other,41.3258,-70.5402,14.0,334,Atlantic,True
+OOI_RS03ECAL_BOTPTA302,"new, coast and other",APG or other,45.9399,-129.9741,1519.0,14,Pacific,True
+OOI_RS03INT2_BOTPTA303,"new, coast and other",APG or other,45.9258,-129.9774,1521.0,14,Pacific,True
+OOI_RS03CCAL_BOTPTA301,"new, coast and other",APG or other,45.9548,-130.0088,1527.0,14,Pacific,True
+USGS_101112Bvecb,"new, coast and other",APG or other,41.321,-70.5266,15.0,67,Atlantic,True
+USGS_10131Avecb,"new, coast and other",APG or other,41.3401,-70.5488,10.0,145,Atlantic,True
+USGS_9917advb,"new, coast and other",APG or other,40.6195,-73.1844,15.1,168,Atlantic,True
+EMSO_NEMO-SN1,"new, coast and other",APG or other,37.5476,15.3975,2071.5,112,none,True
+USGS_9205advb,"new, coast and other",APG or other,40.6043,-73.1089,19.1,164,Atlantic,True
+USGS_9235advb,"new, coast and other",APG or other,40.6084,-73.0916,23.5,166,Atlantic,True
+USGS_9105advrawb,"new, coast and other",APG or other,41.3365,-70.5566,12.0,156,Atlantic,True
+USGS_8576advb,"new, coast and other",APG or other,35.1296,-75.492,15.4,168,Atlantic,True
+USGS_8545advb,"new, coast and other",APG or other,35.1786,-75.4229,14.7,167,Atlantic,True
+USGS_8425advb,"new, coast and other",APG or other,33.71,-118.3542,54.0,166,Pacific,True
+USGS_8475advb,"new, coast and other",APG or other,33.6838,-118.3088,57.0,165,Pacific,True
+USGS_8523advb,"new, coast and other",APG or other,33.7168,-118.3475,28.7,154,Pacific,True
+USGS_8447advb,"new, coast and other",APG or other,33.6942,-118.3299,65.0,160,Pacific,True
+USGS_8164adv_2b,"new, coast and other",APG or other,40.3903,-73.785,39.0,135,Atlantic,True
+USGS_7864advb,"new, coast and other",APG or other,42.3786,-70.7809,33.9,1965,Atlantic,True
+USGS_7674advb,"new, coast and other",APG or other,42.378,-70.7849,30.8,2016,Atlantic,True
+CDIP_109p1,"buoy, as pressure",Wave buoy,-27.9309,-48.2412,80.0,1692,Atlantic,True
+CDIP_132p1,"buoy, as pressure",Wave buoy,30.7078,-81.2947,15.2,2916,Atlantic,True
+CDIP_134p1,"buoy, as pressure",Wave buoy,27.5491,-80.2266,16.8,2770,Atlantic,True
+CDIP_143p1,"buoy, as pressure",Wave buoy,28.3984,-80.535,9.8,2758,Atlantic,True
+CDIP_147p1,"buoy, as pressure",Wave buoy,36.8992,-75.8467,18.3,2927,Atlantic,True
+CDIP_150p1,"buoy, as pressure",Wave buoy,34.1399,-77.7181,17.0,2928,Atlantic,True
+CDIP_154p1,"buoy, as pressure",Wave buoy,40.9655,-71.1293,49.4,2929,Atlantic,True
+CDIP_160p1,"buoy, as pressure",Wave buoy,42.7948,-70.1747,76.5,2929,Atlantic,True
+CDIP_170p1,"buoy, as pressure",Wave buoy,47.2616,-57.3469,177.0,2693,Atlantic,True
+CDIP_171p1,"buoy, as pressure",Wave buoy,36.6093,-74.8437,45.7,2928,Atlantic,True
+CDIP_176p1,"buoy, as pressure",Wave buoy,44.4984,-63.4106,53.0,2841,Atlantic,True
+CDIP_181p1,"buoy, as pressure",Wave buoy,18.375,-67.2814,32.9,2926,Atlantic,True
+CDIP_186p1,"buoy, as pressure",Wave buoy,37.0221,-75.8113,12.5,2212,Atlantic,True
+CDIP_190p1,"buoy, as pressure",Wave buoy,34.4824,-77.3013,13.2,1889,Atlantic,True
+CDIP_192p1,"buoy, as pressure",Wave buoy,35.7488,-75.3316,18.0,2889,Atlantic,True
+CDIP_194p1,"buoy, as pressure",Wave buoy,29.9979,-81.0815,23.3,2929,Atlantic,True
+CDIP_200p1,"buoy, as pressure",Wave buoy,33.7172,-78.0181,12.8,2928,Atlantic,True
+CDIP_207p1,"buoy, as pressure",Wave buoy,40.5832,-73.1084,25.0,2434,Atlantic,True
+CDIP_209p1,"buoy, as pressure",Wave buoy,39.7669,-73.7729,25.0,2929,Atlantic,True
+CDIP_210p1,"buoy, as pressure",Wave buoy,36.871,-75.4934,26.8,2928,Atlantic,True
+CDIP_217p1,"buoy, as pressure",Wave buoy,34.2086,-76.951,30.5,2927,Atlantic,True
+CDIP_224p1,"buoy, as pressure",Wave buoy,37.7529,-75.3354,16.8,2503,Atlantic,True
+CDIP_227p1,"buoy, as pressure",Wave buoy,28.5212,-80.1895,41.0,1969,Atlantic,True
+CDIP_228p1,"buoy, as pressure",Wave buoy,28.6078,-80.5912,7.3,2247,Atlantic,True
+CDIP_240p1,"buoy, as pressure",Wave buoy,37.0225,-76.1538,10.0,2200,Atlantic,True
+CDIP_243p1,"buoy, as pressure",Wave buoy,36.0001,-75.4226,21.0,2928,Atlantic,True
+CDIP_245p1,"buoy, as pressure",Wave buoy,33.8401,-78.4849,13.0,2928,Atlantic,True
+CDIP_249p1,"buoy, as pressure",Wave buoy,18.4896,-66.7018,32.0,2784,Atlantic,True
+CDIP_250p1,"buoy, as pressure",Wave buoy,35.2567,-75.2878,29.0,2929,Atlantic,True
+CDIP_260p1,"buoy, as pressure",Wave buoy,41.3854,-71.0348,20.4,2855,Atlantic,True
+CDIP_263p1,"buoy, as pressure",Wave buoy,38.5355,-75.0456,10.6,2897,Atlantic,True
+CDIP_265p1,"buoy, as pressure",Wave buoy,25.9971,-80.099,15.6,1793,Atlantic,True
+CDIP_430p1,"buoy, as pressure",Wave buoy,36.2536,-75.5961,25.0,1834,Atlantic,True
+CDIP_433p1,"buoy, as pressure",Wave buoy,36.1963,-75.7168,18.1,2928,Atlantic,True
+NDBC_41001,"buoy, as pressure",Wave buoy,34.738,-72.503,4462.0,7849,Atlantic,False
+NDBC_41002,"buoy, as pressure",Wave buoy,31.743,-74.955,3666.0,13007,Atlantic,False
+NDBC_41004,"buoy, as pressure",Wave buoy,32.502,-79.099,35.0,17408,Atlantic,True
+NDBC_41008,"buoy, as pressure",Wave buoy,31.4,-80.866,16.0,17332,Atlantic,True
+NDBC_41009,"buoy, as pressure",Wave buoy,28.508,-80.185,42.0,14180,Atlantic,True
+NDBC_41010,"buoy, as pressure",Wave buoy,28.86,-78.478,903.1,10062,Atlantic,False
+NDBC_41013,"buoy, as pressure",Wave buoy,33.436,-77.764,30.8,17388,Atlantic,True
+NDBC_41021,"buoy, as pressure",Wave buoy,31.92,-80.85,,5544,Atlantic,False
+NDBC_41022,"buoy, as pressure",Wave buoy,31.89,-80.86,,6312,Atlantic,False
+NDBC_41023,"buoy, as pressure",Wave buoy,31.92,-80.93,,4080,Atlantic,False
+NDBC_41025,"buoy, as pressure",Wave buoy,35.026,-75.38,61.0,17371,Atlantic,True
+NDBC_41035,"buoy, as pressure",Wave buoy,34.476,-77.28,9.7,11194,Atlantic,True
+NDBC_41040,"buoy, as pressure",Wave buoy,14.568,-53.037,5069.0,15915,Atlantic,False
+NDBC_41043,"buoy, as pressure",Wave buoy,21.083,-64.853,5235.0,17335,Atlantic,False
+NDBC_41044,"buoy, as pressure",Wave buoy,21.582,-58.63,5419.0,17387,Atlantic,False
+NDBC_41046,"buoy, as pressure",Wave buoy,23.84,-68.34,5553.0,12109,Atlantic,False
+NDBC_41047,"buoy, as pressure",Wave buoy,27.557,-71.48,5328.0,8389,Atlantic,False
+NDBC_41048,"buoy, as pressure",Wave buoy,31.878,-69.722,5368.0,12255,Atlantic,False
+NDBC_41049,"buoy, as pressure",Wave buoy,27.505,-62.271,5480.0,17403,Atlantic,False
+NDBC_41060,"buoy, as pressure",Wave buoy,14.824,-51.017,5021.0,5643,Atlantic,False
+NDBC_44007,"buoy, as pressure",Wave buoy,43.525,-70.14,49.0,17390,Atlantic,True
+NDBC_44008,"buoy, as pressure",Wave buoy,40.5,-69.254,73.0,11235,Atlantic,True
+NDBC_44009,"buoy, as pressure",Wave buoy,38.46,-74.692,24.0,11728,Atlantic,True
+NDBC_44011,"buoy, as pressure",Wave buoy,41.088,-66.546,90.2,17387,Atlantic,True
+NDBC_44013,"buoy, as pressure",Wave buoy,42.346,-70.651,64.6,17290,Atlantic,True
+NDBC_44014,"buoy, as pressure",Wave buoy,36.603,-74.837,49.1,17209,Atlantic,True
+NDBC_44018,"buoy, as pressure",Wave buoy,42.203,-70.154,43.9,11453,Atlantic,True
+NDBC_44020,"buoy, as pressure",Wave buoy,41.497,-70.283,16.5,17376,Atlantic,True
+NDBC_44025,"buoy, as pressure",Wave buoy,40.258,-73.175,40.2,8713,Atlantic,True
+NDBC_44027,"buoy, as pressure",Wave buoy,44.284,-67.301,188.0,17378,Atlantic,True
+NDBC_44065,"buoy, as pressure",Wave buoy,40.368,-73.701,26.0,17388,Atlantic,True
+NDBC_44066,"buoy, as pressure",Wave buoy,39.618,-72.644,77.0,12858,Atlantic,True
+NDBC_44070,"buoy, as pressure",Wave buoy,41.392,-71.004,30.5,7469,Atlantic,True
+NDBC_alsn6,"buoy, as pressure",Wave buoy,40.45,-73.8,,8329,Atlantic,False
+NDBC_buzm3,"buoy, as pressure",Wave buoy,41.397,-71.033,,2848,Atlantic,False
+NDBC_chlv2,"buoy, as pressure",Wave buoy,36.905,-75.713,,5176,Atlantic,False
+NDBC_dsln7,"buoy, as pressure",Wave buoy,35.153,-75.297,,5930,Atlantic,False
+NDBC_fpsn7,"buoy, as pressure",Wave buoy,33.485,-77.59,,4760,Atlantic,False
+NDBC_svls1,"buoy, as pressure",Wave buoy,31.95,-80.68,,7848,Atlantic,False
+CDIP_144p1,"buoy, as pressure",Wave buoy,27.338,-84.2835,94.0,2929,Gulf-Caribbean,True
+CDIP_214p1,"buoy, as pressure",Wave buoy,27.5884,-82.9328,14.0,2908,Gulf-Caribbean,True
+CDIP_226p1,"buoy, as pressure",Wave buoy,25.6965,-83.6616,81.0,1915,Gulf-Caribbean,True
+CDIP_244p1,"buoy, as pressure",Wave buoy,24.4021,-81.9707,100.0,2920,Gulf-Caribbean,True
+CDIP_247p1,"buoy, as pressure",Wave buoy,29.0152,-89.8341,30.5,2375,Gulf-Caribbean,True
+CDIP_252p1,"buoy, as pressure",Wave buoy,27.638,-97.0131,22.5,1909,Gulf-Caribbean,True
+CDIP_255p1,"buoy, as pressure",Wave buoy,29.0855,-92.5081,22.0,2926,Gulf-Caribbean,True
+CDIP_256p1,"buoy, as pressure",Wave buoy,28.9863,-89.6512,46.0,2929,Gulf-Caribbean,True
+CDIP_279p1,"buoy, as pressure",Wave buoy,29.5773,-88.6446,20.0,2923,Gulf-Caribbean,True
+CDIP_431p1,"buoy, as pressure",Wave buoy,17.7626,-64.7299,255.0,2911,Gulf-Caribbean,True
+CDIP_432p1,"buoy, as pressure",Wave buoy,17.674,-64.6406,530.0,2300,Gulf-Caribbean,False
+NDBC_42001,"buoy, as pressure",Wave buoy,25.922,-89.638,3195.0,13985,Gulf-Caribbean,False
+NDBC_42002,"buoy, as pressure",Wave buoy,25.95,-93.78,3208.0,14022,Gulf-Caribbean,False
+NDBC_42012,"buoy, as pressure",Wave buoy,30.061,-87.547,27.0,13558,Gulf-Caribbean,True
+NDBC_42019,"buoy, as pressure",Wave buoy,27.908,-95.343,85.0,17365,Gulf-Caribbean,True
+NDBC_42020,"buoy, as pressure",Wave buoy,26.97,-96.679,86.0,9591,Gulf-Caribbean,True
+NDBC_42035,"buoy, as pressure",Wave buoy,29.235,-94.41,15.5,12251,Gulf-Caribbean,True
+NDBC_42036,"buoy, as pressure",Wave buoy,28.5,-84.505,53.3,17271,Gulf-Caribbean,True
+NDBC_42038,"buoy, as pressure",Wave buoy,27.421,-92.555,1152.0,2863,Gulf-Caribbean,False
+NDBC_42039,"buoy, as pressure",Wave buoy,28.768,-86.024,297.0,15206,Gulf-Caribbean,True
+NDBC_42040,"buoy, as pressure",Wave buoy,29.207,-88.237,192.0,17392,Gulf-Caribbean,True
+NDBC_42055,"buoy, as pressure",Wave buoy,22.14,-94.112,3608.0,17390,Gulf-Caribbean,False
+NDBC_42056,"buoy, as pressure",Wave buoy,19.82,-84.98,4578.0,17363,Gulf-Caribbean,False
+NDBC_42057,"buoy, as pressure",Wave buoy,16.975,-81.578,412.0,17228,Gulf-Caribbean,True
+NDBC_42058,"buoy, as pressure",Wave buoy,14.114,-75.949,3953.0,17384,Gulf-Caribbean,False
+NDBC_42060,"buoy, as pressure",Wave buoy,16.428,-63.21,1556.0,16794,Gulf-Caribbean,False
+AODN_Deakin_CAPE-NELSON,"buoy, as pressure",Wave buoy,-38.4238,141.5113,31.0,1862,Indian,True
+AODN_Deakin_PORT-FAIRY,"buoy, as pressure",Wave buoy,-38.3824,142.2867,29.0,2921,Indian,True
+AODN_Deakin_WILSONS-PROMONTORY,"buoy, as pressure",Wave buoy,-39.5386,146.4709,78.0,1963,Indian,True
+AODN_IMOS_APOLLO-BAY,"buoy, as pressure",Wave buoy,-38.7885,143.7043,30.0,2919,Indian,True
+AODN_IMOS_BOB,"buoy, as pressure",Wave buoy,-38.6436,142.3088,65.0,1508,Indian,True
+AODN_IMOS_CAPE-BRIDGEWATER,"buoy, as pressure",Wave buoy,-38.8025,141.2626,69.0,1667,Indian,True
+AODN_IMOS_CEDUNA,"buoy, as pressure",Wave buoy,-32.3504,133.6491,25.0,1888,Indian,True
+AODN_IMOS_CORAL-BAY-02,"buoy, as pressure",Wave buoy,-23.156,113.7361,31.0,2584,Indian,True
+AODN_IMOS_HILLARYS,"buoy, as pressure",Wave buoy,-31.8518,115.6457,28.0,2920,Indian,True
+AODN_IMOS_NORTH-KANGAROO-ISLAND,"buoy, as pressure",Wave buoy,-35.571,136.9241,45.0,2924,Indian,True
+AODN_IMOS_OCEAN-BEACH,"buoy, as pressure",Wave buoy,-35.0502,117.3642,42.0,1468,Indian,True
+AODN_IMOS_ROBE,"buoy, as pressure",Wave buoy,-37.1623,138.5053,30.0,1816,Indian,True
+AODN_IMOS_SHARK-BAY-02,"buoy, as pressure",Wave buoy,-25.494,113.0952,17.0,2925,Indian,True
+AODN_IMOS_TANTABIDDI,"buoy, as pressure",Wave buoy,-21.8945,113.9275,45.0,1363,Indian,True
+AODN_IMOS_TORBAY-WEST,"buoy, as pressure",Wave buoy,-35.0694,117.7686,32.0,2924,Indian,True
+AODN_IMOS_WILSONS-PROM,"buoy, as pressure",Wave buoy,-39.5395,146.4829,78.0,2396,Indian,True
+AODN_UWA_CABLE-BEACH,"buoy, as pressure",Wave buoy,-17.9606,122.1183,18.0,2924,Indian,True
+AODN_UWA_CLERKE-REEF,"buoy, as pressure",Wave buoy,-17.3062,119.3117,25.0,2028,Indian,True
+AODN_UWA_DAMPIER,"buoy, as pressure",Wave buoy,-20.4797,116.5167,25.0,1966,Indian,True
+AODN_UWA_DAMPIER-FAD-41,"buoy, as pressure",Wave buoy,-20.3421,116.2539,46.0,1196,Indian,True
+AODN_UWA_DAMPIER-FAD-43,"buoy, as pressure",Wave buoy,-20.4191,116.3992,40.0,1733,Indian,True
+AODN_UWA_DONGARA-INSHORE,"buoy, as pressure",Wave buoy,-29.1821,114.862,21.0,2892,Indian,True
+AODN_UWA_DONGARA-OFFSHORE,"buoy, as pressure",Wave buoy,-29.1984,114.8312,22.0,2626,Indian,True
+AODN_UWA_EXMOUTH-GULF,"buoy, as pressure",Wave buoy,-21.8363,114.2794,25.0,1205,Indian,True
+AODN_UWA_EXMOUTH-GULF-NORTH,"buoy, as pressure",Wave buoy,-21.801,114.2661,21.0,4462,Indian,True
+AODN_UWA_EXMOUTH-GULF-SOUTH,"buoy, as pressure",Wave buoy,-22.1797,114.3381,8.0,2401,Indian,True
+AODN_UWA_FLOREAT,"buoy, as pressure",Wave buoy,-31.9287,115.6805,20.0,1578,Indian,True
+AODN_UWA_JURIEN-BAY-INSHORE,"buoy, as pressure",Wave buoy,-30.3153,114.9617,25.0,2827,Indian,True
+AODN_UWA_JURIEN-BAY-OFFSHORE,"buoy, as pressure",Wave buoy,-30.3155,114.9218,39.0,2924,Indian,True
+AODN_Deakin_LAKES-ENTRANCE,"buoy, as pressure",Wave buoy,-37.9198,148.3521,49.0,1417,Pacific,True
+AODN_IMOS_BENGELLO,"buoy, as pressure",Wave buoy,-35.8799,150.1609,13.0,2917,Pacific,True
+AODN_IMOS_COLLAROY-NARRABEEN,"buoy, as pressure",Wave buoy,-33.727,151.3058,14.0,2918,Pacific,True
+AODN_IMOS_FENTON-PATCHES,"buoy, as pressure",Wave buoy,-12.188,130.6884,21.0,2539,Pacific,True
+AODN_IMOS_MISSION-BEACH,"buoy, as pressure",Wave buoy,-17.9748,146.1938,20.0,1973,Pacific,True
+AODN_IMOS_STORM-BAY,"buoy, as pressure",Wave buoy,-43.1932,147.4471,38.0,1757,Pacific,True
+AODN_IMOS_TATHRA,"buoy, as pressure",Wave buoy,-36.7089,150.0006,30.0,2915,Pacific,True
+AODN_IMOS_WOOLI,"buoy, as pressure",Wave buoy,-29.8583,153.3131,30.0,2913,Pacific,True
+CDIP_028p1,"buoy, as pressure",Wave buoy,33.8446,-118.6496,387.0,2928,Pacific,True
+CDIP_029p1,"buoy, as pressure",Wave buoy,37.9281,-123.4869,550.0,2688,Pacific,False
+CDIP_036p1,"buoy, as pressure",Wave buoy,46.8518,-124.2506,39.0,2928,Pacific,True
+CDIP_043p1,"buoy, as pressure",Wave buoy,33.2186,-117.441,20.0,2038,Pacific,True
+CDIP_045p1,"buoy, as pressure",Wave buoy,33.1732,-117.4806,223.0,2928,Pacific,True
+CDIP_067p1,"buoy, as pressure",Wave buoy,33.2084,-119.9025,315.0,2929,Pacific,True
+CDIP_071p1,"buoy, as pressure",Wave buoy,34.441,-120.7961,550.0,2924,Pacific,False
+CDIP_076p1,"buoy, as pressure",Wave buoy,35.2025,-120.8615,27.4,2711,Pacific,True
+CDIP_090p1,"buoy, as pressure",Wave buoy,34.3231,-119.6439,61.0,911,Pacific,True
+CDIP_091p1,"buoy, as pressure",Wave buoy,32.6272,-117.4494,186.0,1626,Pacific,True
+CDIP_092p1,"buoy, as pressure",Wave buoy,33.5784,-118.3277,476.5,2928,Pacific,True
+CDIP_093p1,"buoy, as pressure",Wave buoy,32.735,-117.3753,192.0,2847,Pacific,True
+CDIP_094p1,"buoy, as pressure",Wave buoy,40.2809,-124.7578,346.0,2862,Pacific,True
+CDIP_095p1,"buoy, as pressure",Wave buoy,32.8443,-117.3578,181.1,2928,Pacific,True
+CDIP_096p1,"buoy, as pressure",Wave buoy,33.4515,-117.7755,370.0,2929,Pacific,True
+CDIP_098p1,"buoy, as pressure",Wave buoy,21.4119,-157.6833,81.0,2920,Pacific,True
+CDIP_100p1,"buoy, as pressure",Wave buoy,32.919,-117.4054,572.0,2928,Pacific,False
+CDIP_101p1,"buoy, as pressure",Wave buoy,32.9243,-117.2784,20.0,2383,Pacific,True
+CDIP_102p1,"buoy, as pressure",Wave buoy,33.9726,-119.0079,365.0,2906,Pacific,True
+CDIP_103p1,"buoy, as pressure",Wave buoy,34.0207,-118.58,20.4,2929,Pacific,True
+CDIP_104p1,"buoy, as pressure",Wave buoy,33.862,-118.4228,20.0,985,Pacific,True
+CDIP_105p1,"buoy, as pressure",Wave buoy,34.0226,-118.6782,20.0,1054,Pacific,True
+CDIP_106p1,"buoy, as pressure",Wave buoy,21.6665,-158.1217,200.0,2929,Pacific,True
+CDIP_107p1,"buoy, as pressure",Wave buoy,34.3297,-119.808,182.6,2929,Pacific,True
+CDIP_111p1,"buoy, as pressure",Wave buoy,34.1643,-119.4392,114.0,2926,Pacific,True
+CDIP_113p1,"buoy, as pressure",Wave buoy,32.8775,-117.2682,35.0,1448,Pacific,True
+CDIP_114p1,"buoy, as pressure",Wave buoy,32.8724,-117.2629,35.0,1822,Pacific,True
+CDIP_115p1,"buoy, as pressure",Wave buoy,32.8739,-117.259,20.2,2215,Pacific,True
+CDIP_116p1,"buoy, as pressure",Wave buoy,32.8719,-117.2583,27.4,2856,Pacific,True
+CDIP_117p1,"buoy, as pressure",Wave buoy,33.8171,-118.4065,20.0,1168,Pacific,True
+CDIP_118p1,"buoy, as pressure",Wave buoy,34.0321,-118.9181,20.0,2713,Pacific,True
+CDIP_121p1,"buoy, as pressure",Wave buoy,13.3498,144.7839,200.0,2929,Pacific,True
+CDIP_122p1,"buoy, as pressure",Wave buoy,32.8712,-117.2606,100.0,2743,Pacific,True
+CDIP_124p1,"buoy, as pressure",Wave buoy,32.8703,-117.2619,45.1,2456,Pacific,True
+CDIP_125p1,"buoy, as pressure",Wave buoy,33.8955,-118.4472,20.0,1611,Pacific,True
+CDIP_126p1,"buoy, as pressure",Wave buoy,43.3925,-124.6563,204.8,2235,Pacific,True
+CDIP_128p1,"buoy, as pressure",Wave buoy,40.7514,-124.3153,40.0,2929,Pacific,True
+CDIP_130p1,"buoy, as pressure",Wave buoy,34.3181,-119.4167,20.0,2623,Pacific,True
+CDIP_131p1,"buoy, as pressure",Wave buoy,34.3543,-119.477,21.5,2876,Pacific,True
+CDIP_133p1,"buoy, as pressure",Wave buoy,32.4219,-117.3277,180.0,2902,Pacific,True
+CDIP_138p1,"buoy, as pressure",Wave buoy,33.3975,-119.6545,105.0,2928,Pacific,True
+CDIP_139p1,"buoy, as pressure",Wave buoy,43.7625,-124.5588,191.0,2928,Pacific,True
+CDIP_141p1,"buoy, as pressure",Wave buoy,34.0988,-119.1686,20.5,2063,Pacific,True
+CDIP_142p1,"buoy, as pressure",Wave buoy,37.7642,-122.6367,14.9,2927,Pacific,True
+CDIP_146p1,"buoy, as pressure",Wave buoy,20.7838,-157.0141,201.0,2929,Pacific,True
+CDIP_153p1,"buoy, as pressure",Wave buoy,32.9552,-117.2812,17.0,2927,Pacific,True
+CDIP_155p1,"buoy, as pressure",Wave buoy,32.5682,-117.1707,21.0,2929,Pacific,True
+CDIP_156p1,"buoy, as pressure",Wave buoy,36.7555,-121.9548,133.0,2927,Pacific,True
+CDIP_157p1,"buoy, as pressure",Wave buoy,36.3282,-122.1177,366.0,2926,Pacific,True
+CDIP_161p1,"buoy, as pressure",Wave buoy,33.0017,-117.2931,20.1,2913,Pacific,True
+CDIP_162p1,"buoy, as pressure",Wave buoy,46.2102,-124.133,25.0,2786,Pacific,True
+CDIP_164p1,"buoy, as pressure",Wave buoy,21.0911,-158.3143,3150.0,2862,Pacific,False
+CDIP_165p1,"buoy, as pressure",Wave buoy,21.2753,-158.1297,300.0,2127,Pacific,True
+CDIP_166p1,"buoy, as pressure",Wave buoy,49.8856,-145.2722,4255.0,2164,Pacific,False
+CDIP_167p1,"buoy, as pressure",Wave buoy,33.3886,-119.5213,1571.0,2928,Pacific,False
+CDIP_168p1,"buoy, as pressure",Wave buoy,40.884,-124.3615,117.0,2642,Pacific,True
+CDIP_169p1,"buoy, as pressure",Wave buoy,34.2498,-119.3093,19.8,2568,Pacific,True
+CDIP_172p1,"buoy, as pressure",Wave buoy,33.6217,-118.0134,22.2,2909,Pacific,True
+CDIP_174p1,"buoy, as pressure",Wave buoy,52.4313,-129.8038,230.0,2928,Pacific,True
+CDIP_178p1,"buoy, as pressure",Wave buoy,7.0656,158.2282,827.0,2929,Pacific,False
+CDIP_179p1,"buoy, as pressure",Wave buoy,46.1255,-124.6729,182.9,2177,Pacific,True
+CDIP_180p1,"buoy, as pressure",Wave buoy,37.7509,-122.8353,53.0,2927,Pacific,True
+CDIP_182p1,"buoy, as pressure",Wave buoy,33.7924,-119.7431,1737.4,2928,Pacific,False
+CDIP_185p1,"buoy, as pressure",Wave buoy,36.6686,-122.3845,1462.0,1950,Pacific,False
+CDIP_187p1,"buoy, as pressure",Wave buoy,21.014,-156.4317,200.0,2264,Pacific,True
+CDIP_188p1,"buoy, as pressure",Wave buoy,19.7735,-154.9767,345.0,2929,Pacific,True
+CDIP_189p1,"buoy, as pressure",Wave buoy,-14.2753,-170.5027,60.0,2506,Pacific,True
+CDIP_191p1,"buoy, as pressure",Wave buoy,32.5043,-117.4677,1049.8,2928,Pacific,False
+CDIP_193p1,"buoy, as pressure",Wave buoy,33.6054,-118.3636,678.0,2929,Pacific,False
+CDIP_195p1,"buoy, as pressure",Wave buoy,48.8416,-126.0132,71.0,2911,Pacific,True
+CDIP_196p1,"buoy, as pressure",Wave buoy,13.6681,144.7961,515.0,1787,Pacific,False
+CDIP_197p1,"buoy, as pressure",Wave buoy,15.2579,145.6525,487.7,1054,Pacific,True
+CDIP_198p1,"buoy, as pressure",Wave buoy,21.4753,-157.7549,81.0,2846,Pacific,True
+CDIP_201p1,"buoy, as pressure",Wave buoy,32.8661,-117.2687,41.0,2928,Pacific,True
+CDIP_202p1,"buoy, as pressure",Wave buoy,22.2807,-159.5799,200.0,2063,Pacific,True
+CDIP_203p1,"buoy, as pressure",Wave buoy,33.7285,-119.5939,1890.0,2927,Pacific,False
+CDIP_206p1,"buoy, as pressure",Wave buoy,21.6648,-158.1242,200.0,1661,Pacific,True
+CDIP_208p1,"buoy, as pressure",Wave buoy,32.9406,-117.3969,549.0,1458,Pacific,False
+CDIP_212p1,"buoy, as pressure",Wave buoy,33.9399,-119.2722,710.0,2929,Pacific,False
+CDIP_213p1,"buoy, as pressure",Wave buoy,33.5724,-118.1856,66.0,2929,Pacific,True
+CDIP_215p1,"buoy, as pressure",Wave buoy,33.6989,-118.2023,23.2,2897,Pacific,True
+CDIP_216p1,"buoy, as pressure",Wave buoy,34.4281,-120.7788,576.1,2929,Pacific,False
+CDIP_219p1,"buoy, as pressure",Wave buoy,7.6268,134.6647,105.0,2844,Pacific,True
+CDIP_220p1,"buoy, as pressure",Wave buoy,32.7392,-117.5128,562.7,2928,Pacific,False
+CDIP_222p1,"buoy, as pressure",Wave buoy,34.7167,-121.6824,650.0,2907,Pacific,False
+CDIP_225p1,"buoy, as pressure",Wave buoy,21.4749,-157.7588,84.0,2926,Pacific,True
+CDIP_231p1,"buoy, as pressure",Wave buoy,43.5841,-124.2929,87.0,2929,Pacific,True
+CDIP_232p1,"buoy, as pressure",Wave buoy,43.7588,-124.2271,45.0,2929,Pacific,True
+CDIP_233p1,"buoy, as pressure",Wave buoy,21.2959,-157.9605,35.0,2929,Pacific,True
+CDIP_234p1,"buoy, as pressure",Wave buoy,33.6841,-119.0291,905.0,2929,Pacific,False
+CDIP_235p1,"buoy, as pressure",Wave buoy,39.3644,-123.915,130.0,2902,Pacific,True
+CDIP_236p1,"buoy, as pressure",Wave buoy,57.4772,-151.6995,86.0,2885,Pacific,True
+CDIP_238p1,"buoy, as pressure",Wave buoy,21.3178,-158.1551,280.0,2929,Pacific,True
+CDIP_239p1,"buoy, as pressure",Wave buoy,20.7457,-157.0083,230.0,2861,Pacific,True
+CDIP_254p1,"buoy, as pressure",Wave buoy,36.9331,-122.0357,20.0,2927,Pacific,True
+CDIP_262p1,"buoy, as pressure",Wave buoy,33.0607,-117.3157,17.0,2928,Pacific,True
+CDIP_264p1,"buoy, as pressure",Wave buoy,33.2887,-117.503,16.8,2926,Pacific,True
+CDIP_266p1,"buoy, as pressure",Wave buoy,36.8436,-121.8264,15.0,2928,Pacific,True
+CDIP_267p1,"buoy, as pressure",Wave buoy,36.8366,-121.822,15.0,2927,Pacific,True
+CDIP_270p1,"buoy, as pressure",Wave buoy,45.5594,-123.9926,29.0,2928,Pacific,True
+CDIP_271p1,"buoy, as pressure",Wave buoy,33.3305,-117.6656,303.0,2926,Pacific,True
+CDIP_272p1,"buoy, as pressure",Wave buoy,9.6652,138.1625,650.0,1051,Pacific,False
+CDIP_275p1,"buoy, as pressure",Wave buoy,36.9496,-121.9227,15.0,1031,Pacific,True
+CDIP_277p1,"buoy, as pressure",Wave buoy,44.5714,-124.2379,69.0,2923,Pacific,True
+CDIP_278p1,"buoy, as pressure",Wave buoy,44.5565,-124.2354,72.0,2929,Pacific,True
+CDIP_280p1,"buoy, as pressure",Wave buoy,44.5645,-124.2406,75.0,2871,Pacific,True
+CDIP_281p1,"buoy, as pressure",Wave buoy,36.9286,-121.936,23.5,1629,Pacific,True
+CDIP_282p1,"buoy, as pressure",Wave buoy,7.3117,171.6289,630.0,1023,Pacific,False
+NDBC_43010,"buoy, as pressure",Wave buoy,10.051,-125.032,4769.0,7367,Pacific,False
+NDBC_46001,"buoy, as pressure",Wave buoy,56.296,-148.027,4123.0,17403,Pacific,False
+NDBC_46005,"buoy, as pressure",Wave buoy,46.147,-131.077,2811.0,15523,Pacific,False
+NDBC_46006,"buoy, as pressure",Wave buoy,40.73,-137.42,4335.0,7073,Pacific,False
+NDBC_46011,"buoy, as pressure",Wave buoy,34.937,-120.999,416.0,17404,Pacific,True
+NDBC_46013,"buoy, as pressure",Wave buoy,38.235,-123.317,128.3,9578,Pacific,True
+NDBC_46014,"buoy, as pressure",Wave buoy,39.225,-123.98,335.0,17394,Pacific,True
+NDBC_46015,"buoy, as pressure",Wave buoy,42.754,-124.839,446.0,17106,Pacific,True
+NDBC_46022,"buoy, as pressure",Wave buoy,40.716,-124.54,456.0,11016,Pacific,True
+NDBC_46023,"buoy, as pressure",Wave buoy,34.714,-120.967,384.1,5749,Pacific,True
+NDBC_46025,"buoy, as pressure",Wave buoy,33.765,-119.077,868.0,17397,Pacific,False
+NDBC_46026,"buoy, as pressure",Wave buoy,37.75,-122.838,53.0,12368,Pacific,True
+NDBC_46027,"buoy, as pressure",Wave buoy,41.84,-124.382,60.0,17400,Pacific,True
+NDBC_46028,"buoy, as pressure",Wave buoy,35.763,-121.9,1136.0,17389,Pacific,False
+NDBC_46029,"buoy, as pressure",Wave buoy,46.148,-124.508,135.0,17294,Pacific,True
+NDBC_46035,"buoy, as pressure",Wave buoy,57.034,-177.468,3696.0,10642,Pacific,False
+NDBC_46041,"buoy, as pressure",Wave buoy,47.351,-124.741,131.0,17356,Pacific,True
+NDBC_46042,"buoy, as pressure",Wave buoy,36.787,-122.408,1710.0,12585,Pacific,False
+NDBC_46047,"buoy, as pressure",Wave buoy,32.418,-119.535,1390.0,15538,Pacific,False
+NDBC_46050,"buoy, as pressure",Wave buoy,44.679,-124.535,149.0,10696,Pacific,True
+NDBC_46051,"buoy, as pressure",Wave buoy,34.48,-120.69,,6984,Pacific,False
+NDBC_46054,"buoy, as pressure",Wave buoy,34.274,-120.468,454.0,16014,Pacific,True
+NDBC_46059,"buoy, as pressure",Wave buoy,38.067,-129.895,4620.0,10677,Pacific,False
+NDBC_46061,"buoy, as pressure",Wave buoy,60.231,-146.84,215.0,9658,Pacific,True
+NDBC_46062,"buoy, as pressure",Wave buoy,35.101,-121.01,378.9,7789,Pacific,True
+NDBC_46063,"buoy, as pressure",Wave buoy,34.273,-120.699,632.0,3348,Pacific,False
+NDBC_46066,"buoy, as pressure",Wave buoy,52.776,-154.992,4459.0,9151,Pacific,False
+NDBC_46069,"buoy, as pressure",Wave buoy,33.657,-120.227,985.0,17393,Pacific,False
+NDBC_46070,"buoy, as pressure",Wave buoy,55.048,175.246,3848.0,8429,Pacific,False
+NDBC_46071,"buoy, as pressure",Wave buoy,51.035,179.808,4058.0,17361,Pacific,False
+NDBC_46072,"buoy, as pressure",Wave buoy,51.645,-172.145,3589.0,17412,Pacific,False
+NDBC_46073,"buoy, as pressure",Wave buoy,54.985,-171.874,3445.0,15147,Pacific,False
+NDBC_46076,"buoy, as pressure",Wave buoy,59.508,-148.005,200.0,15022,Pacific,True
+NDBC_46078,"buoy, as pressure",Wave buoy,55.561,-152.599,5361.0,17396,Pacific,False
+NDBC_46080,"buoy, as pressure",Wave buoy,57.91,-150.129,220.0,17362,Pacific,True
+NDBC_46082,"buoy, as pressure",Wave buoy,59.67,-143.353,296.0,9722,Pacific,True
+NDBC_46083,"buoy, as pressure",Wave buoy,58.276,-138.024,131.0,9731,Pacific,True
+NDBC_46084,"buoy, as pressure",Wave buoy,56.614,-136.04,1149.0,15936,Pacific,False
+NDBC_46085,"buoy, as pressure",Wave buoy,55.84,-142.895,3749.0,9919,Pacific,False
+NDBC_46086,"buoy, as pressure",Wave buoy,32.504,-118.029,1862.0,15695,Pacific,False
+NDBC_46087,"buoy, as pressure",Wave buoy,48.493,-124.727,259.0,16908,Pacific,True
+NDBC_46089,"buoy, as pressure",Wave buoy,45.928,-125.815,2360.0,17345,Pacific,False
+NDBC_46107,"buoy, as pressure",Wave buoy,59.925,-147.992,105.5,4425,Pacific,True
+NDBC_51000,"buoy, as pressure",Wave buoy,23.534,-153.752,4848.0,17384,Pacific,False
+NDBC_51001,"buoy, as pressure",Wave buoy,24.475,-162.03,4895.0,17130,Pacific,False
+NDBC_51002,"buoy, as pressure",Wave buoy,17.07,-157.755,4979.0,17404,Pacific,False
+NDBC_51004,"buoy, as pressure",Wave buoy,17.504,-152.197,5272.0,17410,Pacific,False
+NDBC_51026,"buoy, as pressure",Wave buoy,21.35,-156.93,,7759,Pacific,False
+NDBC_51101,"buoy, as pressure",Wave buoy,24.34,-162.073,4847.0,17406,Pacific,False
