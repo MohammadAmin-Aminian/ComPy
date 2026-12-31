@@ -1,0 +1,335 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[a4paper,left=1.8cm,right=1.8cm,top=1.5cm,bottom=1.7cm]{geometry}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\usepackage{lmodern}\renewcommand{\familydefault}{\sfdefault}
+\usepackage{graphicx,booktabs,array,xcolor,tabularx,caption,enumitem,float,amsmath,placeins}
+\usepackage[hidelinks]{hyperref}
+\captionsetup{font=small,labelfont=bf,skip=3pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\setlist{nosep,leftmargin=1.3em}
+\definecolor{mut}{HTML}{6b6a66}\definecolor{acc}{HTML}{1f5fa8}\definecolor{warn}{HTML}{b0300b}
+\newcommand{\src}[1]{{\footnotesize\color{mut}#1}}
+\newcommand{\dB}{dB re 1\,Pa$^2$/Hz}
+\newcommand{\new}[1]{../figures/report_2026-12-31/#1}
+\newcommand{\acq}[1]{../acquisition/#1}
+\usepackage{titlesec}
+\titleformat{\section}{\large\bfseries\color{acc}}{\thesection}{0.6em}{}
+\titlespacing*{\section}{0pt}{10pt}{3pt}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.5em}{}
+\titlespacing*{\subsection}{0pt}{6pt}{2pt}
+\usepackage{fancyhdr}\pagestyle{fancy}\fancyhf{}\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[L]{\footnotesize\color{mut}Seafloor pressure: models, limits, maps and new data, 31 Dec 2026}\fancyfoot[R]{\footnotesize\color{mut}\thepage}
+\renewcommand{\topfraction}{0.9}\renewcommand{\bottomfraction}{0.8}\renewcommand{\textfraction}{0.08}\renewcommand{\floatpagefraction}{0.75}
+\begin{document}\sloppy
+{\LARGE\bfseries Seafloor pressure noise: models, limits, maps and new data}\\[3pt]
+{\large What we had, what was found in December 2026, and what it changes}\\[2pt]
+Mohammad-Amin Aminian, 31 December 2026
+
+\vspace{4pt}\hrule\vspace{4pt}
+\src{ComPy branch \texttt{feature/data-acquisition} (\texttt{main} not touched). Levels are pressure PSDs in \dB. Nothing has been
+downloaded into the archive: only short samples were read. The brief of this report is
+\texttt{docs/reports/PROMPT\_seafloor\_pressure\_2026-12-31.md}.}
+
+\section{Summary}
+\begin{table}[H]\centering\small
+\begin{tabular}{lrl}\toprule
+ & Number & \\\midrule
+Gauges in the noise limits now & \textbf{418} & 188 DPG, 168 hydrophones, 62 APG \\
+Pressure gauges in the archive lists now & 862 & 54 of them are DART sites \\
+\textbf{New gauges that can be downloaded} & \textbf{2,497} & at 2,471 stations of 76 networks \\
+\ldots{} with 7 days of data or more & 1,930 & the minimum of the atlas \\
+New places outside the seismological centres & 139 & mostly coast; 109 are read by our program \\
+Places that measure the sea surface & 442 & wave buoys and spectra \\\midrule
+First download to do (DPG and APG, 14 days) & \textbf{205 GB} & 758 gauges, about 6 hours at 10 MB/s \\
+All new gauges, 14 days & 978 GB & about 27 hours \\
+All new gauges, whole records & 8.9 TB & about 10 days \\\bottomrule
+\end{tabular}
+\end{table}
+\begin{itemize}
+\item \textbf{Main result: the swell part of the limits describes the Pacific.} At 12 s and 30 m, the median of 61 of the 73 buoys on
+the Atlantic side of America is \emph{below} our low limit, against 6 of 68 in the Pacific. The new coastal gauges say the same:
+26 of 32 below on the Atlantic side, 1 of 9 in the Pacific (Section~\ref{sec:check}).
+\item \textbf{Why}: the swell of the limits comes from 50 gauges only, all on the Pacific shelf (Cascadia and Alaska).
+\item \textbf{The infragravity part holds better.} At 60 s, 26 of the 39 open-coast places at 5--100 m have their median inside the
+limits. In less than 10 m of water many are above.
+\item \textbf{Correction.} The first count of new gauges (2,604) was too high: 113 stations of our archive were missing from the lists
+used for the comparison. All numbers and maps here use the corrected list (Section~\ref{sec:corr}).
+\end{itemize}
+
+\section{What we had}
+\begin{table}[H]\centering\small
+\begin{tabularx}{\linewidth}{lX}\toprule
+Date (2026) & Result \\\midrule
+November & \textbf{Pressure atlas}: 3-h spectra of 975 channels at their own sampling rate, screens, noise models. 381 gauges with the
+first band rule, \textbf{418 gauges} with the validated one (rule V). \\
+10 December & \textbf{Limits by water depth}: the waves above each gauge are estimated from the seafloor, then sent back down to any depth.
+254 gauges give infragravity waves, 50 give swell. \\
+11 December & \textbf{DART}: 371 of 375 recovered 15-s records converted, 54 sites, 585 record-years, usable from about 80 s. \\
+15 December & \textbf{Limits as formulas}: tables like those of Peterson (1993). \\
+28--31 December & \textbf{This work}: search of new gauges, download program and its tests, coastal gauges, wave buoys, PPSDs. \\\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{The noise models}
+Each gauge counts once. The 5\,\%, median and 95\,\% curves are over the 3-h windows of all gauges (381 gauges, 1.6 million windows).
+
+\begin{figure}[!htb]\centering
+\includegraphics[width=0.6\linewidth]{../results/pressure_atlas_2026-11/atlas_global_model.png}
+\caption{All gauges: median (thick), low and high models (thin), and published curves for comparison.}\label{fig:global}
+\end{figure}
+
+\begin{itemize}
+\item \textbf{Microseisms} (2--10 s): one large peak. It grows with depth: +2.3 dB per km for the low limit, +1.5 for the high limit.
+\item \textbf{Noise notch} (10--40 s): the quietest part. Its floor is the noise of the gauge itself; it is deepest for the DPGs.
+\item \textbf{Infragravity waves} (longer than about 50 s): a plateau near 30--50 dB. The deeper the water, the longer the period where it starts.
+\item \textbf{Swell} (12--18 s): a second peak, on the shelf only. All 50 gauges shallower than 300 m that can show it do; the deepest
+one is at 345 m.
+\end{itemize}
+
+\begin{figure}[!htb]\centering
+\includegraphics[width=0.74\linewidth]{../results/pressure_atlas_2026-11/models_depth.png}
+\caption{Models by water depth (number of gauges in brackets): median thick, 5 and 95\,\% thin. Shallow water (dark) has the swell peak
+near 16 s; deep water (yellow) has the deep notch.}\label{fig:depth}
+\end{figure}
+
+\section{The limits}\label{sec:limits}
+There are three sets. In all of them a line is $P = A + B\log_{10}T$, with $T$ in seconds; the coefficients are in the Appendix.
+\begin{itemize}
+\item \textbf{Deep} ($>$ 1000 m) and \textbf{shallow} ($<$ 500 m): static. 5 and 95\,\% of all 3-h windows.
+\item \textbf{Depth}: a formula for any depth $h$, the larger of a wave term $W$ and a floor $F$:
+\end{itemize}
+\[ P(T,h)=\max(W,F),\qquad W = L_\eta(T) + 80.05 - 20\log_{10}\cosh(kh),\qquad F = L_F(T) + \Delta F(T,h) \]
+$L_\eta$ is the spectrum of the sea surface (dB re 1\,m$^2$/Hz), taken as 5 and 95\,\% \emph{across gauges}; $L_F$ is the floor of the deep
+gauges; $\Delta F$ is the change of the microseisms with depth. The tables fit the curves within 1.5 dB.
+
+\begin{figure}[!htb]\centering
+\includegraphics[width=\linewidth]{../limit_formulas/2026-12-15/figures/fig3_depth_limits.png}
+\caption{The depth limits, low (a) and high (b), at six depths, with the two static sets.}\label{fig:limits}
+\end{figure}
+
+\begin{table}[H]\centering\small
+\begin{tabular}{rl rrrrrrr rr}\toprule
+Period & & 30 m & 100 m & 250 m & 500 m & 1000 m & 2000 m & 4000 m & shallow & deep \\\midrule
+@@LIMITS@@
+\bottomrule
+\end{tabular}
+\caption{The limits in \dB. Left: depth set; right: static sets. ``--'': the waves of that period reach the depth but no gauge
+constrains them.}\label{tab:limits}
+\end{table}
+In Python: \texttt{pressure\_noise\_limits(12.0, depth=100, kind="low", set="depth")}.
+
+\FloatBarrier
+\section{The new gauges}
+All the open data centres with seafloor pressure were asked: EarthScope (IRIS), GFZ, RESIF, INGV, UiB, AusPass, GeoNet, ORFEUS, GEOSCOPE and others.
+Then a few samples of each gauge were read, to prove that the data exist and that the signal is alive.
+
+\begin{figure}[!htb]\centering
+\includegraphics[width=0.72\linewidth]{\acq{map_before_after.png}}
+\caption{(a) The gauges of the archive now. (b) After the download of all the new ones. 21 more gauges of the archive have no
+position in our lists and are not drawn.}\label{fig:map}
+\end{figure}
+
+\begin{table}[H]\centering\small
+\begin{tabular}{lrrr}\toprule
+ & In the archive now & New, can be downloaded & \ldots{} with 7 days or more \\\midrule
+Hydrophone & 460 & 1,702 & 1,145 \\
+DPG & 279 & 666 & 658 \\
+APG & 69 & 89 & 88 \\
+DART & 54 & 12 & 12 \\
+Sensor not verified & -- & 28 & 27 \\\midrule
+\textbf{All} & \textbf{862} & \textbf{2,497} & \textbf{1,930} \\\bottomrule
+\end{tabular}
+\caption{Gauges by type. The search found 3,392 gauges: 695 are already ours, 2,497 are new with living data, 133 have no data online,
+47 are restricted, 20 are dead.}
+\end{table}
+
+\begin{itemize}
+\item \textbf{Where}: Pacific 1,673, Atlantic 649, Mediterranean 92, Arctic 36, Southern Ocean 31, Indian Ocean 16.
+\item \textbf{From}: EarthScope 2,370, GFZ 67, RESIF 39, GeoNet 12, UiB 9.
+\item \textbf{Shallow water}: 316 of them are shallower than 500 m, where the archive has 71 (Figure~\ref{fig:hist}).
+\item \textbf{How many will enter the limits?} At most 418 + 1,918 = 2,336, plus the 12 DART sites. Fewer in practice, because the atlas tests refuse many: the
+archive has 805 stations apart from DART, and 418 gauges passed.
+\end{itemize}
+
+\begin{figure}[!htb]\centering
+\includegraphics[width=0.66\linewidth]{\new{R2_depths.png}}
+\caption{Water depth of the gauges. Green: the places of Section~\ref{sec:other} (20 of the 139 have no depth in the list).}\label{fig:hist}
+\end{figure}
+
+\section{How much to download}
+\begin{table}[H]\centering\small
+\begin{tabular}{lrrrrrr}\toprule
+ & Gauges & 7 days & 14 days & 30 days & 90 days & Whole record \\\midrule
+@@SIZES@@
+\bottomrule
+\end{tabular}
+\caption{Size in GB, and hours at 10 MB/s in brackets (a trial reached about 11 MB/s).}
+\end{table}
+
+\textbf{Best choice: 14 days, in 7 pieces of 2 days spread over the record.} This was tested on 14 one-year records (Figure~\ref{fig:days}).
+Fourteen spread days are closer to the full year than 60 days in a row: the error of the median is 2.2 dB at 4--10 s and 1.1 dB above 10 s.
+Thirty spread days cost 1.6 times more and gain only 0.2--0.4 dB.
+
+\begin{figure}[!htb]\centering
+\includegraphics[width=0.8\linewidth]{\acq{sampling_error.png}}
+\caption{Error of the median spectrum against the number of days, for one block and for pieces spread over the year.}\label{fig:days}
+\end{figure}
+
+\section{The download test, and the trial}
+Each piece must pass three tests before it is kept: enough windows without gaps or clipping; a level within 20 dB of the limits; and a
+microseism (or swell) peak at least 10 dB above the noise under it. The last test was added after the first trial kept a gauge that recorded only
+its own noise.
+
+\textbf{Trial: 30 random gauges, 2 days each. 26 kept, 4 refused.} Two of the refused ones (XT.PINA and XT.MHTO) have a good shape but a level
+about 100 dB too low: their metadata are probably wrong, and they may be saved.
+
+\begin{figure}[!htb]\centering
+\includegraphics[width=0.82\linewidth]{\new{ppsd_new_trial_kept.png}}
+\caption{PPSDs of the 26 gauges kept. Black: static limits. The DPGs and APGs follow the limits. Many hydrophones leave them beyond about 50 s:
+use hydrophones at short periods only.}\label{fig:trial}
+\end{figure}
+
+\section{Sources outside the seismological centres}\label{sec:other}
+\begin{figure}[!htb]\centering
+\includegraphics[width=0.78\linewidth]{\acq{map_other_sources.png}}
+\caption{Seafloor pressure (green, 139 places) and sea surface (blue, 442 places) outside the FDSN centres.}\label{fig:other}
+\end{figure}
+\begin{itemize}
+\item \textbf{Seafloor}: USGS moorings and reefs, OOI, the Duck pier, the EMSO and SMART-cable gauges of the Ionian Sea, Zenodo and SEANOE.
+Most are in less than 100 m of water, and most record in bursts of about 17 minutes. The atlas needs 3 hours without a gap, so these spectra are made apart.
+\item \textbf{Sea surface}: CDIP, NDBC, Australian buoys, Duck, OOI. A buoy is not a pressure gauge. It is kept in a separate list.
+\end{itemize}
+
+\subsection{PPSDs of the new places}
+\begin{figure}[!htb]\centering
+\includegraphics[width=0.9\linewidth]{\acq{ppsd_new_by_depth.png}}
+\caption{108 new places by water depth, against the depth limits at the median depth of each group. 7 days for most places (30 for the OOI
+moorings, 14 for the Ionian Sea, 2 for Axial Seamount), so seasons are missing.}\label{fig:ppsdnew}
+\end{figure}
+
+\begin{table}[H]\centering\small
+\begin{tabular}{lrrrrr}\toprule
+Group & Places & 8 s & 12 s & 16 s & 60 s \\\midrule
+@@GROUPS@@
+\bottomrule
+\end{tabular}
+\caption{Median level of the new places, in \dB.}
+\end{table}
+\begin{itemize}
+\item \textbf{Lagoons and estuaries} do not see the ocean swell. Leave them out of the model.
+\item \textbf{450--541 m}: flat below 20 s. This looks like the noise of the instrument.
+\item \textbf{Ionian Sea} (6 gauges near 2000 m): quieter than the low depth limit at 60--100 s. A quiet, half-closed sea, or the sensors: not decided.
+\end{itemize}
+
+\subsection{From the sea surface to the seafloor}
+A wave of period $T$ loses $20\log_{10}\cosh(kh)$ dB between the surface and the seafloor. So one buoy gives the pressure at any depth, in the
+band of the waves (2.5--25 s). Tested once, on the Washington shelf at 30 m: buoy and gauge agree, with a median difference of 0.0 dB between 7 and 20 s
+(one week, 31 km apart).
+
+\begin{figure}[!htb]\centering
+\includegraphics[width=\linewidth]{\acq{ppsd_buoys_at_depths.png}}
+\caption{141 NDBC buoys, one year of hourly spectra each: at the sea surface, then predicted at seven depths. In deep water only the longest waves remain.}\label{fig:buoys}
+\end{figure}
+
+\begin{table}[H]\centering\small
+\begin{tabular}{lrrrrrrr}\toprule
+ & 30 m & 50 m & 100 m & 200 m & 300 m & 500 m & 1000 m \\\midrule
+@@BUOYS@@
+\bottomrule
+\end{tabular}
+\caption{Predicted median, in \dB. The buoys do not see infragravity waves or microseisms.}
+\end{table}
+
+\FloatBarrier
+\section{The limits against the new data}\label{sec:check}
+\begin{figure}[H]\centering
+\includegraphics[width=0.84\linewidth]{\new{R1_limits_against_depth.png}}
+\caption{Everything on one figure, against water depth. Orange: the depth limits. Dashed: the static limits. Blue and grey: the new places
+(median and 5--95\,\% of the windows). Green: the buoys sent down.}\label{fig:check}
+\end{figure}
+
+\begin{table}[H]\centering\small
+\begin{tabular}{lrrrr}\toprule
+Open-sea places, median against the depth limits & Places & Below low & Inside & Above high \\\midrule
+@@INSIDE@@
+\bottomrule
+\end{tabular}
+\caption{The places in lagoons and estuaries are left out.}
+\end{table}
+
+\textbf{What the figure shows}
+\begin{itemize}
+\item \textbf{The fall of the swell with depth holds.} The gauges between 50 and 134 m follow the limits at 12 s. (The limits and the buoys use the same wave
+theory, so their agreement alone proves nothing.)
+\item \textbf{Swell, 12--16 s: the low limit is too high for the Atlantic side.} Our 50 swell gauges are all in the Pacific. The buoys show the
+difference directly (Figure~\ref{fig:oceans}).
+\item \textbf{Swell, high limit: too low for storms.} Between 10 and 20 s the 95\,\% line of the buoys is 2--9 dB above it at 30--200 m. The two are not the same
+kind of percentile: the limit is across gauges, the line is over the hours of all buoys.
+\item \textbf{60--100 s, less than 10 m of water}: many places are above the high limit. The infragravity waves grow near the beach, and the limits have no
+gauge there.
+\item \textbf{12--16 s, deeper than 100 m}: the places above are the two OOI moorings at 450 and 541 m and the two Ionian gauges that record at these periods, all flat there,
+so probably instrument noise.
+\end{itemize}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.84\linewidth]{\new{R3_oceans.png}}
+\caption{Buoys sent down to 30, 100 and 200 m: Pacific (blue) and Atlantic side, with the Gulf of Mexico and the Caribbean (black).
+The Pacific median lies inside the limits, the Atlantic one mostly below. The medians stop where the buoys give zero in more than half of the hours.}\label{fig:oceans}
+\end{figure}
+
+\begin{table}[H]\centering\small
+\begin{tabular}{llrrrrr}\toprule
+Depth, period & Side & Buoys & Median (dB) & Low / high limit & Below low & Above high \\\midrule
+@@OCEANS@@
+\bottomrule
+\end{tabular}
+\caption{The median of each buoy against the depth limits. ``$<$'': the median is below the resolution of the buoys (0.01\,m$^2$/Hz).}
+\end{table}
+
+\section{What was wrong and is corrected}\label{sec:corr}
+\begin{itemize}
+\item \textbf{113 stations of the archive counted as absent.} The whole-archive audit of November has pressure data for them (44 of network XO,
+23 of 9H, 20 of 1T, 12 of 6A, 14 others), but the two lists used for the comparison did not. 92 of them are in the catalogue. New gauges: 2,604 $\to$ \textbf{2,497}.
+First download: 221 $\to$ \textbf{205 GB}. Lists, maps and sizes are made again.
+\item \textbf{``Mostly between the limits''} was said of the swell peak at 5--100 m on 30 December. This is wrong: at 12 s, 27 of 41 medians are below the
+low limit, by less than 5 dB for 14 of them.
+\item \textbf{Axial Seamount}: the filter made false signals at the ends of the files, and the gauges send electronic pulses of 32 kPa. Both are removed.
+\item \textbf{Sheltered bays}: 20 records were marked as open coast. They are now with the lagoons.
+\end{itemize}
+
+\section{What we still do not know}
+\begin{itemize}
+\item Whether other stations of the archive are missing from the lists. Only the disk at IPGP can tell (option \texttt{-{}-sds}).
+\item How many new gauges will pass the tests of the atlas.
+\item Whether the swell estimate from buoys is good at other places: only one pair was compared.
+\item The Atlantic side here means the waters off North and Central America. The European and African coasts have no buoy in this test.
+\item Japan (S-net, N-net, DONET) and Ocean Networks Canada need a registration. They are the largest group still missing.
+\item Distributed acoustic sensing (DAS) measures strain, not pressure. It is listed, not used.
+\end{itemize}
+
+\section{What to do next}
+\begin{enumerate}[nosep,leftmargin=1.6em]
+\item \textbf{At IPGP, make the plan with the real archive}, look at it, then download the DPGs and APGs (205 GB):
+\end{enumerate}
+\begin{verbatim}
+git fetch && git switch feature/data-acquisition && pip install -e ".[pressure,maps]"
+export WORK=/data/new_gauges SDS=/path/to/SDS GAUGES=/path/to/gauges.csv
+bash docs/acquisition/run_ipgp.sh                  # plan and maps, downloads nothing
+GO=1 LIMIT=20 bash docs/acquisition/run_ipgp.sh    # trial on 20 gauges
+GO=1 bash docs/acquisition/run_ipgp.sh             # DPG and APG, 14 days
+\end{verbatim}
+\begin{enumerate}[nosep,leftmargin=1.6em,start=2]
+\item \textbf{Run the atlas} on the new gauges and make the limits again.
+\item \textbf{Decide on the swell limits}: one set for all oceans with a lower low limit, or one set per ocean. The buoys can give $L_\eta$ at 141 places instead of 50 gauges.
+\item \textbf{Compare more pairs} of buoy and gauge before the buoys enter the limits.
+\end{enumerate}
+\src{Figures and numbers of Sections 5 and 9: \texttt{docs/reports/scripts\_2026-12-31}. Tables: \texttt{docs/figures/report\_2026-12-31}. Guide:
+\texttt{docs/ACQUISITION.md}. Earlier reports: \texttt{docs/reports}.}
+
+\FloatBarrier
+\appendix\setlength{\extrarowheight}{1pt}\setlength{\textfloatsep}{8pt}\setlength{\floatsep}{6pt}\setlength{\intextsep}{6pt}\captionsetup{skip=2pt}\renewcommand{\topfraction}{1}\renewcommand{\textfraction}{0}\setcounter{topnumber}{9}\setcounter{totalnumber}{9}\setcounter{bottomnumber}{9}\renewcommand{\small}{\footnotesize}
+\section{Coefficients of the limits}
+$P = A + B\log_{10}T$ between $T_\mathrm{start}$ and $T_\mathrm{end}$. In 2--10 s the floor changes with depth: $\Delta F = B_h\,(h - 3310\,\mathrm{m})/1000$, with
+$h$ kept between 157 and 5328 m, and $B_h = 2.26$ (low) or 1.53 (high) dB/km. $kh = x^2(1-e^{-x^{2.5}})^{-0.4}$, with $x = (2\pi/T)\sqrt{h/9.81}$ (Guo 2002).
+
+\input{../limit_formulas/2026-12-15/pressure_noise_limit_tables.tex}
+\end{document}

@@ -7,7 +7,9 @@
 - `compy_pressure.acquisition` and the command `compy-pressure-acquire` (`search`, `probe`, `plan`, `download`, `maps`): seafloor
   hydrophones, DPG, APG and DART at 23 FDSN centres and GeoNet, compared with the archive; samples prove that data exist;
   a few days spread over each record are downloaded, tested and kept if they pass; resumable, with disk limits.
-- `compy_pressure/reference_data`: catalogue of 3,392 gauges (2,604 new ones with data) and the stations of the archive.
+- `compy_pressure/reference_data`: catalogue of 3,392 gauges (2,497 new ones with data) and the stations of the archive.
+  Corrected on 31 December: 113 archive stations of the whole-archive audit were missing (2,604 new gauges became 2,497).
+- Report of all this with the models and limits: [docs/reports](docs/reports/seafloor_pressure_2026-12-31.pdf).
 - [docs/ACQUISITION.md](docs/ACQUISITION.md): numbers, sizes, maps now and after, number of days; `docs/acquisition`: brief,
   one-command script, networks, other sources. Tests: `tests/test_acquisition.py`.
 - Sources outside the FDSN centres (`others`, `fetch`, `examples`; `acquisition.waves`, `acquisition.wave_figures`): 139 places

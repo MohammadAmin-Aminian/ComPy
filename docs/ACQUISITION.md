@@ -32,16 +32,16 @@ One gauge = one sensor of one station (its best channel); 12 DART sites of GeoNe
 | gauges | number |
 |---|---|
 | found | 3,392 |
-| already in the archive | 582 |
-| not in the archive | 2,810 |
-| ... samples show living data: **can be downloaded** | **2,604** (2,563 stations, 81 networks, 63 of them in areas or years where we have nothing) |
-| ... metadata but no data (Tonga-Lau 3J, Chain 2P, Axial 2F, Mendocino 7S, ...) | 136 |
+| already in the archive | 695 |
+| not in the archive | 2,697 |
+| ... samples show living data: **can be downloaded** | **2,497** (2,471 stations, 76 networks, 60 of them in areas or years where we have nothing) |
+| ... metadata but no data (Tonga-Lau 3J, Chain 2P, Axial 2F, Mendocino 7S, ...) | 133 |
 | ... restricted (3F Macquarie; 3S, 8J, 4V, 2V at GFZ) | 47 |
-| ... constant signal | 23 |
+| ... constant signal | 20 |
 
-The 2,604: hydrophone 1,757, DPG 699, APG 108, DART 12, unverified 28. Pacific 1,744, Atlantic 683, Mediterranean 93,
-Arctic 36, Southern Ocean 32, Indian Ocean 16. Shallower than 500 m: 340. Usable days: 7 or more at 2,037 gauges,
-14 or more at 1,674, 30 or more at 1,305, a year or more at 659.
+The 2,497: hydrophone 1,702, DPG 666, APG 89, DART 12, unverified 28. Pacific 1,673, Atlantic 649, Mediterranean 92,
+Arctic 36, Southern Ocean 31, Indian Ocean 16. Shallower than 500 m: 316. Usable days: 7 or more at 1,930 gauges,
+14 or more at 1,567, 30 or more at 1,198, a year or more at 589.
 
 ![Before and after](acquisition/map_before_after.png)
 
@@ -49,9 +49,13 @@ More: [now](acquisition/map_now.png), [after](acquisition/map_after.png), [only 
 [networks](acquisition/networks_new.csv), [full catalogue](../compy_pressure/reference_data/acquisition_catalogue_2026-12.csv).
 "Unverified": the metadata name a microbarometer or no model. In the trial two of them showed a peak 100 dB too low (wrong response).
 
-"Now" is 749 gauges at 746 stations (692 of FDSN networks, 54 DART sites): every pressure record listed in the repository. The
-atlas uses 418 of them after its quality tests. **The archive has 788 stations without DART, so about 96 are not in these lists,
-and up to that many "new" gauges may already be there.** Give `--sds` or `--gauges` at IPGP to remove them before the download.
+"Now" is 862 gauges at 859 stations (805 of FDSN networks, 54 DART sites): every pressure record listed in the repository. The map
+shows 841 of them; 21 have no position in our lists. The atlas uses 418 after its quality tests.
+
+**Correction of 31 December 2026.** The first count (749 gauges now, 2,604 new) missed 113 stations of the archive: the
+whole-archive audit has the pressure of XO (44), 9H (23), 1T (20), 6A (12) and 14 others, but the two lists used here did not. They
+are now in the list of the archive ([script](reports/scripts_2026-12-31/r00_holdings.py)). Still give `--sds` or `--gauges` at IPGP:
+the disk itself is the only full proof.
 
 ## How much data
 
@@ -60,15 +64,15 @@ Priority 1: DPG and APG with 7 days or more. 2: hydrophones with 30 days or more
 
 | priority | gauges | 7 days | 14 days | 30 days | 90 days | whole record |
 |---|---|---|---|---|---|---|
-| 1 | 810 | 111 | **221** | 474 | 1,406 | 5,741 |
-| 2 | 496 | 118 | 235 | 504 | 1,110 | 3,449 |
+| 1 | 758 | 103 | **205** | 440 | 1,304 | 5,256 |
+| 2 | 441 | 111 | 222 | 475 | 1,022 | 2,933 |
 | 3 | 731 | 254 | 437 | 547 | 547 | 547 |
 | 4 | 567 | 115 | 115 | 115 | 115 | 115 |
-| all | 2,604 | 597 | **1,008** | 1,639 | 3,177 | 9,851 |
+| all | 2,497 | 582 | **978** | 1,576 | 2,988 | 8,851 |
 
-Hours of transfer at 10 MB/s for all gauges: 17, 28, 46, 88, 274. The trial below reached about 11 MB/s.
-`search --rate light` takes the 1-Hz channel where the centre has one (1,157 gauges; useful from 4 s only): about 403 GB for
-14 days, 92 GB for priority 1. Those channels were not sampled one by one: run `probe` after it.
+Hours of transfer at 10 MB/s for all gauges: 16, 27, 44, 83, 246. The trial below reached about 11 MB/s.
+`search --rate light` takes the 1-Hz channel where the centre has one (1,126 gauges; useful from 4 s only): about 360 GB for
+14 days. Those channels were not sampled one by one: run `probe` after it.
 
 ## How many days: 14, in seven pieces of two days
 
@@ -216,6 +220,9 @@ place has the same weight. Averages are over a quarter of an octave, not one oct
 - The limits and the 5-95 % range are not the same thing: the limits come from the gauges of the atlas, the range from the hours of
   the buoys. Between 10 and 20 s the 95 % line of the buoys is 2-9 dB above the high
   limit at 30-200 m. This is not proof of an error, but it is worth a test with more gauges.
+- **The swell limits describe the Pacific.** At 12 s and 30 m the median of 61 of the 73 buoys on the Atlantic side of America is below
+  the low limit, against 6 of 68 in the Pacific; of the open-coast gauges at 5-100 m, 26 of 32 against 1 of 9. The swell of the depth
+  set comes from 50 Pacific gauges. See the [report of 31 December](reports/seafloor_pressure_2026-12-31.pdf).
 
 ### Found, but not in the lists
 
