@@ -42,6 +42,18 @@ By depth, type and ocean: `numbers_by_depth.csv`, `numbers_by_type.csv`, `number
 **The gauges behind the limits are not in these figures.** Their windows are on the disk at IPGP; their last figure (November) is
 [global_density.png](../results/pressure_atlas_2026-11/global_density.png). To add them, see below.
 
+### All, shallow, deep
+
+![All](ppsd_all.png)
+![Shallow](ppsd_shallow.png)
+![Deep](ppsd_deep.png)
+
+- Shallow: less than 500 m, 80 gauges and 215 buoys. Deep: more than 1000 m, 227 gauges. All: also the 19 gauges between them.
+- A buoy counts only where its waves reach the seafloor with a loss of at most 20 dB, and up to 25 s.
+- The 5 % line has gaps near 12-25 s: too many buoy spectra are rounded to zero there.
+- The lower panel gives the stations at each period: a step in the median (25, 50, 110, 300 s) is a change of stations, not of the sea.
+- Dashed: static limits of ComPy, made from the gauges of the archive. Numbers: `ppsd_all_shallow_deep.csv`.
+
 ### Wave buoys as pressure at depth
 
 Linear waves take each surface spectrum down to the seafloor. Two versions:
@@ -76,6 +88,7 @@ python docs/ocean_limits/o01_buoy_spectra.py buoys buoys/buoy_spectra.csv   # on
 python docs/ppsd_latest/p01_collect.py docs/ppsd_latest --independent ../independent/docs/independent_spectra_2026-12 \
     --places places --buoys buoys --native /path/to/native --gauges gauges.csv --log download_log.csv
 python docs/ppsd_latest/p02_figures.py docs/ppsd_latest
+python docs/ppsd_latest/p03_all_shallow_deep.py docs/ppsd_latest
 ```
 
 At IPGP, give the folder of the archive windows to `--native` (without `--log`) and a table with `seed_id, type, lat, lon, depth_m` to `--gauges`:
